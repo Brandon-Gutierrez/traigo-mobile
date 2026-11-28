@@ -152,14 +152,14 @@ void main() {
     expect(find.text('N-1045 · HOY 10:41'), findsOneWidget);
   });
 
-  testWidgets('quien no vende no entra a pedidos', (tester) async {
+  testWidgets('almacén puede entrar a sus pedidos y registrar ventas', (tester) async {
     await openTab(tester, 'ISA-03', null);
     final router = containerOf(tester).read(routerProvider);
 
     for (final route in [AppRoutes.orders, AppRoutes.order('1046'), AppRoutes.sellCustomer]) {
       router.go(route);
       await tester.pumpAndSettle();
-      expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.home,
+      expect(router.routerDelegate.currentConfiguration.uri.path, route,
           reason: route);
     }
     router.go(AppRoutes.product('p-8107'));

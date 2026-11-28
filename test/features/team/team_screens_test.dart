@@ -143,14 +143,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jime: Una de las fichas no tiene el precio autorizado.'),
         findsOneWidget);
-    expect(find.text('Pedido'), findsNothing, reason: 'Ailén no vende');
+    expect(find.text('Pedido'), findsOneWidget);
 
     await tester.tap(backTo('Evidencia'));
     await tester.pumpAndSettle();
     expect(find.text('LO QUE JIME TODAVÍA NO VALIDA · 1–6 DIC'), findsOneWidget);
   });
 
-  testWidgets('Sistemas 1 envía una entrega con la fecha real que elige', (tester) async {
+  testWidgets('Dana envía una entrega con la fecha real que elige', (tester) async {
     await open(tester, 'SIS-06', 'Evidencia');
 
     expect(find.text('Compra en línea probada de principio a fin'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
   testWidgets('una entrega validada solo se mira', (tester) async {
     await open(tester, 'SIS-06', 'Mi semana');
 
-    expect(find.text('SISTEMAS 1 · 1–6 DIC · METAS AL 90 % (PRIMERA SEMANA)'),
+    expect(find.text('DANA · 1–6 DIC · METAS AL 90 % (PRIMERA SEMANA)'),
         findsOneWidget);
     expect(find.textContaining('tus 4 entregas validadas a tiempo'), findsOneWidget);
     await scrollAndTap(tester, find.text('Seguridad del checkout y permisos de consulta'));

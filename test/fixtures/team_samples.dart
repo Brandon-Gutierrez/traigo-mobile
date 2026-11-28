@@ -72,7 +72,7 @@ const deliverableJson = {
   'due_on': '2026-11-30',
   'status': 'on_time',
   'member_id': 'm-6',
-  'member_name': 'Sistemas 1',
+  'member_name': 'Dana',
   'delivered_on': '2026-11-30',
   'evidence_url': 'https://res.cloudinary.com/traigo/tienda.png',
   'review_note': null,

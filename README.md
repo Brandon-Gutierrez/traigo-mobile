@@ -21,7 +21,7 @@ Todos entran con el PIN `1234`:
 | `ISA-03` | Isaí · almacén y caja | Caja |
 | `ALI-04` | Alison · ventas por comisión | Vender |
 | `KIM-05` | Kim · ventas mayoristas | Vender |
-| `SIS-06`, `SIS-07` | Sistemas 1 y 2 | Evidencia |
+| `SIS-06`, `SIS-07` | Dana y Brandon | Evidencia |
 | `JIM-01` | Jime · panel de control | Cierre |
 | `DIR-08` | Dirección | Autorizar |
 
@@ -62,8 +62,9 @@ Contra el backend Laravel:
 flutter run --dart-define=API_MODE=live --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
 
-La asistencia está disponible en modo conectado cuando el servidor tiene una
-sede y un turno asignados. Solo solicita ubicación al marcar entrada o salida.
+La asistencia está disponible en modo conectado, sin turnos. Jimena y Miguel
+configuran la sede con el mapa o con su ubicación actual. La app solicita
+ubicación al marcar entrada o salida o al elegir usar la ubicación actual.
 Para compilar iOS con Swift Package Manager, desactiva la solicitud de permiso
 permanente con `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios` en macOS.
 

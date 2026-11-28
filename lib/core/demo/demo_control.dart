@@ -510,8 +510,13 @@ class DemoControl {
     final rows = <CommissionRow>[];
     var ratesPending = false;
     var total = Money.zero;
-    for (final member in DemoTeam.teamMembers.where((m) => m.role.canSell)) {
+    for (final member in DemoBackend.members) {
       final c = _sales.commissionsOf(member.id, start);
+      if (member.role != MemberRole.seller &&
+          member.role != MemberRole.wholesale &&
+          c.paidSales == 0 && c.adjustments == Money.zero) {
+        continue;
+      }
       ratesPending = ratesPending || c.ratesPending;
       final amount = c.ratesPending ? null : c.rated + c.adjustments;
       if (amount != null) total = total + amount;

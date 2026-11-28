@@ -65,7 +65,7 @@ void main() {
   testWidgets('Jime ve la semana, lo pendiente, el equipo y el bono', (tester) async {
     await openAs(tester, 'JIM-01');
 
-    expect(find.text('Hola, Jime'), findsOneWidget);
+    expect(find.text('Hola, Jimena'), findsOneWidget);
     expect(find.text('CONTROL · JIM-01'), findsOneWidget);
     expect(find.text('SEMANA 1–6 DIC · DOMINGO 6'), findsOneWidget);
     expect(find.text('104 %'), findsOneWidget);
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('Bs 1.050'), findsOneWidget);
     expect(
       findTextContaining(
-        'Sin pagar Bs 450: Kim no cumplió su KPI y Sistemas 1 tiene validaciones pendientes.',
+        'Sin pagar Bs 450: Kim no cumplió su KPI y Dana tiene validaciones pendientes.',
       ),
       findsOneWidget,
     );
@@ -124,13 +124,13 @@ void main() {
     await scrollAndTap(tester, find.text('Ver cumplimiento'));
 
     expect(find.text('Cumplimiento'), findsOneWidget);
-    expect(find.text('Sistemas 1'), findsOneWidget);
+    expect(find.text('Dana'), findsOneWidget);
   });
 
   testWidgets('Dirección no revisa la bandeja pero sí puede ir a autorizar', (tester) async {
     await openAs(tester, 'DIR-08');
 
-    expect(find.text('Hola, Dirección'), findsOneWidget);
+    expect(find.text('Hola, Miguel'), findsOneWidget);
     expect(find.text('DIRECCIÓN · DIR-08'), findsOneWidget);
     expect(find.text('POR VALIDAR DE JIME'), findsOneWidget);
     expect(find.text('Ver pendientes'), findsNothing);

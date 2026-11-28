@@ -30,7 +30,7 @@ void reviewEverything(DemoBackend backend) {
   }
 }
 
-/// Sistemas 1 sigue pendiente: Jime lo cierra con este motivo.
+/// Dana sigue pendiente: Jime lo cierra con este motivo.
 const pendingReason = {'6': 'Solo 2 de sus 4 entregas quedaron validadas.'};
 
 /// Todo revisado y el cierre ya en manos de Dirección.

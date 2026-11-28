@@ -191,7 +191,7 @@ void main() {
       expect(closing.paymentsReconciled.ok, isFalse);
       expect(closing.paymentsReconciled.detail, contains('comprobantes por revisar'));
       expect(closing.kpiEvidence.ok, isFalse);
-      expect(closing.pendingMembers.single.name, 'Sistemas 1');
+      expect(closing.pendingMembers.single.name, 'Dana');
       expect(sendClosing, invalid('checks_failed'));
     });
 
@@ -232,7 +232,7 @@ void main() {
       final item = backend.control.authorizations().firstWhere(
           (a) => a.type == AuthorizationType.weeklyBonus);
       final detail = backend.control.authorization(item.type, item.id);
-      expect(detail.unpaid.map((l) => l.name), containsAll(['Kim', 'Sistemas 1']));
+      expect(detail.unpaid.map((l) => l.name), containsAll(['Kim', 'Dana']));
       expect(() => backend.control.markBonusPaid(1, '2'), conflict('not_ready_to_pay'));
 
       backend.control.approve(item.type, item.id);
@@ -263,12 +263,12 @@ void main() {
       reviewEverything(backend);
       sendClosing();
 
-      backend.control.sendBack(AuthorizationType.weeklyBonus, '1', 'Revisa a Sistemas 1');
+      backend.control.sendBack(AuthorizationType.weeklyBonus, '1', 'Revisa a Dana');
 
       final closing = backend.control.weeklyClosing();
       expect(closing.status, WeekClosingStatus.returned);
-      expect(closing.returnReason, 'Revisa a Sistemas 1');
-      expect(closing.pendingMembers.single.name, 'Sistemas 1');
+      expect(closing.returnReason, 'Revisa a Dana');
+      expect(closing.pendingMembers.single.name, 'Dana');
     });
 
     test('con todas las entregas resueltas y una tarde, ya no está pendiente', () {

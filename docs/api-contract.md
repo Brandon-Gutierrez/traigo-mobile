@@ -152,18 +152,20 @@ también lo leen `control` y `management` («Precios autorizados» y pedidos).
 | `GET /home` | equipo | vistas de bono y KPI |
 | `GET /team/week` | equipo | `bonus_weeks`, `v_week_bonus` |
 | `GET /me/week` | equipo | `kpi_weekly_results`, `kpi_evidence`, `system_deliverables` |
-| `GET /me/attendance` | cuenta activa del equipo | `attendance_assignments`, `attendance_marks` |
-| `POST /me/attendance` | titular del turno | `attendance_attempts` |
+| `GET /me/attendance` | cuenta activa del equipo | `attendance_attempts`, `attendance_geofences` |
+| `POST /me/attendance` | cuenta activa del equipo | `attendance_attempts` |
+| `PUT /attendance/site` | control y Dirección | `attendance_geofences` |
+| `GET /me/commissions` | cuenta activa del equipo | `v_commission_sources` |
 | `POST /me/kpi-results/{id}/evidence` | equipo (lo suyo) | `kpi_evidence` |
 | `POST /me/deliverables/{id}/submission` | systems (lo suyo) | `system_deliverables` |
 | `GET /catalog` | equipo, control, management | `products`, `inventory` |
 | `GET /catalog/categories` | equipo, control, management | `categories` |
 | `GET /catalog/{id}` | equipo, control, management | `products`, `product_images` |
-| `GET /orders` | seller, wholesale | `orders` |
-| `GET /orders/{id}` | seller, wholesale | `orders`, `order_items`, `payments`, `commissions` |
-| `POST /orders` | seller, wholesale | idem + `inventory` |
-| `POST /orders/{id}/cancel` | seller, wholesale | `orders`, `inventory` |
-| `POST /orders/{id}/payment-proof` | seller, wholesale | `payments` |
+| `GET /orders` | equipo, pedidos propios | `orders` |
+| `GET /orders/{id}` | equipo, pedido propio | `orders`, `order_items`, `payments`, `commissions` |
+| `POST /orders` | equipo | `orders`, `inventory` |
+| `POST /orders/{id}/cancel` | equipo, pedido propio | `orders`, `inventory` |
+| `POST /orders/{id}/payment-proof` | equipo, pedido propio | `payments` |
 | `GET /warehouse/dispatches` | warehouse | `orders` |
 | `POST /warehouse/orders/{id}/ready` | warehouse | `orders` |
 | `POST /warehouse/orders/{id}/delivered` | warehouse | `orders`, `inventory`, `stock_movements` |
@@ -448,7 +450,7 @@ Sistemas recibe sus entregas:
 | `kpi.indicators[].id` | `id_kpi_weekly_result` (con este id se sube evidencia) |
 | `kpi.indicators[].evidence_status` | La evidencia más reciente; sin filas, `missing` |
 | `kpi.deliverables` | `approved` = entregas `on_time`; solo Sistemas |
-| `month_commission` | Solo quienes venden: comisiones `earned` y ajustes del mes. `amount` es `null` si alguna no tiene % (la app muestra «[% por definir]»). `pay_note` = ajuste `commission_pay_note` |
+| `month_commission` | Comisiones propias: comisiones `earned` y ajustes del mes. `amount` es `null` si alguna no tiene % (la app muestra «[% por definir]»). `pay_note` = ajuste `commission_pay_note` |
 | `today_sales` | Ventas propias de hoy (sin las canceladas ni vencidas), la más nueva primero |
 | `cash_today` | Resumen de `GET /cash/today`; `pending_days` = cuántos días anteriores faltan |
 
@@ -647,7 +649,7 @@ evidencia o el enlace.
     "due_on": "2026-11-30",
     "status": "on_time",
     "member_id": "m-6",
-    "member_name": "Sistemas 1",
+    "member_name": "Dana",
     "delivered_on": "2026-11-30",
     "evidence_url": "https://res.cloudinary.com/traigo/tienda.png",
     "review_note": null
@@ -657,24 +659,33 @@ evidencia o el enlace.
 
 ### `GET /me/attendance`
 
-Devuelve en `data` una lista de turnos propios. Cada elemento incluye
-`id` (texto con el ID del turno), `site`, `starts_at`, `ends_at`, `active`,
-`cancelled`, `entry_at` y `exit_at`. Las horas de las marcas pueden ser nulas.
-Se incluyen turnos recientes y los que empiezan dentro de las próximas 24 horas.
+Devuelve en `data` el día en Bolivia (`date`), `site` (nulo si la sede no está
+configurada), `radius_m`, `max_accuracy_m`, `entry_at`, `exit_at` y `can_configure`.
+Solo Jimena y Miguel reciben las coordenadas del centro en `center`.
 
 ### `POST /me/attendance`
 
-La app pide una lectura puntual al pulsar para marcar. Envía `Idempotency-Key`
-(UUID) y los campos `assignment_id`, `kind` (`entry` o `exit`), `latitude`,
-`longitude`, `accuracy_m` y `captured_at` (ISO 8601 con zona horaria).
-El servidor toma a la persona de la sesión y calcula la distancia al rango
-vigente. Las coordenadas del dispositivo solo se usan para el cálculo.
+Envía `Idempotency-Key` (UUID), `kind` (`entry` o `exit`), `latitude`, `longitude`,
+`accuracy_m` y `captured_at` (ISO 8601 con zona horaria). No se requiere turno.
+El servidor acepta una entrada y una salida por persona y día si la ubicación
+queda dentro de 50 m y la imprecisión no supera 30 m. La salida exige entrada.
+Las coordenadas del teléfono solo se usan para calcular la distancia.
 
-Devuelve `200` con `data.accepted`, `data.marked_at`, `data.reason` y
-`data.message`. Un intento rechazado tiene `marked_at: null`. Después de un
-rechazo, la persona vuelve a pulsar con una nueva clave. En un reintento de
-red, la misma clave conserva la decisión para ese turno y tipo de marca.
-Una salida requiere una entrada. La respuesta usa el reloj del servidor.
+Devuelve `200` con `data.accepted`, `data.marked_at`, `data.reason` y `data.message`.
+Un rechazo devuelve `marked_at: null`. La misma clave recupera la decisión del
+envío; después de un rechazo confirmado, otra lectura usa una clave nueva.
+
+### `PUT /attendance/site`
+
+Jimena y Miguel envían `latitude` y `longitude` seleccionadas en el mapa o
+con la ubicación actual. El servidor conserva la versión anterior y devuelve
+el mismo formato que `GET /me/attendance`.
+
+### `GET /me/commissions`
+
+Cada cuenta del equipo recibe únicamente sus propias comisiones cobradas y
+ajustes del mes en `data.amount`, con `data.pay_note`. El detalle de cada
+pedido propio sigue mostrando su comisión y estado.
 
 ## 6. Catálogo y ventas
 
@@ -1245,7 +1256,7 @@ puede ajustar.
       },
       {
         "id": "6",
-        "name": "Sistemas 1",
+        "name": "Dana",
         "score_percent": 100,
         "minimum_percent": 90,
         "compliance": "pending",
@@ -1607,7 +1618,7 @@ De `v_member_week_compliance` (las entregas, solo en la semana que las pide):
   "data": [
     {
       "id": "m-6",
-      "name": "Sistemas 1",
+      "name": "Dana",
       "title": "Sistemas",
       "score_percent": 100,
       "partial_score_percent": 100,
@@ -1697,7 +1708,7 @@ fin de la semana: desde ahí se puede enviar. Solo `control`.
     "pending_members": [
       {
         "id": "m-6",
-        "name": "Sistemas 1",
+        "name": "Dana",
         "pending_reason": "2 de 4 entregas validadas"
       }
     ],
@@ -1795,7 +1806,7 @@ cumple **no se reparte**. `closed_reason` = motivo del cierre a mano.
       },
       {
         "id": "m-6",
-        "name": "Sistemas 1",
+        "name": "Dana",
         "fund_share_rate": "0.10",
         "compliance": "fails",
         "share_amount": "150.00",
@@ -2036,7 +2047,7 @@ liquidaciones `sent`, cambios de precio y promociones `pending`).
         "amount": "300.00"
       },
       {
-        "name": "Sistemas 2",
+        "name": "Brandon",
         "amount": "150.00"
       }
     ],
@@ -2047,7 +2058,7 @@ liquidaciones `sent`, cambios de precio y promociones `pending`).
         "reason": "KPI 85 % de 90 %"
       },
       {
-        "name": "Sistemas 1",
+        "name": "Dana",
         "amount": "150.00",
         "reason": "Cerrado por Jime: solo 2 de sus 4 entregas quedaron validadas."
       }

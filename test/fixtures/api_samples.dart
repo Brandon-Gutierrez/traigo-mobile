@@ -169,7 +169,7 @@ const controlSummaryResponse = {
       },
       {
         'id': '6',
-        'name': 'Sistemas 1',
+        'name': 'Dana',
         'score_percent': 100,
         'minimum_percent': 90,
         'compliance': 'pending',

@@ -2,6 +2,8 @@
 /// Cada una está explicada en docs/api-contract.md.
 abstract final class ApiPaths {
   static const attendance = '/me/attendance';
+  static const attendanceSite = '/attendance/site';
+  static const myCommissions = '/me/commissions';
   // Ingreso
   static const login = '/auth/login';
   static const twoFactor = '/auth/two-factor';

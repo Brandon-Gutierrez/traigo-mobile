@@ -115,9 +115,10 @@ void main() {
       );
     });
 
-    test('solo quienes venden registran', () {
+    test('almacén registra una venta propia', () {
       final isai = DemoBackend.members.firstWhere((m) => m.code == 'ISA-03');
-      expect(() => backend.sales.create(isai, sale()), throwsA(isA<NotFoundException>()));
+      backend.sales.create(isai, sale());
+      expect(backend.sales.orders(isai).items, isNotEmpty);
     });
 
     test('la venta nueva aparece en el Inicio de quien la hizo', () {

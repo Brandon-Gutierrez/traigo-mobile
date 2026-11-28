@@ -44,10 +44,9 @@ class HomeScreen extends ConsumerWidget {
           detail: '${member.title} · ${member.code}',
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => context.push(AppRoutes.attendance),
-          icon: const Icon(Icons.location_on_outlined),
-          label: const Text('Asistencia'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink('Asistencia', onTap: () => context.push(AppRoutes.attendance)),
         ),
         const SizedBox(height: 12),
         ...home.when(
@@ -96,6 +95,11 @@ class HomeScreen extends ConsumerWidget {
       ),
       const SizedBox(height: 10),
       CutButton(label: action, onPressed: () => context.go(route)),
+      if (route != AppRoutes.sell)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink('Registrar venta', onTap: () => context.go(AppRoutes.sell)),
+        ),
       const SizedBox(height: 14),
       RiseIn(
         delay: const Duration(milliseconds: 90),

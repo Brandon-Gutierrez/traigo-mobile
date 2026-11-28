@@ -116,7 +116,7 @@ const complianceResponse = {
   'data': [
     {
       'id': 'm-6',
-      'name': 'Sistemas 1',
+      'name': 'Dana',
       'title': 'Sistemas',
       'score_percent': 100,
       'partial_score_percent': 100,
@@ -159,7 +159,7 @@ const weeklyClosingResponse = {
       'direction_approval': {'ok': false, 'detail': 'Falta su aprobación'},
     },
     'pending_members': [
-      {'id': 'm-6', 'name': 'Sistemas 1', 'pending_reason': '2 de 4 entregas validadas'},
+      {'id': 'm-6', 'name': 'Dana', 'pending_reason': '2 de 4 entregas validadas'},
     ],
     'observations': null,
     'return_reason': null,
@@ -199,7 +199,7 @@ const bonusResponse = {
       },
       {
         'id': 'm-6',
-        'name': 'Sistemas 1',
+        'name': 'Dana',
         'fund_share_rate': '0.10',
         'compliance': 'fails',
         'share_amount': '150.00',
@@ -304,12 +304,12 @@ const authorizationDetailResponse = {
     ...authorizationItemJson,
     'pays': [
       {'name': 'Ailén', 'amount': '300.00'},
-      {'name': 'Sistemas 2', 'amount': '150.00'},
+      {'name': 'Brandon', 'amount': '150.00'},
     ],
     'unpaid': [
       {'name': 'Kim', 'amount': '300.00', 'reason': 'KPI 85 % de 90 %'},
       {
-        'name': 'Sistemas 1',
+        'name': 'Dana',
         'amount': '150.00',
         'reason': 'Cerrado por Jime: solo 2 de sus 4 entregas quedaron validadas.',
       },

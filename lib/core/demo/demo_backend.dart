@@ -27,14 +27,14 @@ class DemoBackend {
   static const secondStepCode = '123456';
 
   static const members = [
-    Member(id: '1', code: 'JIM-01', name: 'Jime', role: MemberRole.control, title: 'Control y validación'),
+    Member(id: '1', code: 'JIM-01', name: 'Jimena', role: MemberRole.control, title: 'Control y validación'),
     Member(id: '2', code: 'AIL-02', name: 'Ailén', role: MemberRole.content, title: 'Contenido y lives'),
     Member(id: '3', code: 'ISA-03', name: 'Isaí', role: MemberRole.warehouse, title: 'Almacén y caja'),
     Member(id: '4', code: 'ALI-04', name: 'Alison', role: MemberRole.seller, title: 'Ventas por comisión'),
     Member(id: '5', code: 'KIM-05', name: 'Kim', role: MemberRole.wholesale, title: 'Ventas mayoristas'),
-    Member(id: '6', code: 'SIS-06', name: 'Sistemas 1', role: MemberRole.systems, title: 'Sistemas'),
-    Member(id: '7', code: 'SIS-07', name: 'Sistemas 2', role: MemberRole.systems, title: 'Sistemas'),
-    Member(id: '8', code: 'DIR-08', name: 'Dirección', role: MemberRole.management, title: 'Dirección'),
+    Member(id: '6', code: 'SIS-06', name: 'Dana', role: MemberRole.systems, title: 'Sistemas'),
+    Member(id: '7', code: 'SIS-07', name: 'Brandon', role: MemberRole.systems, title: 'Sistemas'),
+    Member(id: '8', code: 'DIR-08', name: 'Miguel', role: MemberRole.management, title: 'Dirección'),
   ];
 
   static final week = BonusWeek(
@@ -180,14 +180,14 @@ class DemoBackend {
       collected: collected,
       fundShareRate: team.shareRate(member.id),
       kpi: team.kpiOf(member.id),
-      monthCommission: member.role.canSell ? _monthCommission(member.id) : null,
+      monthCommission: monthCommission(member.id),
       todaySales: sales.todaySales(member.id, today),
       cashToday: member.role == MemberRole.warehouse ? warehouse.todaySummary() : null,
     );
   }
 
   /// Lo cobrado este mes; sin monto mientras falte el % de alguna venta.
-  MonthCommission _monthCommission(String sellerId) {
+  MonthCommission monthCommission(String sellerId) {
     final month = sales.commissionsOf(sellerId, today);
     return MonthCommission(
       amount: month.ratesPending ? null : month.rated + month.adjustments,

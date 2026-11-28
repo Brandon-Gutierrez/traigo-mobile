@@ -172,15 +172,15 @@ void main() {
       expect(find.text('Confirma los duplicados'), findsOneWidget);
 
       await scrollAndTap(tester, check('Duplicados depurados'));
-      expect(find.text('Resuelve a Sistemas 1'), findsOneWidget);
-      await scrollAndTap(tester, check('Cerrar a Sistemas 1 como no cumple'));
+      expect(find.text('Resuelve a Dana'), findsOneWidget);
+      await scrollAndTap(tester, check('Cerrar a Dana como no cumple'));
       expect(find.text('Falta un motivo'), findsOneWidget);
-      await tester.ensureVisible(field('Motivo para Sistemas 1'));
-      await tester.enterText(field('Motivo para Sistemas 1'), pendingReason['6']!);
+      await tester.ensureVisible(field('Motivo para Dana'));
+      await tester.enterText(field('Motivo para Dana'), pendingReason['6']!);
       await tester.pump();
 
       await scrollAndTap(tester, find.text('Enviar a Dirección'));
-      expect(find.textContaining('Sistemas 1 quedará como «no cumple»'), findsOneWidget);
+      expect(find.textContaining('Dana quedará como «no cumple»'), findsOneWidget);
       await tester.tap(inDialog('Enviar'));
       await tester.pumpAndSettle();
 
@@ -196,12 +196,12 @@ void main() {
       reviewEverything(backend);
       await reload(tester);
       await scrollAndTap(tester, check('Duplicados depurados'));
-      await scrollAndTap(tester, check('Cerrar a Sistemas 1 como no cumple'));
-      await tester.ensureVisible(field('Motivo para Sistemas 1'));
-      await tester.enterText(field('Motivo para Sistemas 1'), pendingReason['6']!);
+      await scrollAndTap(tester, check('Cerrar a Dana como no cumple'));
+      await tester.ensureVisible(field('Motivo para Dana'));
+      await tester.enterText(field('Motivo para Dana'), pendingReason['6']!);
       await tester.pump();
 
-      // Mientras tanto, Sistemas 1 completa sus entregas y Jime las revisa.
+      // Mientras tanto, Dana completa sus entregas y Jime las revisa.
       final sis1 = DemoBackend.members.firstWhere((m) => m.id == '6');
       backend.team.submitDeliverable(
         sis1,
@@ -491,7 +491,7 @@ void main() {
       }
 
       await goTo(tester, AppRoutes.moreOrders);
-      expect(find.text('Hola, Dirección'), findsOneWidget, reason: 'vuelve al resumen');
+      expect(find.text('Hola, Miguel'), findsOneWidget, reason: 'vuelve al resumen');
     });
   });
 

@@ -151,7 +151,7 @@ void main() {
   group('cierre, bono y comisiones', () {
     test('si queda alguien sin resolver, el servidor no deja enviar', () async {
       h.adapter.reply(409, {
-        'message': 'Sistemas 1 sigue pendiente: valida sus datos o ciérralo.',
+        'message': 'Dana sigue pendiente: valida sus datos o ciérralo.',
         'code': 'pending_members',
       });
 
@@ -186,7 +186,7 @@ void main() {
       expect(closing.direction.ok, isFalse);
       expect(closing.sendableFrom, DateTime(2026, 12, 7));
       final waiting = closing.pendingMembers.single;
-      expect(waiting.name, 'Sistemas 1');
+      expect(waiting.name, 'Dana');
       expect(waiting.pendingReason, '2 de 4 entregas validadas');
 
       await repo.sendWeeklyClosing(

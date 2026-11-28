@@ -137,7 +137,7 @@ void main() {
       expect(
         () => send(
             ailen, lives, const NewEvidence.order(clientUuid: 'o-4', orderId: '1046')),
-        invalid,
+        notFound,
       );
     });
   });

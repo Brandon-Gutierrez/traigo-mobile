@@ -50,7 +50,7 @@ void main() {
     'revisar una entrega': (_) => AppRoutes.pendingDeliverable('d-2'),
     'las entregas': (_) => AppRoutes.moreDeliverables,
     'cumplimiento': (_) => AppRoutes.compliance,
-    'los indicadores de Sistemas 1': (_) => AppRoutes.complianceMember('6'),
+    'los indicadores de Dana': (_) => AppRoutes.complianceMember('6'),
     'el cierre semanal': (_) => AppRoutes.close,
     'los bonos': (_) => AppRoutes.bonuses,
     'las comisiones': (_) => AppRoutes.moreCommissions,
@@ -100,7 +100,7 @@ void main() {
     containerOf(tester).read(routerProvider).go(AppRoutes.close);
     await tester.pumpAndSettle();
 
-    final close = find.bySemanticsLabel('Cerrar a Sistemas 1 como no cumple');
+    final close = find.bySemanticsLabel('Cerrar a Dana como no cumple');
     await scrollUntil(tester, close);
     await tester.tap(close);
     await tester.pumpAndSettle();

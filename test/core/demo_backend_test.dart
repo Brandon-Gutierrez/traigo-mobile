@@ -76,7 +76,7 @@ void main() {
         () => backend.verifyTwoFactor(first.id, '123456'),
         throwsCode('two_factor_expired'),
       );
-      expect(backend.verifyTwoFactor(second.id, '123456').member.name, 'Dirección');
+      expect(backend.verifyTwoFactor(second.id, '123456').member.name, 'Miguel');
     });
   });
 
@@ -126,7 +126,7 @@ void main() {
       expect(isai.cashToday?.paidOrders, 5);
       expect(isai.cashToday?.pendingOrders, 1);
       expect(isai.cashToday?.pendingDays, 2);
-      expect(isai.monthCommission, isNull);
+      expect(isai.monthCommission, isNotNull);
       expect(isai.todaySales, isEmpty);
 
       expect(homeOf('SIS-06').kpi.deliverables?.approved, 2);
@@ -161,7 +161,7 @@ void main() {
       expect(summary.bonus.unpaidFailing, Money.parse('300'));
       expect(summary.bonus.unpaidPending, Money.parse('150'));
       expect(
-        summary.members.singleWhere((m) => m.name == 'Sistemas 1').note,
+        summary.members.singleWhere((m) => m.name == 'Dana').note,
         '2 de 4 entregas validadas',
       );
     });

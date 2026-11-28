@@ -98,11 +98,11 @@ void main() {
       expect(await goTo(tester, AppRoutes.sell), AppRoutes.sell);
     });
 
-    testWidgets('Jime no entra a las pantallas del equipo ni a autorizar', (tester) async {
+    testWidgets('Jimena vende sin perder los límites del panel', (tester) async {
       await openAs(tester, 'JIM-01');
 
       expect(await goTo(tester, AppRoutes.home), AppRoutes.summary);
-      expect(await goTo(tester, AppRoutes.sell), AppRoutes.summary);
+      expect(await goTo(tester, AppRoutes.sell), AppRoutes.sell);
       expect(await goTo(tester, AppRoutes.approve), AppRoutes.summary);
       expect(await goTo(tester, AppRoutes.close), AppRoutes.close);
     });

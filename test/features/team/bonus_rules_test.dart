@@ -63,8 +63,8 @@ void main() {
         BonusShare(name: 'Isaí', rate: 0.20, compliance: passes),
         BonusShare(name: 'Kim', rate: 0.20, compliance: Compliance.fails),
         BonusShare(name: 'Alison', rate: 0.20, compliance: passes),
-        BonusShare(name: 'Sistemas 1', rate: 0.10, compliance: Compliance.pending),
-        BonusShare(name: 'Sistemas 2', rate: 0.10, compliance: passes),
+        BonusShare(name: 'Dana', rate: 0.10, compliance: Compliance.pending),
+        BonusShare(name: 'Brandon', rate: 0.10, compliance: passes),
       ],
     );
 

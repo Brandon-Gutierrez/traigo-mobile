@@ -603,7 +603,7 @@ Map<String, List<Deliverable>> _seedDeliverables() {
         dueOn: DateTime(2026, 11, dueDay),
         status: status,
         memberId: memberId,
-        memberName: memberId == '6' ? 'Sistemas 1' : 'Sistemas 2',
+        memberName: memberId == '6' ? 'Dana' : 'Brandon',
         deliveredOn: deliveredDay == null ? null : DateTime(2026, 11, deliveredDay),
         evidenceUrl: deliveredDay == null ? null : 'https://example.com/entrega-$n',
       );

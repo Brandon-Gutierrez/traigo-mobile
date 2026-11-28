@@ -9,36 +9,37 @@ final attendanceApiProvider = Provider<AttendanceApi>(
   (ref) => AttendanceApi(ref.watch(apiClientProvider)),
 );
 
-final attendanceShiftsProvider =
-    FutureProvider.autoDispose<List<AttendanceShift>>((ref) {
-      if (ref.watch(sessionMemberIdProvider) == null) return const [];
-      return ref.watch(attendanceApiProvider).shifts();
-    });
+final attendanceStatusProvider = FutureProvider.autoDispose<AttendanceStatus?>((
+  ref,
+) {
+  if (ref.watch(sessionMemberIdProvider) == null) return null;
+  return ref.watch(attendanceApiProvider).status();
+});
 
 enum AttendanceKind { entry, exit }
 
-class AttendanceShift {
-  AttendanceShift.fromJson(Json json)
-    : id = json.str('id'),
-      site = json.str('site'),
-      startsAt = json.date('starts_at'),
-      endsAt = json.date('ends_at'),
-      active = json.flag('active'),
-      cancelled = json.flag('cancelled'),
+class AttendanceStatus {
+  AttendanceStatus.fromJson(Json json)
+    : date = json.str('date'),
+      site = json.strOrNull('site'),
+      canConfigure = json.flag('can_configure'),
+      radius = json.integer('radius_m'),
+      maxAccuracy = json.integer('max_accuracy_m'),
+      center = json.objOrNull('center'),
       entryAt = json.dateOrNull('entry_at'),
       exitAt = json.dateOrNull('exit_at');
 
-  final String id;
-  final String site;
-  final DateTime startsAt;
-  final DateTime endsAt;
-  final bool active;
-  final bool cancelled;
+  final String date;
+  final String? site;
+  final bool canConfigure;
+  final int radius;
+  final int maxAccuracy;
+  final Json? center;
   final DateTime? entryAt;
   final DateTime? exitAt;
 
   AttendanceKind? get nextKind {
-    if (!active || cancelled || exitAt != null) return null;
+    if (site == null || exitAt != null) return null;
     return entryAt == null ? AttendanceKind.entry : AttendanceKind.exit;
   }
 }
@@ -73,14 +74,18 @@ class AttendanceApi {
 
   final ApiClient _api;
 
-  Future<List<AttendanceShift>> shifts() async =>
-      (await _api.get(ApiPaths.attendance))
-          .list('data')
-          .map(AttendanceShift.fromJson)
-          .toList();
+  Future<AttendanceStatus> status() async => AttendanceStatus.fromJson(
+    (await _api.get(ApiPaths.attendance)).obj('data'),
+  );
+
+  Future<void> configure(double latitude, double longitude) async {
+    await _api.put(
+      ApiPaths.attendanceSite,
+      body: {'latitude': latitude, 'longitude': longitude},
+    );
+  }
 
   Future<AttendanceResult> mark({
-    required String shiftId,
     required AttendanceKind kind,
     required AttendanceFix fix,
     required String key,
@@ -89,7 +94,6 @@ class AttendanceApi {
       ApiPaths.attendance,
       idempotencyKey: key,
       body: {
-        'assignment_id': shiftId,
         'kind': kind.name,
         'latitude': fix.latitude,
         'longitude': fix.longitude,

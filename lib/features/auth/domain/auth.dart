@@ -24,7 +24,7 @@ enum MemberRole {
   bool get isControlSide => this == control || this == management;
 
   /// Solo estos roles registran ventas y cobran comisión.
-  bool get canSell => this == seller || this == wholesale;
+  bool get canSell => true;
 }
 
 class Member {

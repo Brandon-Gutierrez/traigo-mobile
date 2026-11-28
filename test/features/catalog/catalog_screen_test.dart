@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Agotado'), findsOneWidget);
   });
 
-  testWidgets('la ficha de quien no vende no tiene comisión ni botón', (tester) async {
+  testWidgets('la ficha deja a almacén consultar comisión y vender', (tester) async {
     await openCatalog(tester, 'ISA-03');
     await search(tester, '8107');
     await scrollAndTap(tester, find.text('Tomatodos de Messi'));
@@ -56,8 +56,8 @@ void main() {
     expect(find.text('Minorista (1 unidad)'), findsOneWidget);
     expect(find.text('Mayorista, desde 24 u.'), findsOneWidget);
     expect(find.text('45 u.'), findsOneWidget);
-    expect(find.text('TU COMISIÓN'), findsNothing);
-    expect(find.text('Agregar a la venta'), findsNothing);
+    expect(find.text('TU COMISIÓN'), findsOneWidget);
+    expect(find.text('Agregar a la venta'), findsOneWidget);
 
     await tester.tap(find.text('Catálogo').first);
     await tester.pumpAndSettle();

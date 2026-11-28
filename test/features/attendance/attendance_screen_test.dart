@@ -16,19 +16,18 @@ void main() {
     (tester) async {
       final harness = ApiHarness();
       final shift = {
-        'id': '1',
+        'date': '2026-12-01',
         'site': 'Sede principal',
-        'starts_at': '2026-12-01T08:00:00-04:00',
-        'ends_at': '2026-12-01T17:00:00-04:00',
-        'active': true,
-        'cancelled': false,
+        'can_configure': false,
+        'radius_m': 50,
+        'max_accuracy_m': 30,
         'entry_at': null,
         'exit_at': null,
       };
       const markedAt = '2026-12-01T08:00:04-04:00';
       harness.adapter
         ..reply(200, {
-          'data': [shift],
+          'data': shift,
         })
         ..reply(200, {
           'data': {
@@ -38,9 +37,7 @@ void main() {
           },
         })
         ..reply(200, {
-          'data': [
-            {...shift, 'entry_at': markedAt},
-          ],
+          'data': {...shift, 'entry_at': markedAt},
         });
       var readings = 0;
 
@@ -80,7 +77,6 @@ void main() {
       expect(sent.path, '/me/attendance');
       expect(sent.headers['Idempotency-Key'], isNotEmpty);
       expect(sent.data, {
-        'assignment_id': '1',
         'kind': 'entry',
         'latitude': -17,
         'longitude': -63,

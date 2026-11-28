@@ -22,7 +22,7 @@ void main() {
         // Las partes variables se escriben {así} en el documento.
         .map((m) => m.group(1)!.replaceAll(RegExp(r'\$\w+'), '{}'))
         .toSet();
-    final documented = RegExp(r'`(?:GET|POST) (/[^`?]*)')
+    final documented = RegExp(r'`(?:GET|POST|PUT) (/[^`?]*)')
         .allMatches(doc)
         .map((m) => m.group(1)!.trim().replaceAll(RegExp(r'\{\w+\}'), '{}'))
         .toSet();

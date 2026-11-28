@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/role_navigation.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
+import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../../core/ui/refreshable_page.dart';
 import '../../../core/ui/skeleton_block.dart';
+import '../../auth/application/session_controller.dart';
 import '../application/orders_providers.dart';
 import '../domain/orders.dart';
 import 'order_widgets.dart';
@@ -38,14 +41,21 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
     final first = pages.first;
     final last = pages.last;
     final today = ref.watch(todayProvider)();
+    final role = ref.watch(sessionControllerProvider).value?.member.role;
+    final commissions = ref.watch(myCommissionsProvider);
 
     return RefreshablePage(
       onRefresh: () {
         ref.invalidate(ordersPageProvider);
+        ref.invalidate(myCommissionsProvider);
         return ref.read(ordersPageProvider(_query(1)).future);
       },
       children: [
-        BackLink('Inicio', onTap: () => context.go(AppRoutes.home)),
+        BackLink(
+          role?.isControlSide == true ? 'Resumen' : 'Inicio',
+          onTap: () =>
+              context.go(role == null ? AppRoutes.home : startRouteFor(role)),
+        ),
         Text('Mis pedidos', style: AppText.display(30, height: 1.1)),
         const SizedBox(height: 4),
         Text(
@@ -53,6 +63,16 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
           style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
         ),
         const SizedBox(height: 6),
+        if (commissions.value case final commission?)
+          LeaderRow(
+            'Mi comisión del mes',
+            commission.amount?.formatFixed() ?? '% por definir',
+          ),
+        if (commissions.hasError)
+          TextButton(
+            onPressed: () => ref.invalidate(myCommissionsProvider),
+            child: const Text('Volver a cargar mi comisión'),
+          ),
         UnderlineTabs<OrderFilter>(
           options: [for (final f in OrderFilter.values) (f, f.label)],
           selected: _filter,
@@ -63,7 +83,10 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         ),
         const SizedBox(height: 4),
         if (orders.isEmpty && first.isLoading)
-          for (var i = 0; i < 3; i++) ...const [SizedBox(height: 8), SkeletonBlock(height: 76)]
+          for (var i = 0; i < 3; i++) ...const [
+            SizedBox(height: 8),
+            SkeletonBlock(height: 76),
+          ]
         else if (orders.isEmpty && first.hasError)
           ErrorPanel(
             message: errorMessage(first.error!),
@@ -103,7 +126,11 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
 }
 
 class _OrderRow extends StatelessWidget {
-  const _OrderRow({required this.order, required this.date, required this.onTap});
+  const _OrderRow({
+    required this.order,
+    required this.date,
+    required this.onTap,
+  });
 
   final OrderSummary order;
   final String date;
@@ -136,7 +163,11 @@ class _OrderRow extends StatelessWidget {
                     ),
                     Text(
                       order.itemsLabel,
-                      style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                      style: AppText.body(
+                        13,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     OrderStatusMark(order.status),
@@ -150,7 +181,11 @@ class _OrderRow extends StatelessWidget {
                   Text(order.total.format(), style: AppText.display(17)),
                   Text(
                     order.paymentMethod.label,
-                    style: AppText.body(12, FontWeight.w400, color: AppColors.muted),
+                    style: AppText.body(
+                      12,
+                      FontWeight.w400,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),

@@ -18,7 +18,7 @@ class FixedHomeRepository implements HomeRepository {
   Future<TeamHome> load() async => home;
 }
 
-/// El Inicio de Sistemas 1 después de que Jime cerró su semana.
+/// El Inicio de Dana después de que Jime cerró su semana.
 TeamHome closedByControl(String reason) {
   final home = (DemoBackend()..login('SIS-06', '1234')).home();
   return TeamHome(
@@ -104,7 +104,7 @@ void main() {
     expect(find.text('Comisión del mes'), findsOneWidget);
   });
 
-  testWidgets('Isaí tiene el cierre de caja como acción y no ve comisiones',
+  testWidgets('Isaí conserva el cierre de caja y ve sus comisiones',
       (tester) async {
     await openAs(tester, 'ISA-03');
 
@@ -115,8 +115,8 @@ void main() {
     expect(find.text('Faltan cerrar 2 días anteriores'), findsOneWidget);
     expect(find.text('ALMACÉN'), findsOneWidget);
     expect(find.textContaining('4 por entregar'), findsOneWidget);
-    expect(find.text('ESTE MES'), findsNothing);
-    expect(find.text('VENTAS DE HOY'), findsNothing);
+    expect(find.text('ESTE MES'), findsOneWidget);
+    expect(find.text('VENTAS DE HOY'), findsOneWidget);
   });
 
   testWidgets('Ailén sube evidencia y ve la que está en revisión', (tester) async {
@@ -129,11 +129,11 @@ void main() {
     expect(find.text('ENTREGAS TÉCNICAS'), findsNothing);
   });
 
-  testWidgets('Sistemas 1 queda pendiente hasta que se validen sus entregas',
+  testWidgets('Dana queda pendiente hasta que se validen sus entregas',
       (tester) async {
     await openAs(tester, 'SIS-06');
 
-    expect(find.text('Hola, Sistemas 1'), findsOneWidget);
+    expect(find.text('Hola, Dana'), findsOneWidget);
     expect(find.text('ENTREGAS TÉCNICAS'), findsOneWidget);
     expect(find.text('2 de 4'), findsOneWidget);
     expect(find.text('Pendiente: faltan entregas por validar'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('con todo validado, Sistemas 2 no tiene pendientes', (tester) async {
+  testWidgets('con todo validado, Brandon no tiene pendientes', (tester) async {
     await openAs(tester, 'SIS-07');
 
     expect(find.text('Tus entregas están completas.'), findsOneWidget);

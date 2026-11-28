@@ -44,6 +44,9 @@ class ApiClient {
   Future<Json> get(String path, {Json? query}) =>
       _send(() => _dio.get<Object?>(path, queryParameters: query));
 
+  Future<Json> put(String path, {Object? body}) =>
+      _send(() => _dio.put<Object?>(path, data: body));
+
   Future<Json> post(
     String path, {
     Object? body,
