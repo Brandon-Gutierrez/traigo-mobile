@@ -63,7 +63,7 @@ class DemoControl {
   ControlSummary summary() {
     final week = DemoBackend.week;
     final rows = _bonusRows();
-    final items = pending();
+    final items = pending(internalQr: false);
     int count(PendingType type) => items.where((i) => i.type == type).length;
     final level = BonusRules.levelFor(DemoBackend.collected, week.target);
     final prize = BonusRules.prizeAt(week.basePrize, level);
@@ -119,10 +119,10 @@ class DemoControl {
   // ─────────────────────────────────────────────────────────────── bandeja
 
   /// Lo más antiguo primero.
-  List<PendingItem> pending({PendingType? type}) {
+  List<PendingItem> pending({PendingType? type, bool? internalQr}) {
     final items = [
       for (final p in _sales.proofsToReview())
-        PendingItem(
+        if (internalQr == null || _isInternalQr(p) == internalQr) PendingItem(
           type: PendingType.payment,
           id: p.id,
           title: '${p.customerName} · ${p.sellerName ?? 'Tienda web'}',
@@ -149,6 +149,9 @@ class DemoControl {
 
   PaymentReview paymentReview(String id) => _sales.paymentReview(id);
 
+  static bool _isInternalQr(PaymentReview payment) =>
+      payment.method == PaymentMethod.qr && payment.sellerName != null;
+
   PaymentReview confirmPayment(
     String id, {
     required bool amountMatches,
@@ -159,13 +162,15 @@ class DemoControl {
       amountMatches: amountMatches,
       destinationOk: destinationOk,
     );
-    _audit.log(_jime, 'Confirmó el pago ${review.orderNumber} (${review.amount.format()})');
+    _audit.log(_isInternalQr(review) ? 'Miguel' : _jime,
+        'Confirmó el pago ${review.orderNumber} (${review.amount.format()})');
     return review;
   }
 
   PaymentReview rejectPayment(String id, String reason) {
     final review = _sales.rejectPayment(id, reason);
-    _audit.log(_jime, 'Rechazó el comprobante de ${review.orderNumber}: ${reason.trim()}');
+    _audit.log(_isInternalQr(review) ? 'Miguel' : _jime,
+        'Rechazó el comprobante de ${review.orderNumber}: ${reason.trim()}');
     return review;
   }
 

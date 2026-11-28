@@ -18,7 +18,7 @@ class DemoWarehouse {
     _seed();
   }
 
-  /// Desde este día se pide el cierre de caja de cada día, aunque sea en cero.
+  /// Primer cierre de los datos de ejemplo.
   static final firstDay = DateTime(2026, 12, 1);
 
   final DateTime Function() _now;
@@ -227,24 +227,12 @@ class DemoWarehouse {
   }
 
   /// Los cobros que van en la caja de [date]: los que ya quedaron en su cierre
-  /// y los que todavía no están en ninguno y le tocan (los de ese día y los que
-  /// llegaron después de que su día se envió). Lo de antes de la campaña va con
-  /// el primer día. Así cada cobro queda en un solo cierre.
+  /// y los que todavía no están en ninguno y llegaron en ese día o antes.
   List<DemoCollection> _collectionsOf(DateTime date) => [
         for (final c in _sales.collections())
-          if (c.closingDay == date || (c.closingDay == null && _belongsTo(c, date))) c,
+          if (c.closingDay == date ||
+              (c.closingDay == null && !_dateOnly(c.receivedAt).isAfter(date))) c,
       ];
-
-  bool _belongsTo(DemoCollection collection, DateTime date) {
-    var day = _dateOnly(collection.receivedAt);
-    if (!date.isBefore(firstDay) && day.isBefore(firstDay)) day = firstDay;
-    return day == date || (day.isBefore(date) && _isSent(day));
-  }
-
-  bool _isSent(DateTime day) => switch (_closings[day]?.status) {
-        CashStatus.sent || CashStatus.validated => true,
-        _ => false,
-      };
 
   List<CashLine> _expectedLines(DateTime date, _Closing? previous) {
     final collections = _collectionsOf(date);

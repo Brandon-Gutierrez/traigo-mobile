@@ -44,10 +44,7 @@ class HomeScreen extends ConsumerWidget {
           detail: '${member.title} · ${member.code}',
         ),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextLink('Asistencia', onTap: () => context.push(AppRoutes.attendance)),
-        ),
+        CutButton(label: 'Asistencia', onPressed: () => context.push(AppRoutes.attendance)),
         const SizedBox(height: 12),
         ...home.when(
           data: (data) => _content(context, member, data),

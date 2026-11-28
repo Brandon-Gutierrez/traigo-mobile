@@ -88,7 +88,7 @@ void main() {
           of: find.byKey(ValueKey('cash-$method')),
           matching: find.byType(TextField),
         );
-    for (final (method, amount) in const [('qr', '563'), ('transfer', '2016'), ('cash', '836')]) {
+    for (final (method, amount) in const [('qr', '389'), ('transfer', '2016'), ('cash', '836')]) {
       await tester.enterText(inputOf(method), amount);
     }
     await tester.pumpAndSettle();

@@ -61,7 +61,7 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
       if (fix.accuracy > widget.status.maxAccuracy) {
         setState(
           () => _error =
-              'La lectura supera el margen de ${widget.status.maxAccuracy} m. Elige el punto en el mapa o vuelve a intentar.',
+              'La ubicación es imprecisa. Elige el punto en el mapa o vuelve a intentar.',
         );
         return;
       }
@@ -111,7 +111,7 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
           BackLink('Asistencia', onTap: () => Navigator.of(context).pop()),
           const PageTitle(
             'Ubicación de la sede',
-            subtitle: 'Toca el mapa para colocar el centro del perímetro.',
+            subtitle: 'Toca el mapa para elegir el punto de la sede.',
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -168,11 +168,6 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
               ],
             ),
           ),
-          if (point != null)
-            Text(
-              '${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}',
-              style: AppText.mono(13),
-            ),
           const SizedBox(height: 10),
           CutButton(
             label: 'Usar mi ubicación actual',

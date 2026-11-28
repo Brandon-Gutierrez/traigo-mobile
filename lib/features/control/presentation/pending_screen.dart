@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
@@ -6,6 +7,8 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
 import '../../../core/ui/form_pieces.dart';
+import '../../auth/application/session_controller.dart';
+import '../../auth/domain/auth.dart';
 import '../../team/presentation/week_widgets.dart' show OpenRow;
 import '../application/control_providers.dart';
 import '../domain/review.dart';
@@ -13,7 +16,7 @@ import 'panel_widgets.dart';
 
 /// La bandeja de Jime: pagos, evidencias, caja y entregas por validar,
 /// primero lo más antiguo.
-class PendingScreen extends StatelessWidget {
+class PendingScreen extends ConsumerWidget {
   const PendingScreen({super.key, this.type});
 
   final PendingType? type;
@@ -33,14 +36,17 @@ class PendingScreen extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final managing = ref.watch(sessionControllerProvider).value?.member.role == MemberRole.management;
+    final selected = managing ? PendingType.payment : type;
     return AsyncPage(
-      key: ValueKey(type),
-      provider: pendingListProvider(type),
+      key: ValueKey(selected),
+      provider: pendingListProvider(selected),
       header: [
-        const PageTitle('Pendientes'),
+        PageTitle(managing ? 'Cobros QR por revisar' : 'Pendientes'),
         const SizedBox(height: 4),
-        UnderlineTabs<PendingType?>(
+        if (managing) BackLink('Resumen', onTap: () => context.go(AppRoutes.summary)),
+        if (!managing) UnderlineTabs<PendingType?>(
           options: [(null, 'Todo'), for (final t in PendingType.values) (t, t.label)],
           selected: type,
           onSelected: (value) => context.go(

@@ -69,9 +69,10 @@ class ReportsRepository extends DemoAdminRepository {
 
 void main() {
   group('bandeja y validaciones', () {
-    testWidgets('Jime concilia un comprobante', (tester) async {
-      await openTab(tester, 'JIM-01', 'Pendientes', height: 1200);
-      expect(find.text('7 por revisar · primero los más antiguos'), findsOneWidget);
+    testWidgets('Miguel concilia el QR de una venta interna', (tester) async {
+      await openTab(tester, 'DIR-08', null, height: 1200);
+      await scrollAndTap(tester, find.text('Revisar cobros QR'));
+      expect(find.text('1 por revisar · primero los más antiguos'), findsOneWidget);
 
       await scrollAndTap(tester, find.text('Mariela Quispe · Alison'));
       expect(find.text('0045-9001'), findsOneWidget);
@@ -83,7 +84,7 @@ void main() {
       await scrollAndTap(tester, find.text('Confirmar pago'));
 
       expect(find.text('Pago de N-1046 confirmado.'), findsOneWidget);
-      expect(find.text('6 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('No queda nada por revisar.'), findsOneWidget);
     });
 
     testWidgets('rechazar un comprobante pide el motivo', (tester) async {
@@ -118,7 +119,7 @@ void main() {
       expect(value(), '1');
       await scrollAndTap(tester, find.text('Validar y guardar'));
 
-      expect(find.text('6 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('5 por revisar · primero los más antiguos'), findsOneWidget);
     });
 
     testWidgets('valida la caja del sábado', (tester) async {
@@ -130,7 +131,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cierre validado.'), findsOneWidget);
-      expect(find.text('6 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('5 por revisar · primero los más antiguos'), findsOneWidget);
     });
 
     testWidgets('valida una entrega de Sistemas con su fecha real', (tester) async {
@@ -507,13 +508,14 @@ void main() {
       AppRoutes.moreCommissions,
       AppRoutes.complianceMember('4'),
       AppRoutes.complianceIndicator('4', '4-1'),
-      AppRoutes.pendingPayment('1046'),
       AppRoutes.close,
     ]) {
       expect(canOpen(control, route), isTrue, reason: 'Jime $route');
       expect(canOpen(management, route), isFalse, reason: 'Dirección $route');
       expect(canOpen(MemberRole.seller, route), isFalse, reason: 'ventas $route');
     }
+    expect(canOpen(management, AppRoutes.pendingPayment('1046')), isTrue);
+    expect(canOpen(management, AppRoutes.pendingCash('cc-demo-5')), isFalse);
     for (final route in [
       AppRoutes.compliance,
       AppRoutes.morePrices,

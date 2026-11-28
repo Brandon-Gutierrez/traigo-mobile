@@ -20,6 +20,7 @@ import '../domain/orders.dart';
 import 'commission_line.dart';
 import 'order_widgets.dart';
 import 'proof_sheet.dart';
+import 'qr_payment_card.dart';
 
 /// El detalle de un pedido: avance, productos, pago y comprobante, entrega y
 /// comisión.
@@ -90,6 +91,7 @@ class _OrderBody extends ConsumerWidget {
         const SizedBox(height: 14),
         const SectionHeader('Productos'),
         for (final line in order.lines) _ProductLine(line),
+        if (!order.shippingCost.isZero) LeaderRow('Entrega', order.shippingCost.format()),
         const ColoredBox(color: AppColors.ink, child: SizedBox(height: 2)),
         LeaderRow(
           'Total',
@@ -310,11 +312,12 @@ class _Payment extends ConsumerWidget {
     final method = order.summary.paymentMethod;
     final payment = order.payment;
     final proofUrl = payment?.proofUrl;
+    final reviewer = method == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena';
     final muted = AppText.body(13, FontWeight.w400, color: AppColors.muted, height: 1.3);
 
     final String? note;
     if (payment?.status == PaymentStatus.confirmed) {
-      note = 'Jime confirmó el pago.';
+      note = '$reviewer confirmó el pago.';
     } else if (method == PaymentMethod.cash &&
         payment?.status == PaymentStatus.submitted) {
       note = 'Jime confirma el efectivo cuando valida la caja del día.';
@@ -327,6 +330,15 @@ class _Payment extends ConsumerWidget {
       children: [
         const SectionHeader('Pago'),
         LeaderRow('Método', method.label),
+        if (order.paymentQrUrl case final qr?) ...[
+          const SizedBox(height: 8),
+          QrPaymentCard(
+            url: qr,
+            amount: order.summary.total,
+            phone: order.customerPhone,
+            orderNumber: order.summary.number,
+          ),
+        ],
         if (payment?.reference != null) LeaderRow('Referencia', payment!.reference!),
         if (payment?.status == PaymentStatus.rejected) ...[
           const SizedBox(height: 6),
@@ -337,7 +349,7 @@ class _Payment extends ConsumerWidget {
               border: Border(left: BorderSide(color: AppColors.alert, width: 6)),
             ),
             child: Text(
-              'Jime rechazó el comprobante'
+              '$reviewer rechazó el comprobante'
               '${payment!.rejectReason == null ? '.' : ': ${payment.rejectReason}'}',
               style: AppText.body(14, FontWeight.w600, color: AppColors.alert),
             ),
@@ -350,13 +362,19 @@ class _Payment extends ConsumerWidget {
           _ProofRow(
             url: proofUrl,
             waiting: order.summary.status == OrderStatus.paymentReview,
+            reviewer: reviewer,
             onChange: order.canUploadProof ? () => _attach(context, ref) : null,
           ),
         ],
         if (order.canUploadProof &&
             (proofUrl == null || payment?.status == PaymentStatus.rejected)) ...[
           const SizedBox(height: 10),
-          CutButton(label: 'Subir comprobante', onPressed: () => _attach(context, ref)),
+          CutButton(
+            label: order.paymentQrUrl != null && payment?.status != PaymentStatus.rejected
+                ? 'Ya pagó · Subir comprobante'
+                : 'Subir comprobante',
+            onPressed: () => _attach(context, ref),
+          ),
         ],
         if (note != null) ...[const SizedBox(height: 4), Text(note, style: muted)],
       ],
@@ -373,16 +391,17 @@ class _Payment extends ConsumerWidget {
     if (updated == null || !context.mounted) return;
     refreshSalesData(ref);
     messenger.showSnackBar(
-      const SnackBar(content: Text('Comprobante enviado. Jime lo va a revisar.')),
+      SnackBar(content: Text('Comprobante enviado. ${order.summary.paymentMethod == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena'} lo va a revisar.')),
     );
   }
 }
 
 class _ProofRow extends StatelessWidget {
-  const _ProofRow({required this.url, required this.waiting, this.onChange});
+  const _ProofRow({required this.url, required this.waiting, required this.reviewer, this.onChange});
 
   final String url;
   final bool waiting;
+  final String reviewer;
   final VoidCallback? onChange;
 
   @override
@@ -411,7 +430,7 @@ class _ProofRow extends StatelessWidget {
               Text(filename, style: AppText.body(14, FontWeight.w600)),
               if (waiting)
                 Text(
-                  'Jime lo confirma y el pedido pasa a «Pagado».',
+                  '$reviewer lo verifica. El pedido está en revisión.',
                   style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
                 ),
             ],

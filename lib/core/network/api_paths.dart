@@ -2,6 +2,7 @@
 /// Cada una está explicada en docs/api-contract.md.
 abstract final class ApiPaths {
   static const attendance = '/me/attendance';
+  static const attendanceHistory = '/me/attendance/history';
   static const attendanceSite = '/attendance/site';
   static const myCommissions = '/me/commissions';
   // Ingreso
@@ -23,6 +24,7 @@ abstract final class ApiPaths {
   static const catalogCategories = '/catalog/categories';
   static String catalogItem(String id) => '/catalog/$id';
   static const orders = '/orders';
+  static const salePaymentOptions = '/orders/payment-options';
   static String order(String id) => '/orders/$id';
   static String orderCancel(String id) => '/orders/$id/cancel';
   static String orderPaymentProof(String id) => '/orders/$id/payment-proof';

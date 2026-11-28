@@ -72,10 +72,11 @@ class LeaderRow extends StatelessWidget {
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
           )..layout();
-          final labelWidth = math.max(
-            0.0,
-            constraints.maxWidth - measure.width.ceilToDouble() - _minGap,
-          );
+          final measuredWidth = measure.width.ceilToDouble();
+          final valueWidth = measuredWidth + _minGap > constraints.maxWidth
+              ? constraints.maxWidth * 0.7
+              : measuredWidth;
+          final labelWidth = math.max(0.0, constraints.maxWidth - valueWidth - _minGap);
           measure.dispose();
 
           return Row(
@@ -91,7 +92,10 @@ class LeaderRow extends StatelessWidget {
                   child: SizedBox(height: 2, child: CustomPaint(painter: _DotsPainter())),
                 ),
               ),
-              Text(value, style: valueTextStyle),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: valueWidth),
+                child: Text(value, textAlign: TextAlign.end, style: valueTextStyle),
+              ),
             ],
           );
         },

@@ -67,7 +67,7 @@ void main() {
           customerName: 'Comercio El Hogar',
           customerPhone: '71234567',
           deliveryType: DeliveryType.pickup,
-          paymentMethod: PaymentMethod.transfer,
+          paymentMethod: PaymentMethod.qr,
           lines: const [
             (productId: 'p-8107', quantity: 24),
             (productId: 'p-1109', quantity: 10),

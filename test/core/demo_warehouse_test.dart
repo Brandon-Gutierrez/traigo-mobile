@@ -87,12 +87,12 @@ void main() {
 
       expect(today.lines.map((l) => l.method),
           [PaymentMethod.qr, PaymentMethod.transfer, PaymentMethod.cash]);
-      expect(line(today, PaymentMethod.qr).expected, Money.parse('563'));
+      expect(line(today, PaymentMethod.qr).expected, Money.parse('389'));
       expect(line(today, PaymentMethod.transfer).expected, Money.parse('2016'));
       expect(line(today, PaymentMethod.cash).expected, Money.parse('836'));
-      expect(today.collected, Money.parse('3415'));
-      expect(today.pending.single.number, 'N-1044');
-      expect(today.pending.single.sellerName, 'Kim');
+      expect(today.collected, Money.parse('3241'));
+      expect(today.pending.map((p) => p.number), containsAll(['N-1044', 'N-1046']));
+      expect(today.pending.singleWhere((p) => p.number == 'N-1044').sellerName, 'Kim');
       expect(today.pendingDays.map((d) => (d.date.day, d.status)),
           [(3, CashStatus.open), (4, CashStatus.observed)]);
     });

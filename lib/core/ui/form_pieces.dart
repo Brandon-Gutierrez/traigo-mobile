@@ -108,19 +108,30 @@ class ChoiceBlocks<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
-  });
+    this.columns,
+  }) : assert(columns == null || columns > 0);
 
   final List<(T, String)> options;
   final T? selected;
-  final ValueChanged<T> onSelected;
+  final ValueChanged<T>? onSelected;
+  final int? columns;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final perRow = columns ?? options.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (index, (value, label)) in options.indexed) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(child: _block(value, label)),
+        for (var start = 0; start < options.length; start += perRow) ...[
+          if (start > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var index = start; index < start + perRow && index < options.length; index++) ...[
+                if (index > start) const SizedBox(width: 8),
+                Expanded(child: _block(options[index].$1, options[index].$2)),
+              ],
+            ],
+          ),
         ],
       ],
     );
@@ -131,7 +142,7 @@ class ChoiceBlocks<T> extends StatelessWidget {
     final block = Material(
       color: on ? AppColors.ink : AppColors.alt,
       child: InkWell(
-        onTap: () => onSelected(value),
+        onTap: onSelected == null ? null : () => onSelected!(value),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 46),
           child: Center(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show TimeOfDay, immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/money/money.dart';
 import '../../auth/application/session_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../catalog/domain/pricing.dart';
@@ -19,7 +20,8 @@ class SaleDraft {
     this.origin,
     this.deliveryType = DeliveryType.pickup,
     this.address = '',
-    this.paymentMethod = PaymentMethod.qr,
+    this.shippingCostInput = '',
+    this.paymentMethod,
     this.deliveryDate,
     this.deliveryTime,
   });
@@ -35,7 +37,8 @@ class SaleDraft {
   final OrderOrigin? origin;
   final DeliveryType deliveryType;
   final String address;
-  final PaymentMethod paymentMethod;
+  final String shippingCostInput;
+  final PaymentMethod? paymentMethod;
 
   /// La entrega acordada con el cliente (sin valor por defecto).
   final DateTime? deliveryDate;
@@ -49,6 +52,10 @@ class SaleDraft {
   }
 
   PricedCart get cart => PricedCart(lines);
+
+  Money? get shippingCost =>
+      deliveryType.needsDestination ? Money.tryParseInput(shippingCostInput) : Money.zero;
+  Money get total => cart.total + (shippingCost ?? Money.zero);
 
   int quantityOf(String productId) {
     for (final line in lines) {
@@ -66,15 +73,17 @@ class SaleDraft {
       return 'Escribe su WhatsApp';
     }
     if (origin == null) return 'Elige cómo llegó';
-    if (deliveryType == DeliveryType.delivery && address.trim().isEmpty) {
-      return 'Escribe la dirección';
+    if (deliveryType.needsDestination && address.trim().isEmpty) {
+      return 'Escribe la dirección o destino';
     }
+    if (shippingCost == null) return 'Ingresa el costo de entrega';
     if (deliveryDate == null) return 'Elige el día de entrega';
     final promised = promisedAt;
     if (promised == null) return 'Elige la hora de entrega';
     if (promised.isBefore(now.subtract(NewSale.pastTolerance))) {
       return 'Esa hora ya pasó';
     }
+    if (paymentMethod == null) return 'Elige el método de pago';
     return null;
   }
 
@@ -84,13 +93,13 @@ class SaleDraft {
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         deliveryType: deliveryType,
-        shippingAddress:
-            deliveryType == DeliveryType.delivery ? address.trim() : null,
-        paymentMethod: paymentMethod,
+        shippingAddress: deliveryType.needsDestination ? address.trim() : null,
+        shippingCost: shippingCost!,
+        paymentMethod: paymentMethod!,
         lines: [
           for (final line in lines) (productId: line.item.id, quantity: line.quantity),
         ],
-        expectedTotal: cart.total,
+        expectedTotal: total,
         promisedAt: promisedAt!,
       );
 
@@ -102,6 +111,7 @@ class SaleDraft {
     OrderOrigin? origin,
     DeliveryType? deliveryType,
     String? address,
+    String? shippingCostInput,
     PaymentMethod? paymentMethod,
     DateTime? deliveryDate,
     TimeOfDay? deliveryTime,
@@ -114,6 +124,7 @@ class SaleDraft {
         origin: origin ?? this.origin,
         deliveryType: deliveryType ?? this.deliveryType,
         address: address ?? this.address,
+        shippingCostInput: shippingCostInput ?? this.shippingCostInput,
         paymentMethod: paymentMethod ?? this.paymentMethod,
         deliveryDate: deliveryDate ?? this.deliveryDate,
         deliveryTime: deliveryTime ?? this.deliveryTime,

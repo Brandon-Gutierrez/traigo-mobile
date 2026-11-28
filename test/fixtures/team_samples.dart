@@ -113,6 +113,7 @@ const cashDayJson = {
   'closing_id': 'cc-1',
   'business_date': '2026-12-01',
   'status': 'sent',
+  'is_available': true,
   'collected': '4968.00',
   'paid_orders': 7,
   'pending_orders': 1,

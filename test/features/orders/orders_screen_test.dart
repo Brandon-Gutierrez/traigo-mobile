@@ -79,10 +79,10 @@ void main() {
     expect(picker.sources, [PhotoSource.gallery]);
     expect(find.text('Revisa la foto'), findsOneWidget);
     await tester.enterText(field('Número de referencia (opcional)'), '0045-7710');
-    await tester.tap(find.text('Enviar a Jime'));
+    await tester.tap(find.text('Enviar comprobante'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Comprobante enviado. Jime lo va a revisar.'), findsOneWidget);
+    expect(find.text('Comprobante enviado. Miguel lo va a revisar.'), findsOneWidget);
     expect(find.text('foto.jpg'), findsOneWidget);
     expect(find.text('0045-7710'), findsOneWidget);
   });

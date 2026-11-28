@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Ver pendientes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('7 por revisar · primero los más antiguos'), findsOneWidget);
+    expect(find.text('6 por revisar · primero los más antiguos'), findsOneWidget);
   });
 
   testWidgets('cada cuenta abre la bandeja filtrada', (tester) async {
@@ -114,8 +114,8 @@ void main() {
     await tester.tap(find.text('Pagos por confirmar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 por revisar · primero los más antiguos'), findsOneWidget);
-    expect(find.text('PAGO'), findsNWidgets(3));
+    expect(find.text('2 por revisar · primero los más antiguos'), findsOneWidget);
+    expect(find.text('PAGO'), findsNWidgets(2));
   });
 
   testWidgets('«Ver cumplimiento» muestra a cada persona', (tester) async {

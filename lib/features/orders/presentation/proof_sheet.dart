@@ -50,7 +50,7 @@ Future<PhotoSource?> chooseProofSource(BuildContext context) {
   );
 }
 
-/// Revisar la foto, anotar la referencia (si se quiere) y enviarla a Jime.
+/// Revisar la foto, anotar la referencia y enviarla para revisión.
 /// Devuelve el pedido actualizado si se envió.
 Future<OrderDetail?> reviewAndSendProof(
   BuildContext context, {
@@ -151,7 +151,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
             if (error != null) ...[const SizedBox(height: 10), FormError(error)],
             const SizedBox(height: 14),
             CutButton(
-              label: _busy ? 'Enviando…' : 'Enviar a Jime',
+              label: _busy ? 'Enviando…' : 'Enviar comprobante',
               onPressed: _send,
               busy: _busy,
             ),

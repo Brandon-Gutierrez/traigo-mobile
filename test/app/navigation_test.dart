@@ -60,9 +60,9 @@ void main() {
   testWidgets('la barra de Jime muestra cuántas cosas hay por revisar', (tester) async {
     await openAs(tester, 'JIM-01');
 
-    expect(find.bySemanticsLabel('Pendientes, 7 por revisar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Pendientes, 6 por revisar'), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(AppBottomBar), matching: find.text('7')),
+      find.descendant(of: find.byType(AppBottomBar), matching: find.text('6')),
       findsOneWidget,
     );
   });
@@ -98,11 +98,12 @@ void main() {
       expect(await goTo(tester, AppRoutes.sell), AppRoutes.sell);
     });
 
-    testWidgets('Jimena vende sin perder los límites del panel', (tester) async {
+    testWidgets('Jimena supervisa y consulta sus ventas históricas', (tester) async {
       await openAs(tester, 'JIM-01');
 
       expect(await goTo(tester, AppRoutes.home), AppRoutes.summary);
-      expect(await goTo(tester, AppRoutes.sell), AppRoutes.sell);
+      expect(await goTo(tester, AppRoutes.sell), AppRoutes.summary);
+      expect(await goTo(tester, AppRoutes.orders), AppRoutes.orders);
       expect(await goTo(tester, AppRoutes.approve), AppRoutes.summary);
       expect(await goTo(tester, AppRoutes.close), AppRoutes.close);
     });

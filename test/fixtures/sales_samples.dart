@@ -67,7 +67,7 @@ const newSaleRequest = {
     'address': null,
     'promised_at': '2026-12-06T18:00:00-04:00',
   },
-  'payment_method': 'transfer',
+  'payment_method': 'qr',
   'lines': [
     {'product_id': 'p-8107', 'quantity': 24},
     {'product_id': 'p-1109', 'quantity': 10},
@@ -80,10 +80,12 @@ const orderDetailBodyJson = {
   ...orderSummaryJson,
   'origin': 'whatsapp',
   'customer_phone': '71234567',
+  'payment_qr_url': null,
   'delivery': {
     'type': 'pickup',
     'address': null,
     'promised_at': '2026-12-06T18:00:00-04:00',
+    'cost': '0.00',
   },
   'lines': [
     {

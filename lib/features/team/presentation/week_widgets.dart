@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/chamfer.dart';
@@ -180,8 +181,7 @@ String attachmentName(String url) {
   return segments.isEmpty ? url : Uri.decodeComponent(segments.last);
 }
 
-/// Un adjunto ya enviado: una foto (se puede ver en grande), un enlace (se
-/// puede copiar) o un pedido.
+/// Un adjunto ya enviado: una foto, un enlace o un pedido.
 class AttachmentRow extends StatelessWidget {
   const AttachmentRow({
     super.key,
@@ -201,6 +201,9 @@ class AttachmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = this.url;
+    final link = kind == EvidenceKind.link && url != null ? Uri.tryParse(url) : null;
+    final canOpen = link != null && link.host.isNotEmpty &&
+        (link.scheme == 'https' || link.scheme == 'http');
     final image = kind == EvidenceKind.photo && url != null ? attachmentImage(url) : null;
     final icon = Icon(
       switch (kind) {
@@ -230,6 +233,24 @@ class AttachmentRow extends StatelessWidget {
         child: InkWell(onTap: () => _showPhoto(context, image), child: thumbnail),
       );
     }
+    if (canOpen) {
+      thumbnail = Tooltip(
+        message: 'Abrir enlace',
+        child: InkWell(onTap: () => _open(context, link), child: thumbnail),
+      );
+    }
+
+    final titleText = Text(
+      title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: AppText.body(
+        14.5,
+        FontWeight.w600,
+        height: 1.2,
+        color: canOpen ? AppColors.violet : AppColors.ink,
+      ),
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -245,12 +266,10 @@ class AttachmentRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.body(14.5, FontWeight.w600, height: 1.2),
-                ),
+                if (canOpen)
+                  InkWell(onTap: () => _open(context, link), child: titleText)
+                else
+                  titleText,
                 ...children,
               ],
             ),
@@ -264,6 +283,17 @@ class AttachmentRow extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _open(BuildContext context, Uri link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (await launchUrl(link, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // Se conserva la opción de copiar si el dispositivo no abre el enlace.
+    }
+    if (!context.mounted) return;
+    messenger.showSnackBar(const SnackBar(content: Text('No se pudo abrir el enlace.')));
   }
 
   Future<void> _copy(BuildContext context, String url) async {

@@ -122,9 +122,9 @@ void main() {
       expect(alison.cashToday, isNull);
 
       final isai = homeOf('ISA-03');
-      expect(isai.cashToday?.collected, Money.parse('3415'));
-      expect(isai.cashToday?.paidOrders, 5);
-      expect(isai.cashToday?.pendingOrders, 1);
+      expect(isai.cashToday?.collected, Money.parse('3241'));
+      expect(isai.cashToday?.paidOrders, 4);
+      expect(isai.cashToday?.pendingOrders, 2);
       expect(isai.cashToday?.pendingDays, 2);
       expect(isai.monthCommission, isNotNull);
       expect(isai.todaySales, isEmpty);
@@ -155,7 +155,7 @@ void main() {
       expect(summary.percent, 104);
       expect(summary.members, hasLength(6));
       expect(summary.pending.evidence, evidenceInReview.length);
-      expect(summary.pending.total, 7);
+      expect(summary.pending.total, 6);
       expect(summary.bonus.level, BonusLevel.complete);
       expect(summary.bonus.payable, Money.parse('1050'));
       expect(summary.bonus.unpaidFailing, Money.parse('300'));

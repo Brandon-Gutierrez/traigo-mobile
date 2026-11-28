@@ -14,6 +14,9 @@ export 'payment_method.dart';
 /// Cómo llegó la venta. La app no registra ventas web.
 enum OrderOrigin {
   inPerson('in_person', 'Presencial'),
+  referral('referral', 'Referencia o recomendación'),
+  socialMedia('social_media', 'Redes sociales'),
+  traigoContact('traigo_contact', 'Contacto directo de Traigo'),
   whatsapp('whatsapp', 'WhatsApp'),
   wholesale('wholesale', 'Mayorista'),
   web('web', 'Web');
@@ -21,6 +24,8 @@ enum OrderOrigin {
   const OrderOrigin(this.apiValue, this.label);
   final String apiValue;
   final String label;
+
+  static const internalChoices = [inPerson, referral, socialMedia, traigoContact, wholesale];
 
   static OrderOrigin fromApi(String value) => values.firstWhere((o) => o.apiValue == value);
 }
@@ -43,12 +48,17 @@ enum OrderStatus {
 }
 
 enum DeliveryType {
-  pickup('pickup', 'Recojo'),
-  delivery('delivery', 'Delivery');
+  inStore('in_store', 'Entrega inmediata en tienda'),
+  pickup('pickup', 'Recojo posterior en tienda'),
+  delivery('delivery', 'Delivery local'),
+  intercity('intercity', 'Envío a otra ciudad'),
+  agreedPoint('agreed_point', 'Entrega en punto acordado');
 
   const DeliveryType(this.apiValue, this.label);
   final String apiValue;
   final String label;
+
+  bool get needsDestination => this != inStore && this != pickup;
 
   static DeliveryType fromApi(String value) => values.firstWhere((t) => t.apiValue == value);
 }
@@ -232,6 +242,8 @@ class OrderDetail {
     required this.canUploadProof,
     this.customerPhone,
     this.shippingAddress,
+    this.shippingCost = Money.zero,
+    this.paymentQrUrl,
     this.promisedAt,
     this.payment,
     this.commission,
@@ -247,6 +259,8 @@ class OrderDetail {
       customerPhone: json.strOrNull('customer_phone'),
       deliveryType: DeliveryType.fromApi(delivery.str('type')),
       shippingAddress: delivery.strOrNull('address'),
+      shippingCost: delivery.moneyOrNull('cost') ?? Money.zero,
+      paymentQrUrl: json.strOrNull('payment_qr_url'),
       promisedAt: delivery.dateOrNull('promised_at'),
       lines: json.list('lines').map(OrderLine.fromJson).toList(),
       payment: payment == null ? null : OrderPayment.fromJson(payment),
@@ -262,6 +276,8 @@ class OrderDetail {
   final String? customerPhone;
   final DeliveryType deliveryType;
   final String? shippingAddress;
+  final Money shippingCost;
+  final String? paymentQrUrl;
 
   /// Fecha y hora acordadas para entregar. Los pedidos de la web no la tienen.
   final DateTime? promisedAt;
@@ -290,6 +306,7 @@ class NewSale {
     required this.promisedAt,
     this.customerPhone,
     this.shippingAddress,
+    this.shippingCost = Money.zero,
   });
 
   /// Se genera al abrir el formulario y se reutiliza en los reintentos, así un
@@ -300,6 +317,7 @@ class NewSale {
   final String? customerPhone;
   final DeliveryType deliveryType;
   final String? shippingAddress;
+  final Money shippingCost;
   final PaymentMethod paymentMethod;
   final List<({String productId, int quantity})> lines;
   final Money expectedTotal;
@@ -318,6 +336,7 @@ class NewSale {
         'delivery': {
           'type': deliveryType.apiValue,
           'address': shippingAddress,
+          if (deliveryType.needsDestination) 'cost': shippingCost.toApi(),
           'promised_at': apiDateTime(promisedAt),
         },
         'payment_method': paymentMethod.apiValue,

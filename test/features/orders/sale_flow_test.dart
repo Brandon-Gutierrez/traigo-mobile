@@ -79,10 +79,13 @@ void main() {
     await tester.enterText(field('WhatsApp'), '71234567');
     await scrollAndTap(tester, find.text('Presencial'));
     await chooseDelivery(tester);
+    await scrollAndTap(tester, find.text('Efectivo'));
   }
 
   testWidgets('una venta completa: precio por mayor, cliente y pedido nuevo', (tester) async {
-    await openTab(tester, 'KIM-05', 'Vender', height: 1500);
+    await openTab(tester, 'KIM-05', 'Vender', height: 1500, overrides: [
+      salePaymentQrProvider.overrideWith((_) async => 'https://store.example/qr.png'),
+    ]);
     expect(find.text('Agrega lo que vas a vender desde el catálogo.'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Elegir productos'));
@@ -118,7 +121,9 @@ void main() {
     await scrollAndTap(tester, find.text('Mañana'));
     expect(find.text('Elige la hora de entrega'), findsOneWidget);
     await chooseDelivery(tester);
-    await scrollAndTap(tester, find.text('Transferencia'));
+    await scrollAndTap(tester, find.text('QR'));
+    expect(find.text('QR de Traigo'), findsOneWidget);
+    expect(find.text('Preparar mensaje en WhatsApp'), findsOneWidget);
     await scrollAndTap(tester, findTextContaining('Registrar venta · Bs 2.268'));
 
     // Abre el pedido nuevo.
@@ -147,14 +152,17 @@ void main() {
     await scrollAndTap(tester, findTextContaining('Continuar'));
     await fillCustomer(tester);
 
-    await scrollAndTap(tester, find.text('Delivery'));
-    expect(find.text('Escribe la dirección'), findsOneWidget);
-    await tester.enterText(field('Dirección de entrega'), 'Av. Blanco Galindo km 4');
-    await scrollAndTap(tester, find.text('Efectivo'));
+    await scrollAndTap(tester, find.text('Delivery local'));
+    expect(find.text('Escribe la dirección o destino'), findsOneWidget);
+    await tester.enterText(field('Dirección o destino'), 'Av. Blanco Galindo km 4');
+    await tester.pump();
+    expect(find.text('Ingresa el costo de entrega'), findsOneWidget);
+    await tester.enterText(field('Costo de entrega (Bs)'), '15,50');
+    await tester.pump();
 
-    expect(find.textContaining('Queda «Pagado» para que almacén la entregue.'),
+    expect(find.textContaining('Jimena lo concilia al validar la caja.'),
         findsOneWidget);
-    expect(findTextContaining('Registrar venta · Bs 87'), findsOneWidget);
+    expect(findTextContaining('Registrar venta · Bs 102,50'), findsOneWidget);
   });
 
   testWidgets('lo escrito se conserva al ir a otra pestaña y volver', (tester) async {

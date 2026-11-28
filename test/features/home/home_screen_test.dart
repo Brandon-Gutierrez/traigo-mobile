@@ -110,7 +110,7 @@ void main() {
 
     expect(find.text('Cierre de caja'), findsOneWidget);
     expect(find.text('CAJA DE HOY'), findsOneWidget);
-    expect(find.text('Bs 3.415'), findsOneWidget);
+    expect(find.text('Bs 3.241'), findsOneWidget);
     expect(find.text('Sin enviar a Jime'), findsOneWidget);
     expect(find.text('Faltan cerrar 2 días anteriores'), findsOneWidget);
     expect(find.text('ALMACÉN'), findsOneWidget);

@@ -15,6 +15,7 @@ import '../application/orders_providers.dart';
 import '../application/sale_draft.dart';
 import '../domain/orders.dart';
 import 'commission_line.dart';
+import 'qr_payment_card.dart';
 
 /// Registrar venta, paso 2: cliente, cómo llegó, entrega y forma de pago.
 class SaleCustomerScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late final TextEditingController _address;
+  late final TextEditingController _shippingCost;
 
   bool _busy = false;
   String? _error;
@@ -42,6 +44,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     _name = TextEditingController(text: draft.customerName);
     _phone = TextEditingController(text: draft.customerPhone);
     _address = TextEditingController(text: draft.address);
+    _shippingCost = TextEditingController(text: draft.shippingCostInput);
   }
 
   @override
@@ -49,6 +52,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     _name.dispose();
     _phone.dispose();
     _address.dispose();
+    _shippingCost.dispose();
     super.dispose();
   }
 
@@ -129,7 +133,10 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     final draft = ref.watch(saleDraftProvider);
     final cart = draft.cart;
     final error = _error;
-    final blocked = draft.blockedReason(ref.watch(nowProvider)());
+    final paymentQr = ref.watch(salePaymentQrProvider);
+    final qr = paymentQr.value;
+    final blocked = draft.blockedReason(ref.watch(nowProvider)()) ??
+        (draft.paymentMethod == PaymentMethod.qr && qr == null ? 'Elige otro método de pago' : null);
 
     return SafeArea(
       bottom: false,
@@ -175,71 +182,77 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
             Labeled(
               '¿Cómo llegó el cliente?',
               child: ChoiceBlocks<OrderOrigin>(
-                options: [
-                  for (final o in const [
-                    OrderOrigin.inPerson,
-                    OrderOrigin.whatsapp,
-                    OrderOrigin.wholesale,
-                  ])
-                    (o, o.label),
-                ],
+                columns: 2,
+                options: [for (final o in OrderOrigin.internalChoices) (o, o.label)],
                 selected: draft.origin,
-                onSelected: (o) => _draft.edit((d) => d.copyWith(origin: o)),
+                onSelected: _busy ? null : (o) => _draft.edit((d) => d.copyWith(origin: o)),
               ),
             ),
             const SizedBox(height: 12),
             Labeled(
               'Entrega',
               child: ChoiceBlocks<DeliveryType>(
+                columns: 2,
                 options: [for (final t in DeliveryType.values) (t, t.label)],
                 selected: draft.deliveryType,
-                onSelected: (t) => _draft.edit((d) => d.copyWith(deliveryType: t)),
+                onSelected: _busy ? null : (t) => _draft.edit((d) => d.copyWith(deliveryType: t)),
               ),
             ),
-            if (draft.deliveryType == DeliveryType.delivery) ...[
+            if (draft.deliveryType.needsDestination) ...[
               const SizedBox(height: 12),
               LabeledField(
-                label: 'Dirección de entrega',
+                label: 'Dirección o destino',
                 controller: _address,
                 enabled: !_busy,
                 textCapitalization: TextCapitalization.sentences,
                 inputFormatters: [LengthLimitingTextInputFormatter(200)],
                 onChanged: (v) => _draft.edit((d) => d.copyWith(address: v)),
               ),
+              const SizedBox(height: 12),
+              LabeledField(
+                label: 'Costo de entrega (Bs)',
+                controller: _shippingCost,
+                enabled: !_busy,
+                mono: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  LengthLimitingTextInputFormatter(12),
+                ],
+                onChanged: (v) => _draft.edit((d) => d.copyWith(shippingCostInput: v)),
+              ),
             ],
             const SizedBox(height: 12),
             _DeliveryTime(draft: draft, enabled: !_busy),
             const SizedBox(height: 12),
             Labeled(
-              '¿Cómo pagó?',
+              'Método de pago',
               child: ChoiceBlocks<PaymentMethod>(
                 options: [
-                  for (final m in const [
-                    PaymentMethod.qr,
-                    PaymentMethod.transfer,
-                    PaymentMethod.cash,
-                  ])
-                    (m, m.label),
+                  if (qr != null) (PaymentMethod.qr, PaymentMethod.qr.label),
+                  (PaymentMethod.cash, PaymentMethod.cash.label),
                 ],
                 selected: draft.paymentMethod,
-                onSelected: (m) => _draft.edit((d) => d.copyWith(paymentMethod: m)),
+                onSelected: _busy ? null : (m) => _draft.edit((d) => d.copyWith(paymentMethod: m)),
               ),
             ),
             const SizedBox(height: 5),
-            Text(
-              draft.paymentMethod == PaymentMethod.cash
-                  ? 'Queda «Pagado» para que almacén la entregue. Jime confirma el efectivo '
-                      'al validar la caja y recién ahí cuentan el bono y tu comisión. '
-                      'Después ya no la puedes cancelar.'
-                  : 'La venta queda «por pagar» hasta que subas el comprobante y Jime lo confirme.',
-              style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.3),
-            ),
+            if (qr == null)
+              Text(paymentQr.isLoading ? 'Consultando el QR de Traigo…' : 'QR no disponible. Puedes cobrar en efectivo.'),
+            if (paymentQr.hasError)
+              TextLink('Volver a consultar el QR', onTap: () => ref.invalidate(salePaymentQrProvider)),
+            if (draft.paymentMethod == PaymentMethod.cash)
+              const Text('Registra el efectivo después de recibirlo. Jimena lo concilia al validar la caja.'),
+            if (draft.paymentMethod == PaymentMethod.qr && qr != null && draft.shippingCost != null) ...[
+              QrPaymentCard(url: qr, amount: draft.total, phone: draft.customerPhone),
+              const Text('Registra la venta y sube el comprobante desde el pedido. Miguel verificará el cobro.'),
+            ],
             const SizedBox(height: 10),
             const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
             const SizedBox(height: 4),
             LeaderRow(
               'Total a cobrar',
-              cart.total.format(),
+              draft.total.format(),
               labelStyle: AppText.body(17, FontWeight.w700),
               valueStyle: AppText.mono(17, weight: FontWeight.w700),
             ),
@@ -254,7 +267,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
             CutButton(
               label: _busy
                   ? 'Registrando…'
-                  : (blocked ?? 'Registrar venta · ${cart.total.formatInline()}'),
+                  : (blocked ?? 'Registrar venta · ${draft.total.formatInline()}'),
               onPressed: blocked == null ? _submit : null,
               busy: _busy,
             ),

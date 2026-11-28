@@ -6,6 +6,7 @@ import '../../features/control/domain/admin.dart';
 import '../../features/control/domain/control_orders.dart';
 import '../../features/control/domain/payouts.dart';
 import '../../features/control/domain/review.dart';
+import '../../features/auth/domain/auth.dart';
 import '../../features/management/domain/authorizations.dart';
 import '../../features/team/domain/my_week.dart';
 import '../../features/warehouse/domain/warehouse.dart';
@@ -38,13 +39,27 @@ abstract class _Panel {
 class DemoReviewRepository extends _Panel implements ReviewRepository {
   const DemoReviewRepository(super.backend, super.latency);
 
+  void _checkReviewer(String id) {
+    final member = backend.requireControlSide();
+    final payment = backend.control.paymentReview(id);
+    final internalQr = payment.method == PaymentMethod.qr && payment.sellerName != null;
+    if (internalQr != (member.role == MemberRole.management)) {
+      throw const ServerException('Tu cuenta no puede revisar este comprobante.', statusCode: 403);
+    }
+  }
+
   @override
-  Future<List<PendingItem>> pending({PendingType? type}) =>
-      control(() => backend.control.pending(type: type));
+  Future<List<PendingItem>> pending({PendingType? type}) => either(() {
+    final management = backend.requireControlSide().role == MemberRole.management;
+    if (management && type != PendingType.payment) {
+      throw const ServerException('Tu cuenta no puede abrir esta bandeja.', statusCode: 403);
+    }
+    return backend.control.pending(type: type, internalQr: management);
+  });
 
   @override
   Future<PaymentReview> payment(String id) =>
-      control(() => backend.control.paymentReview(id));
+      _run(() => _checkReviewer(id), () => backend.control.paymentReview(id));
 
   @override
   Future<PaymentReview> confirmPayment(
@@ -53,12 +68,12 @@ class DemoReviewRepository extends _Panel implements ReviewRepository {
     required bool destinationOk,
     DateTime? receivedAt,
   }) =>
-      control(() => backend.control
+      _run(() => _checkReviewer(id), () => backend.control
           .confirmPayment(id, amountMatches: amountMatches, destinationOk: destinationOk));
 
   @override
   Future<PaymentReview> rejectPayment(String id, {required String reason}) =>
-      control(() => backend.control.rejectPayment(id, reason));
+      _run(() => _checkReviewer(id), () => backend.control.rejectPayment(id, reason));
 
   @override
   Future<EvidenceReview> evidence(String resultId) =>

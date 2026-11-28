@@ -42,6 +42,15 @@ class ControlSummaryScreen extends ConsumerWidget {
           detail: '${isManagement ? 'Dirección' : 'Control'} · ${member.code}',
         ),
         const SizedBox(height: 12),
+        CutButton(
+          label: 'Asistencia',
+          onPressed: () => context.push(AppRoutes.attendance),
+        ),
+        if (isManagement) ...[
+          const SizedBox(height: 8),
+          TextLink('Revisar cobros QR', onTap: () => context.go(AppRoutes.pending)),
+        ],
+        const SizedBox(height: 12),
         ...summary.when(
           data: (data) => [
             RiseIn(

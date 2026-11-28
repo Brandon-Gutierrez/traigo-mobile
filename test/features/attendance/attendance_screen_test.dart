@@ -23,12 +23,16 @@ void main() {
         'max_accuracy_m': 30,
         'entry_at': null,
         'exit_at': null,
+        'last_mark_id': null,
+        'active_entry_at': null,
+        'next_kind': 'entry',
       };
       const markedAt = '2026-12-01T08:00:04-04:00';
       harness.adapter
         ..reply(200, {
           'data': shift,
         })
+        ..reply(200, {'data': []})
         ..reply(200, {
           'data': {
             'accepted': true,
@@ -37,7 +41,18 @@ void main() {
           },
         })
         ..reply(200, {
-          'data': {...shift, 'entry_at': markedAt},
+          'data': {
+            ...shift,
+            'entry_at': markedAt,
+            'last_mark_id': '1',
+            'active_entry_at': markedAt,
+            'next_kind': 'exit',
+          },
+        })
+        ..reply(200, {
+          'data': [
+            {'id': '1', 'kind': 'entry', 'date': '2026-12-01', 'marked_at': markedAt},
+          ],
         });
       var readings = 0;
 
@@ -67,17 +82,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(readings, 0);
-      expect(harness.adapter.requests.single.method, 'GET');
+      expect(harness.adapter.requests.map((request) => request.path), [
+        '/me/attendance',
+        '/me/attendance/history',
+      ]);
 
       await tester.tap(find.text('Marcar entrada'));
       await tester.pumpAndSettle();
 
       expect(readings, 1);
-      final sent = harness.adapter.requests[1];
+      final sent = harness.adapter.requests.singleWhere((request) => request.method == 'POST');
       expect(sent.path, '/me/attendance');
       expect(sent.headers['Idempotency-Key'], isNotEmpty);
       expect(sent.data, {
         'kind': 'entry',
+        'previous_mark_id': null,
         'latitude': -17,
         'longitude': -63,
         'accuracy_m': 10,
@@ -85,6 +104,8 @@ void main() {
       });
       expect(find.textContaining('Asistencia registrada.'), findsOneWidget);
       expect(find.text('Marcar salida'), findsOneWidget);
+      expect(find.text('MI HISTORIAL'), findsOneWidget);
+      expect(find.text('01/12/2026 · 08:00'), findsOneWidget);
     },
   );
 }

@@ -82,11 +82,16 @@ class CashScreen extends ConsumerWidget {
         const SizedBox(height: 12),
       ],
       _CollectedCard(day, isToday: isToday),
+      if (!day.isAvailable) ...[
+        const SizedBox(height: 10),
+        const SideNote('La caja se habilita al registrar el primer movimiento de cobro.'),
+        ...pendingCollections(day),
+      ],
       if (day.status == CashStatus.observed) ...[
         const SizedBox(height: 10),
         SideNote('Jime pidió corregir: ${day.reviewNote ?? 'revisa el cierre.'}', alert: true),
       ],
-      if (!day.canSend) ...[
+      if (day.isAvailable && !day.canSend) ...[
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
@@ -104,24 +109,26 @@ class CashScreen extends ConsumerWidget {
             ),
           ),
       ],
-      const SizedBox(height: 14),
-      const SectionHeader('Por método de pago'),
-      if (day.canSend)
-        _ClosingForm(
-          // Otro día, u observado de nuevo: formulario nuevo.
-          key: ValueKey((day.businessDate, day.status)),
-          day: day,
-          beforeSending: pendingCollections(day),
-          onSent: () {
-            if (!isToday) context.go(AppRoutes.cash);
-          },
-        )
-      else ...[
-        SentCashLines(day),
-        ...pendingCollections(day),
+      if (day.isAvailable) ...[
+        const SizedBox(height: 14),
+        const SectionHeader('Por método de pago'),
+        if (day.canSend)
+          _ClosingForm(
+            // Otro día, u observado de nuevo: formulario nuevo.
+            key: ValueKey((day.businessDate, day.status)),
+            day: day,
+            beforeSending: pendingCollections(day),
+            onSent: () {
+              if (!isToday) context.go(AppRoutes.cash);
+            },
+          )
+        else ...[
+          SentCashLines(day),
+          ...pendingCollections(day),
+        ],
+        const SizedBox(height: 10),
+        Text('Jimena valida el cierre. Cuenta para tu KPI «Cierre de caja diaria».', style: muted),
       ],
-      const SizedBox(height: 10),
-      Text('Jime valida el cierre; cuenta para tu KPI «Cierre de caja diaria».', style: muted),
     ];
   }
 }

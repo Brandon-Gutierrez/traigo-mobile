@@ -192,7 +192,7 @@ class DemoSales {
     if (sale.customerName.trim().isEmpty) {
       throw const ValidationException(message: 'Escribe el nombre del cliente.');
     }
-    if (sale.deliveryType == DeliveryType.delivery &&
+    if (sale.deliveryType.needsDestination &&
         (sale.shippingAddress ?? '').trim().isEmpty) {
       throw const ValidationException(message: 'Escribe la dirección de entrega.');
     }
@@ -225,11 +225,13 @@ class DemoSales {
     }
 
     final priced = PricedCart(cart);
-    if (priced.total != sale.expectedTotal) {
+    final shippingCost = sale.deliveryType.needsDestination ? sale.shippingCost : Money.zero;
+    final total = priced.total + shippingCost;
+    if (total != sale.expectedTotal) {
       throw ConflictException(
         code: 'price_changed',
         message: 'Los precios cambiaron. Revisa el total antes de registrar.',
-        data: {'total': priced.total.toApi()},
+        data: {'total': total.toApi()},
       );
     }
 
@@ -250,6 +252,7 @@ class DemoSales {
       customerPhone: sale.customerPhone,
       deliveryType: sale.deliveryType,
       address: sale.shippingAddress,
+      shippingCost: shippingCost,
       method: sale.paymentMethod,
       promisedAt: sale.promisedAt,
       status: cash ? OrderStatus.paid : OrderStatus.pendingPayment,
@@ -409,14 +412,14 @@ class DemoSales {
     return order;
   }
 
-  /// Los cobros como los suma la caja (comprobantes enviados o confirmados y
+  /// Los cobros como los suma la caja (confirmados y
   /// el efectivo recibido), con cuándo llegó el dinero y el día del cierre que
   /// ya los incluyó.
   List<DemoCollection> collections() => [
         for (final o in _orders)
           if (o.payment case final payment?
-              when (payment.status == PaymentStatus.submitted ||
-                      payment.status == PaymentStatus.confirmed) &&
+              when (payment.status == PaymentStatus.confirmed ||
+                      (payment.method == PaymentMethod.cash && payment.status == PaymentStatus.submitted)) &&
                   o.status != OrderStatus.cancelled &&
                   o.status != OrderStatus.returned &&
                   payment.submittedAt != null)
@@ -444,7 +447,7 @@ class DemoSales {
   /// Pedidos de ese día que todavía no se cobraron.
   List<PendingCollection> pendingOn(DateTime day) => [
         for (final o in _orders)
-          if (o.status == OrderStatus.pendingPayment && _sameDay(o.createdAt, day))
+          if (o.canCancel && _sameDay(o.createdAt, day))
             PendingCollection(
               orderId: o.id,
               number: 'N-${o.id}',
@@ -452,9 +455,11 @@ class DemoSales {
               method: o.method,
               total: o.total,
               sellerName: _sellerName(o.sellerId),
-              detail: o.payment?.status == PaymentStatus.rejected
-                  ? 'comprobante rechazado'
-                  : 'sin comprobante',
+              detail: switch (o.payment?.status) {
+                PaymentStatus.rejected => 'comprobante rechazado',
+                PaymentStatus.submitted => 'comprobante en revisión',
+                _ => 'sin comprobante',
+              },
             ),
       ];
 
@@ -1075,6 +1080,7 @@ class _DemoOrder {
     required this.lines,
     this.customerPhone,
     this.deliveryType = DeliveryType.pickup,
+    this.shippingCost = Money.zero,
     this.address,
     this.payment,
     this.promisedAt,
@@ -1093,6 +1099,7 @@ class _DemoOrder {
   final String customerName;
   final String? customerPhone;
   final DeliveryType deliveryType;
+  final Money shippingCost;
   final String? address;
   final PaymentMethod method;
   OrderStatus status;
@@ -1124,7 +1131,7 @@ class _DemoOrder {
     return total;
   }
 
-  Money get total => lines.fold(Money.zero, (sum, l) => sum + l.total);
+  Money get total => lines.fold(shippingCost, (sum, l) => sum + l.total);
 
   bool get canCancel =>
       status == OrderStatus.pendingPayment || status == OrderStatus.paymentReview;
@@ -1156,6 +1163,7 @@ class _DemoOrder {
         customerPhone: customerPhone,
         deliveryType: deliveryType,
         shippingAddress: address,
+        shippingCost: shippingCost,
         promisedAt: promisedAt,
         lines: List.unmodifiable(lines),
         payment: payment,

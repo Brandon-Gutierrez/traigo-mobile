@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:traigo/app/router.dart';
 import 'package:traigo/core/demo/demo_backend.dart';
@@ -8,6 +10,7 @@ import 'package:traigo/core/providers.dart';
 import 'package:traigo/features/team/domain/bonus.dart';
 import 'package:traigo/features/team/domain/my_week.dart';
 import 'package:traigo/features/team/domain/team_week.dart';
+import 'package:traigo/features/team/presentation/week_widgets.dart';
 
 import '../../support/sales_helpers.dart';
 import '../../support/team_helpers.dart';
@@ -20,6 +23,29 @@ void main() {
     picker = FakePhotoPicker(
       file: const UploadFile(path: '/no/existe/informe.jpg', filename: 'informe.jpg'),
     );
+  });
+
+  testWidgets('la evidencia abre el enlace al tocar el título o el icono', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    const url = 'https://example.com/evidencia';
+    final opened = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'launch');
+      opened.add(call.arguments['url'] as String);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: AttachmentRow(kind: EvidenceKind.link, title: 'Evidencia', url: url)),
+    ));
+    await tester.tap(find.text('Evidencia'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Abrir enlace'));
+    await tester.pump();
+
+    expect(opened, [url, url]);
+    expect(find.byTooltip('Copiar enlace'), findsOneWidget);
   });
 
   Future<void> open(WidgetTester tester, String code, String tab) => openTab(

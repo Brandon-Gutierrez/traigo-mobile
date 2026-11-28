@@ -116,7 +116,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 bool canOpen(MemberRole role, String location) {
   if (location == AppRoutes.attendance) return true;
   bool within(String route) => location == route || location.startsWith('$route/');
-  if (within(AppRoutes.orders) || within(AppRoutes.sell)) return role.canSell;
+  if (within(AppRoutes.sell)) return role.canSell;
+  if (within(AppRoutes.orders)) return true;
+  if (role == MemberRole.management && within(AppRoutes.pending)) {
+    return location == AppRoutes.pending || location.startsWith('${AppRoutes.pending}/payment/');
+  }
   if (within(AppRoutes.dispatches) || within(AppRoutes.stock)) {
     return role == MemberRole.warehouse;
   }

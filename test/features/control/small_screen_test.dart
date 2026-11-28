@@ -44,7 +44,7 @@ void main() {
 
   final control = <String, String Function(DemoBackend)>{
     'pendientes': (_) => AppRoutes.pending,
-    'revisar un pago': (_) => AppRoutes.pendingPayment('1046'),
+    'revisar un pago web': (_) => AppRoutes.pendingPayment('1036'),
     'revisar una evidencia': evidence,
     'revisar la caja': (_) => AppRoutes.pendingCash('cc-demo-5'),
     'revisar una entrega': (_) => AppRoutes.pendingDeliverable('d-2'),
@@ -83,6 +83,7 @@ void main() {
     'un precio vigente': AppRoutes.morePrice('p-HGTW-6C'),
     '«Más»': AppRoutes.more,
     'las comisiones': AppRoutes.commissions,
+    'revisar un QR interno': AppRoutes.pendingPayment('1046'),
   };
 
   for (final MapEntry(key: name, value: route) in management.entries) {

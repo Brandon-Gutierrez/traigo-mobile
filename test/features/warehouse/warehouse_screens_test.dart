@@ -67,13 +67,13 @@ void main() {
     await open(tester, tab: 'Caja');
 
     expect(find.text('DOMINGO 6 DIC · TODO EL EQUIPO'), findsOneWidget);
-    expect(find.text('Bs 3.415'), findsOneWidget);
-    expect(find.text('5 pedidos cobrados · 1 por cobrar'), findsOneWidget);
+    expect(find.text('Bs 3.241'), findsOneWidget);
+    expect(find.text('4 pedidos cobrados · 2 por cobrar'), findsOneWidget);
     expect(find.text('2 DÍAS POR CERRAR'), findsOneWidget);
     expect(find.text('N-1044 · KIM'), findsOneWidget);
     expect(find.text('Falta lo recibido'), findsOneWidget);
 
-    await type(tester, cashField('qr'), '563');
+    await type(tester, cashField('qr'), '389');
     await type(tester, cashField('transfer'), '2.016');
     await type(tester, cashField('cash'), '800');
     expect(find.text('Cuadra'), findsNWidgets(2));

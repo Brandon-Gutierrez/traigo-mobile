@@ -27,6 +27,7 @@ import 'demo/demo_backend.dart';
 import 'demo/demo_panel_repositories.dart';
 import 'demo/demo_repositories.dart';
 import 'network/api_client.dart';
+import 'network/api_paths.dart';
 import 'storage/last_code_storage.dart';
 import 'storage/token_storage.dart';
 
@@ -107,6 +108,12 @@ final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
     return DemoOrdersRepository(ref.watch(demoBackendProvider), _latency(ref));
   }
   return OrdersApiRepository(ref.watch(apiClientProvider));
+});
+
+final salePaymentQrProvider = FutureProvider.autoDispose<String?>((ref) async {
+  if (_isDemo(ref)) return null;
+  final response = await ref.watch(apiClientProvider).get(ApiPaths.salePaymentOptions);
+  return response.obj('data').strOrNull('payment_qr_url');
 });
 
 final teamRepositoryProvider = Provider<TeamRepository>((ref) {

@@ -97,6 +97,7 @@ class CashDay {
     required this.lines,
     required this.pending,
     this.pendingDays = const [],
+    this.isAvailable = true,
     this.closingId,
     this.closedByName,
     this.sentAt,
@@ -114,6 +115,7 @@ class CashDay {
         lines: json.list('lines').map(CashLine.fromJson).toList(),
         pending: json.list('pending').map(PendingCollection.fromJson).toList(),
         pendingDays: json.list('pending_days').map(PendingDay.fromJson).toList(),
+        isAvailable: json.flag('is_available', orElse: true),
         closedByName: json.strOrNull('closed_by_name'),
         sentAt: json.dateOrNull('sent_at'),
         note: json.strOrNull('note'),
@@ -124,6 +126,7 @@ class CashDay {
   final DateTime businessDate;
   final CashStatus status;
   final Money collected;
+  final bool isAvailable;
   final int paidOrders;
   final int pendingOrders;
   final List<CashLine> lines;
@@ -141,7 +144,7 @@ class CashDay {
   final String? reviewNote;
 
   /// Se puede enviar si todavía no se envió o si Jime pidió corregir.
-  bool get canSend => status == CashStatus.open || status == CashStatus.observed;
+  bool get canSend => isAvailable && (status == CashStatus.open || status == CashStatus.observed);
 }
 
 class NewCashClosing {

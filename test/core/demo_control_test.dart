@@ -94,7 +94,7 @@ void main() {
       );
       final cash = backend.control.pending(type: PendingType.cashClosing).single;
       expect(cash.title, 'Isaí · cierre del sábado 5 dic');
-      expect(backend.control.summary().pending.total, 7);
+      expect(backend.control.summary().pending.total, 6);
     });
   });
 
@@ -401,13 +401,14 @@ void main() {
       }
     }
 
-    test('la bandeja es de Jime; precios e historial también de Dirección', () async {
+    test('Miguel revisa los QR internos y ambos consultan precios e historial', () async {
       final review = DemoReviewRepository(backend, Duration.zero);
       final admin = DemoAdminRepository(backend, Duration.zero);
       final management = DemoManagementRepository(backend, Duration.zero);
 
       await signIn('DIR-08');
-      await expectLater(review.pending(), notFound);
+      await expectLater(review.pending(), throwsA(isA<ServerException>()));
+      expect((await review.pending(type: PendingType.payment)).single.id, '1046');
       await expectLater(admin.members(), notFound);
       expect(await admin.priceSheet('p-8107'), isA<PriceSheet>());
       expect((await admin.audit()).items, isNotEmpty);

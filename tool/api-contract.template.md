@@ -355,13 +355,24 @@ evidencia o el enlace.
 Devuelve en `data` el día en Bolivia (`date`), `site` (nulo si la sede no está
 configurada), `radius_m`, `max_accuracy_m`, `entry_at`, `exit_at` y `can_configure`.
 Solo Jimena y Miguel reciben las coordenadas del centro en `center`.
+`entry_at` y `exit_at` son las últimas marcas del día. `active_entry_at` conserva
+la entrada abierta de un día anterior. `last_mark_id` identifica la última
+marcación y `next_kind` indica la acción disponible.
+
+### `GET /me/attendance/history?page=`
+
+Historial personal de marcaciones aceptadas, de la más reciente a la más
+antigua, 20 por página. Cada elemento tiene `id`, `kind`, `date` (día en
+Bolivia) y `marked_at`.
 
 ### `POST /me/attendance`
 
 Envía `Idempotency-Key` (UUID), `kind` (`entry` o `exit`), `latitude`, `longitude`,
-`accuracy_m` y `captured_at` (ISO 8601 con zona horaria). No se requiere turno.
-El servidor acepta una entrada y una salida por persona y día si la ubicación
-queda dentro de 50 m y la imprecisión no supera 30 m. La salida exige entrada.
+`accuracy_m`, `captured_at` (ISO 8601 con zona horaria) y `previous_mark_id`
+(el `last_mark_id` de la pantalla, incluso si es nulo). La app alterna entrada
+y salida sin turnos ni límite de pares, incluso al cambiar de día. El servidor
+verifica 50 m de distancia y hasta 30 m de imprecisión. Si cambió la última
+marcación desde que se abrió la pantalla, responde `409 mark_state_changed`.
 Las coordenadas del teléfono solo se usan para calcular la distancia.
 
 Devuelve `200` con `data.accepted`, `data.marked_at`, `data.reason` y `data.message`.
@@ -423,22 +434,34 @@ a los 60 minutos**: se abre sin sesión y no conviene guardarlo.
 
 `can_cancel`: solo en `pending_payment` o `payment_review`. `can_upload_proof`:
 pago `qr` o `transfer` en `pending_payment` o `payment_review` (en revisión, subir
-otro **reemplaza** al anterior; la app lo muestra como «Cambiar»). Si Jime
+otro **reemplaza** al anterior; la app lo muestra como «Cambiar»). Si se
 rechazó el comprobante, `payment.status = rejected` y `reject_reason` dice por
 qué. La línea de tiempo sale de `created_at`, `paid_at`, `ready_at` y
 `delivered_at`.
+
+### `GET /orders/payment-options`
+
+Devuelve `data.payment_qr_url`, la imagen oficial que Miguel configura para la
+tienda. Si es nulo se cobra en efectivo. El detalle de una venta interna QR
+pendiente también incluye `payment_qr_url`.
 
 ### `POST /orders` (con `Idempotency-Key`)
 
 La clave es **obligatoria y es un UUID** (`422` si falta); también se guarda en
 `orders.client_uuid`.
 
-La app manda productos y cantidades; **no manda precios**. `expected_total` es lo
-que vio la persona.
+El servidor calcula los precios de los productos. `expected_total` incluye
+el costo de entrega que el vendedor ingresó y el cliente pagará.
 
 {{newSaleRequest}}
 
-`origin`: `in_person`, `whatsapp` o `wholesale` (la web usa `/store/orders`).
+`origin`: `in_person`, `referral`, `social_media`, `traigo_contact` o `wholesale`.
+Jimena y Miguel supervisan. El resto del equipo registra ventas internas.
+`delivery.type`: `in_store`, `pickup`, `delivery`, `intercity` o `agreed_point`.
+En las primeras dos modalidades el costo es cero. Las otras requieren
+`delivery.address` y `delivery.cost`. El costo se cobra con el pedido y se
+excluye de la base de comisión. `payment_method`: `qr` o `cash`. Sin
+QR disponible, una solicitud QR devuelve `422 payment_qr_unavailable`.
 `delivery.promised_at` es obligatorio en la app: la fecha y hora que quien vende
 **acordó con el cliente** (decisión del 24/11/2026). Va en
 `orders.promised_dispatch_at`; si es anterior a ahora menos 30 minutos,
@@ -510,33 +533,29 @@ pedido aparta lo suyo al registrarse, también los de la tienda web.
 
 `GET /cash/today`: lo cobrado hoy por forma de pago, lo recibido si ya se cerró,
 los pedidos por cobrar y los **días pendientes**. `expected` suma los pagos
-`submitted` o `confirmed` (sin los de pedidos cancelados, vencidos o devueltos).
+`confirmed` y el efectivo `submitted` (sin los de pedidos cancelados,
+vencidos o devueltos).
 `lines` trae siempre `qr`, `transfer` y `cash`, y `card` solo si hubo pagos con
 tarjeta de la web.
 
-**Cada cobro queda en un solo cierre** (decisión del 25/11/2026):
-
-- va en la caja del día en que llegó el dinero (`received_at`; mientras esté sin
-  confirmar, `submitted_at`);
-- si llega **después de que ese día se envió**, se suma al **siguiente cierre que
-  se envíe** de un día posterior (mientras tanto aparece en cada día posterior
-  sin enviar);
-- lo cobrado antes del 1/12/2026 va en la caja del 1/12.
+**Cada cobro queda en un solo cierre.** El primer cierre que se envíe incluye
+los cobros aún sin conciliar cuya fecha de recepción sea igual o anterior a su
+fecha de caja.
 
 Un día enviado o validado se muestra **como se envió**. Uno observado se vuelve a
 calcular y trae lo que se había contado. `pending` son los pedidos de ese día en
-`pending_payment`, con `detail` «sin comprobante» o «comprobante rechazado».
+`pending_payment` o `payment_review`, con el estado del comprobante en `detail`.
 `closed_by_name` y `sent_at` son `null` mientras no se envió.
 
-**Cada día se cierra, aunque no haya cobros** (decisión del 24/11/2026).
-`pending_days` son los días desde el 1/12/2026 hasta ayer sin enviar (`open`) u
+**Cada día se puede cerrar, aunque no haya cobros.**
+`pending_days` son los días desde el primer movimiento de caja hasta ayer sin enviar (`open`) u
 observados, del más antiguo al más nuevo.
 
 {{cashDayResponse}}
 
 `GET /cash/days/{date}` (`2026-12-04`): un día anterior, con el mismo formato y
-sin `pending_days`. Antes del 1/12/2026 o en el futuro, `404`. Antes del 1/12,
-`/cash/today` muestra lo del día, pero no se puede enviar.
+sin `pending_days`. Antes del primer movimiento o en el futuro, `404`.
+`/cash/today` devuelve `is_available: false` mientras no se haya abierto la caja.
 
 `POST /cash/closings` (la diferencia la calcula la base), para hoy o un día
 anterior, con `Idempotency-Key` UUID (`422` si falta):
@@ -608,7 +627,8 @@ su foto. Lo leen `control` y `management`.
 `type`: `payment`, `evidence`, `cash_closing`, `deliverable`. **El más antiguo
 primero.** `id` es el del pago, del indicador semanal, del cierre o de la entrega.
 La fecha de una evidencia es la de la más antigua sin revisar y la de una
-entrega, cuando se envió. Solo `control`.
+entrega, cuando se envió. `management` usa `type=payment` para QR internos.
+`control` recibe los pendientes a cargo de Jimena.
 
 {{pendingResponse}}
 
@@ -616,6 +636,8 @@ entrega, cuando se envió. Solo `control`.
 
 `GET /control/payments/{id}`. `reference_unique` lo calcula el servidor (en
 cualquier forma de pago, sin contar pagos rechazados o devueltos).
+Miguel concilia el QR interno. Jimena concilia los comprobantes de la tienda
+y las transferencias históricas.
 
 {{paymentReviewResponse}}
 

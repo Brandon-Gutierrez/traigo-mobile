@@ -7,8 +7,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../app/role_navigation.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -27,13 +29,18 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
-  bool _busy = false;
+  String? _progress;
   String? _message;
   LocationIssue? _locationIssue;
-  final _retryKeys = <(String, AttendanceKind), String>{};
+  int _historyPages = 1;
+  final _retryKeys = <(String?, AttendanceKind), String>{};
+
+  bool get _busy => _progress != null;
 
   Future<void> _refresh() async {
+    if (_historyPages != 1) setState(() => _historyPages = 1);
     ref.invalidate(attendanceStatusProvider);
+    ref.invalidate(attendanceHistoryProvider);
     await ref.read(attendanceStatusProvider.future);
   }
 
@@ -41,10 +48,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     if (_busy) return;
     final memberId = ref.read(sessionMemberIdProvider);
     if (memberId == null) return;
-    final intent = (status.date, kind);
+    final intent = (status.lastMarkId, kind);
     final key = _retryKeys[intent] ?? const Uuid().v4();
     setState(() {
-      _busy = true;
+      _progress = 'Obteniendo ubicación…';
       _message = null;
       _locationIssue = null;
     });
@@ -55,9 +62,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         return;
       }
       _retryKeys[intent] = key;
+      setState(() => _progress = 'Verificando ubicación…');
       final result = await ref
           .read(attendanceApiProvider)
-          .mark(kind: kind, fix: fix, key: key);
+          .mark(kind: kind, fix: fix, key: key, previousMarkId: status.lastMarkId);
       _retryKeys.remove(intent);
       if (!mounted) return;
       setState(() {
@@ -65,7 +73,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             ? result.message
             : '${result.message} ${_clock(result.markedAt!)}';
       });
-      ref.invalidate(attendanceStatusProvider);
+      if (result.accepted) {
+        setState(() => _historyPages = 1);
+        ref.invalidate(attendanceStatusProvider);
+        ref.invalidate(attendanceHistoryProvider);
+      }
     } on LocationIssue catch (issue) {
       if (mounted) {
         setState(() {
@@ -79,15 +91,20 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           error is NotFoundException) {
         _retryKeys.remove(intent);
       }
+      if (mounted && error is ConflictException) {
+        ref.invalidate(attendanceStatusProvider);
+        ref.invalidate(attendanceHistoryProvider);
+      }
       if (mounted) setState(() => _message = errorMessage(error));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _progress = null);
     }
   }
 
-  static String _clock(DateTime date) =>
-      DateFormat('HH:mm')
-          .format(date.toUtc().subtract(const Duration(hours: 4)));
+  static DateTime _boliviaTime(DateTime date) =>
+      date.toUtc().subtract(const Duration(hours: 4));
+
+  static String _clock(DateTime date) => DateFormat('HH:mm').format(_boliviaTime(date));
 
   @override
   Widget build(BuildContext context) {
@@ -123,18 +140,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               'La asistencia está disponible al conectarte al servidor.',
             )
           else ...[
-            const Text(
-              'Usamos tu ubicación solo cuando pulsas para marcar. '
-              'El servidor comprueba el rango de la sede y guarda el resultado, '
-              'sin guardar las coordenadas de tu teléfono.',
-            ),
-            if (_busy) ...[
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-            ],
             if (_message case final message?) ...[
-              const SizedBox(height: 12),
               Semantics(liveRegion: true, child: Text(message)),
+              const SizedBox(height: 8),
               if (_locationIssue == LocationIssue.settings)
                 TextButton(
                   onPressed: Geolocator.openAppSettings,
@@ -146,9 +154,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   child: const Text('Abrir ajustes de ubicación'),
                 ),
             ],
-            const SizedBox(height: 20),
             ...state!.when(
-              data: (status) => status == null ? const [] : [_day(status)],
+              data: (status) => status == null ? const [] : [_day(status, refreshing: state.isLoading)],
               error: (error, _) => [
                 ErrorPanel(
                   message: errorMessage(error),
@@ -157,53 +164,87 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ],
               loading: () => const [LinearProgressIndicator()],
             ),
+            const SizedBox(height: 18),
+            const SectionHeader('Mi historial'),
+            ..._history(),
           ],
         ],
       ),
     );
   }
 
-  Widget _day(AttendanceStatus status) {
+  Widget _day(AttendanceStatus status, {required bool refreshing}) {
     final kind = status.nextKind;
+    final active = status.activeEntryAt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(status.site ?? 'Sede principal'),
-        if (status.site == null)
-          const Text('Jimena o Miguel todavía deben configurar la sede.')
-        else
-          Text(
-            'Radio: ${status.radius} m · Margen GPS: hasta ${status.maxAccuracy} m',
+        ChamferBox(
+          color: AppColors.alt,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(status.site ?? 'Sede principal'),
+              Text(
+                active != null ? 'Entrada activa' : 'Sin entrada activa',
+                style: AppText.display(24),
+              ),
+              if (active != null)
+                Text('Desde ${_dateLabel(_boliviaTime(active))} a las ${_clock(active)}'),
+              if (status.site == null)
+                const Text('Jimena o Miguel deben guardar la ubicación de la sede.'),
+              if (status.entryAt != null) LeaderRow('Última entrada de hoy', _clock(status.entryAt!)),
+              if (status.exitAt != null) LeaderRow('Última salida de hoy', _clock(status.exitAt!)),
+            ],
           ),
-        LeaderRow(
-          'Entrada',
-          status.entryAt == null ? '—' : _clock(status.entryAt!),
-        ),
-        LeaderRow(
-          'Salida',
-          status.exitAt == null ? '—' : _clock(status.exitAt!),
         ),
         if (kind != null) ...[
-          const SizedBox(height: 8),
-          CutButton(
-            label: kind == AttendanceKind.entry
-                ? 'Marcar entrada'
-                : 'Marcar salida',
-            onPressed: _busy ? null : () => _mark(status, kind),
+          const SizedBox(height: 10),
+          Semantics(
+            liveRegion: true,
+            child: CutButton(
+              label: _progress ?? (kind == AttendanceKind.entry ? 'Marcar entrada' : 'Marcar salida'),
+              busy: _busy,
+              onPressed: _busy || refreshing ? null : () => _mark(status, kind),
+            ),
           ),
+          const SizedBox(height: 5),
+          const Text('La app verifica tu ubicación al marcar.'),
         ],
         if (status.canConfigure) ...[
-          const SizedBox(height: 18),
-          const SectionHeader('Configuración'),
-          CutButton(
-            label: 'Configurar sede',
-            onPressed: _busy ? null : () => _configure(status),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextLink('Configurar sede', onTap: () {
+              if (!_busy) _configure(status);
+            }),
           ),
         ],
-        const SizedBox(height: 18),
       ],
     );
   }
+
+  List<Widget> _history() => [
+    for (var page = 1; page <= _historyPages; page++)
+      ...ref.watch(attendanceHistoryProvider(page)).when(
+        data: (data) => [
+          if (page == 1 && data.items.isEmpty) const Text('Aún no tienes marcaciones.'),
+          for (final mark in data.items)
+            LeaderRow(
+              mark.kind == AttendanceKind.entry ? 'Entrada' : 'Salida',
+              '${_dateLabel(DateTime.parse(mark.date))} · ${_clock(mark.markedAt)}',
+            ),
+          if (page == _historyPages && data.hasMore)
+            TextLink('Ver marcaciones anteriores', onTap: () => setState(() => _historyPages++)),
+        ],
+        error: (error, _) => [
+          ErrorPanel(message: errorMessage(error), onRetry: () => ref.invalidate(attendanceHistoryProvider(page))),
+        ],
+        loading: () => const [LinearProgressIndicator()],
+      ),
+  ];
+
+  static String _dateLabel(DateTime date) => DateFormat('dd/MM/yyyy').format(date);
 
   Future<void> _configure(AttendanceStatus status) async {
     final saved = await Navigator.of(context).push<bool>(

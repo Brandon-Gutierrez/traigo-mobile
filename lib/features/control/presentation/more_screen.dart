@@ -48,12 +48,6 @@ class MoreScreen extends ConsumerWidget {
           onTap: () => context.push(AppRoutes.attendance),
         ),
         MenuRow(
-          icon: Icons.point_of_sale_outlined,
-          title: 'Registrar venta',
-          subtitle: 'Crea un pedido propio',
-          onTap: () => context.go(AppRoutes.sell),
-        ),
-        MenuRow(
           icon: Icons.receipt_long_outlined,
           title: 'Mis pedidos y comisiones',
           subtitle: 'Consulta tus ventas y tu comisión del mes',
