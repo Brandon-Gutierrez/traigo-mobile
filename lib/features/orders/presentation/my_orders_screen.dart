@@ -8,13 +8,13 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
-import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../../core/ui/refreshable_page.dart';
 import '../../../core/ui/skeleton_block.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/orders_providers.dart';
 import '../domain/orders.dart';
+import 'commission_line.dart';
 import 'order_widgets.dart';
 
 /// Los pedidos que registré, del más nuevo al más antiguo.
@@ -57,16 +57,12 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
               context.go(role == null ? AppRoutes.home : startRouteFor(role)),
         ),
         Text('Mis pedidos', style: AppText.display(30, height: 1.1)),
-        const SizedBox(height: 4),
-        Text(
-          'Solo se ven los que registraste tú',
-          style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
-        ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         if (commissions.value case final commission?)
-          LeaderRow(
-            'Mi comisión del mes',
-            commission.amount?.formatFixed() ?? '% por definir',
+          CommissionLine(
+            label: 'Mi comisión del mes',
+            amount: commission.amount,
+            highlight: true,
           ),
         if (commissions.hasError)
           TextButton(
@@ -113,6 +109,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
             const SizedBox(height: 12),
             CutButton(
               label: 'Ver pedidos anteriores',
+              icon: Icons.history,
               height: 48,
               fontSize: 17,
               color: AppColors.ink,
@@ -144,11 +141,12 @@ class _OrderRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
+            border: Border(top: BorderSide(color: AppColors.rule)),
           ),
           child: Row(
             children: [
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -175,26 +173,53 @@ class _OrderRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(order.total.format(), style: AppText.display(17)),
-                  Text(
-                    order.paymentMethod.label,
-                    style: AppText.body(
-                      12,
-                      FontWeight.w400,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
+              Flexible(flex: 2, child: _OrderAmount(order)),
               const SizedBox(width: 4),
               const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OrderAmount extends StatelessWidget {
+  const _OrderAmount(this.order);
+
+  final OrderSummary order;
+
+  @override
+  Widget build(BuildContext context) {
+    final method = order.paymentMethod;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          order.total.format(),
+          textAlign: TextAlign.end,
+          style: AppText.display(17),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(paymentIcon(method), size: 14, color: AppColors.muted),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                method.label,
+                textAlign: TextAlign.end,
+                style: AppText.body(
+                  12,
+                  FontWeight.w400,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

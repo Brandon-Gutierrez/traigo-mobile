@@ -86,7 +86,7 @@ void main() {
     await openTab(tester, 'KIM-05', 'Vender', height: 1500, overrides: [
       salePaymentQrProvider.overrideWith((_) async => 'https://store.example/qr.png'),
     ]);
-    expect(find.text('Agrega lo que vas a vender desde el catálogo.'), findsOneWidget);
+    expect(find.text('Elige del catálogo lo que vas a vender.'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Elegir productos'));
     await pickProduct(tester, '8107', 'Tomatodos de Messi');
@@ -98,7 +98,7 @@ void main() {
     expect(findTextContaining('Mayorista Bs 82 c/u'), findsOneWidget);
     expect(find.text('Llegó al mínimo de 24 u.'), findsOneWidget);
 
-    await scrollAndTap(tester, find.text('+ Agregar otro producto'));
+    await scrollAndTap(tester, find.text('Agregar otro producto'));
     await pickProduct(tester, 'FSYB-1109W', 'Maceta tipo cemento pequeño');
     await typeQuantity(tester, 'FSYB-1109W', 1, 10);
 
@@ -124,7 +124,8 @@ void main() {
     await scrollAndTap(tester, find.text('QR'));
     expect(find.text('QR de Traigo'), findsOneWidget);
     expect(find.text('Preparar mensaje en WhatsApp'), findsOneWidget);
-    await scrollAndTap(tester, findTextContaining('Registrar venta · Bs 2.268'));
+    expect(find.text('Bs 2.268'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Registrar venta'));
 
     // Abre el pedido nuevo.
     expect(find.textContaining('N-1047 · HOY'), findsOneWidget);
@@ -160,9 +161,9 @@ void main() {
     await tester.enterText(field('Costo de entrega (Bs)'), '15,50');
     await tester.pump();
 
-    expect(find.textContaining('Jimena lo concilia al validar la caja.'),
+    expect(find.textContaining('Jimena lo concilia en caja.'),
         findsOneWidget);
-    expect(findTextContaining('Registrar venta · Bs 102,50'), findsOneWidget);
+    expect(find.text('Bs 102,50'), findsOneWidget);
   });
 
   testWidgets('lo escrito se conserva al ir a otra pestaña y volver', (tester) async {
@@ -202,10 +203,10 @@ void main() {
     await scrollAndTap(tester, findTextContaining('Continuar'));
     await fillCustomer(tester);
 
-    await scrollAndTap(tester, findTextContaining('Registrar venta ·'));
+    await scrollAndTap(tester, find.text('Registrar venta'));
     expect(find.textContaining('la venta no se registrará dos veces'), findsOneWidget);
 
-    await scrollAndTap(tester, findTextContaining('Registrar venta ·'));
+    await scrollAndTap(tester, find.text('Registrar venta'));
 
     expect(repo.sent.map((s) => s.clientUuid).toSet(), hasLength(1));
     expect(find.textContaining('N-1047'), findsWidgets);
@@ -231,7 +232,7 @@ void main() {
     await scrollAndTap(tester, findTextContaining('Continuar'));
     await fillCustomer(tester);
 
-    await scrollAndTap(tester, findTextContaining('Registrar venta ·'));
+    await scrollAndTap(tester, find.text('Registrar venta'));
 
     expect(find.text('Los precios cambiaron. Revisa el total antes de registrar.'),
         findsOneWidget);
@@ -256,7 +257,7 @@ void main() {
     await pickProduct(tester, '8107', 'Tomatodos de Messi');
     await scrollAndTap(tester, findTextContaining('Continuar'));
     await fillCustomer(tester);
-    await scrollAndTap(tester, findTextContaining('Registrar venta ·'));
+    await scrollAndTap(tester, find.text('Registrar venta'));
 
     expect(find.textContaining('Es posible que la venta ya se haya registrado'),
         findsOneWidget);

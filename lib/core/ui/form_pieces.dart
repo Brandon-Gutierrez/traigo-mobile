@@ -12,16 +12,17 @@ import 'chamfer.dart';
 class BackLink extends StatelessWidget {
   const BackLink(this.label, {super.key, required this.onTap});
 
-  final String label;
+  final String? label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final destination = label;
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(
         button: true,
-        label: 'Volver a $label',
+        label: destination == null ? 'Volver' : 'Volver a $destination',
         excludeSemantics: true,
         onTap: onTap,
         child: InkWell(
@@ -33,7 +34,7 @@ class BackLink extends StatelessWidget {
               children: [
                 const Icon(Icons.arrow_back, size: 20, color: AppColors.violet),
                 const SizedBox(width: 8),
-                Text(label, style: AppText.body(15, FontWeight.w600, color: AppColors.violet)),
+                Text(destination ?? 'Volver', style: AppText.body(15, FontWeight.w600, color: AppColors.violet)),
                 const SizedBox(width: 8),
               ],
             ),
@@ -109,16 +110,32 @@ class ChoiceBlocks<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.columns,
+    this.wrapLabels = false,
+    this.iconFor,
   }) : assert(columns == null || columns > 0);
 
   final List<(T, String)> options;
   final T? selected;
   final ValueChanged<T>? onSelected;
   final int? columns;
+  final bool wrapLabels;
+  final IconData Function(T)? iconFor;
 
   @override
   Widget build(BuildContext context) {
     final perRow = columns ?? options.length;
+    if (wrapLabels && perRow > 1) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+          return _rows(constraints.maxWidth < 210 * scale ? 1 : perRow);
+        },
+      );
+    }
+    return _rows(perRow);
+  }
+
+  Widget _rows(int perRow) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -126,7 +143,11 @@ class ChoiceBlocks<T> extends StatelessWidget {
           if (start > 0) const SizedBox(height: 8),
           Row(
             children: [
-              for (var index = start; index < start + perRow && index < options.length; index++) ...[
+              for (
+                var index = start;
+                index < start + perRow && index < options.length;
+                index++
+              ) ...[
                 if (index > start) const SizedBox(width: 8),
                 Expanded(child: _block(options[index].$1, options[index].$2)),
               ],
@@ -139,22 +160,39 @@ class ChoiceBlocks<T> extends StatelessWidget {
 
   Widget _block(T value, String label) {
     final on = value == selected;
+    final foreground = on ? AppColors.bg : AppColors.ink;
+    final text = Text(
+      label,
+      textAlign: TextAlign.center,
+      style: AppText.display(15, color: foreground),
+    );
+    final icon = iconFor?.call(value);
     final block = Material(
-      color: on ? AppColors.ink : AppColors.alt,
+      color: on
+          ? (wrapLabels ? AppColors.violet : AppColors.ink)
+          : AppColors.alt,
       child: InkWell(
         onTap: onSelected == null ? null : () => onSelected!(value),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 46),
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: AppText.display(15, color: on ? AppColors.bg : AppColors.ink),
-                ),
+              padding: EdgeInsets.symmetric(
+                horizontal: wrapLabels ? 7 : 4,
+                vertical: 6,
               ),
+              child: wrapLabels
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(icon, size: 18, color: foreground),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(child: text),
+                      ],
+                    )
+                  : FittedBox(fit: BoxFit.scaleDown, child: text),
             ),
           ),
         ),
@@ -163,7 +201,10 @@ class ChoiceBlocks<T> extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      child: on ? ClipPath(clipper: const ChamferClipper(cut: 10), child: block) : block,
+      enabled: onSelected != null,
+      child: on
+          ? ClipPath(clipper: const ChamferClipper(cut: 10), child: block)
+          : block,
     );
   }
 }

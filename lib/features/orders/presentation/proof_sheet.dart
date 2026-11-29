@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/cut_button.dart';
+import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../auth/presentation/auth_frame.dart' show FormError;
 import '../domain/orders.dart';
@@ -26,21 +27,30 @@ Future<PhotoSource?> chooseProofSource(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Foto del comprobante', style: AppText.display(22)),
+            const SectionHeader(
+              'Foto del comprobante',
+              icon: Icons.receipt_long_outlined,
+              showRule: false,
+            ),
             const SizedBox(height: 4),
             Text(
-              'Que se vean el monto y el número de referencia.',
+              'Incluye el monto y la referencia.',
               style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
             ),
             const SizedBox(height: 14),
             CutButton(
               label: 'Tomar foto',
+              icon: Icons.photo_camera_outlined,
+              fontSize: 16,
               onPressed: () => Navigator.pop(context, PhotoSource.camera),
             ),
             const SizedBox(height: 10),
             CutButton(
               label: 'Elegir de la galería',
-              color: AppColors.ink,
+              icon: Icons.photo_library_outlined,
+              fontSize: 16,
+              color: AppColors.receiptSurface,
+              foreground: AppColors.ink,
               onPressed: () => Navigator.pop(context, PhotoSource.gallery),
             ),
           ],
@@ -96,7 +106,9 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
     });
     try {
       final reference = _reference.text.trim();
-      final order = await ref.read(ordersRepositoryProvider).uploadProof(
+      final order = await ref
+          .read(ordersRepositoryProvider)
+          .uploadProof(
             widget.orderId,
             file: widget.file,
             clientUuid: _requestKey,
@@ -130,7 +142,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
             SizedBox(
               height: 220,
               child: ColoredBox(
-                color: AppColors.alt,
+                color: AppColors.receiptSurface,
                 child: Image.file(
                   File(widget.file.path),
                   fit: BoxFit.contain,
@@ -148,10 +160,15 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
               enabled: !_busy,
               inputFormatters: [LengthLimitingTextInputFormatter(40)],
             ),
-            if (error != null) ...[const SizedBox(height: 10), FormError(error)],
+            if (error != null) ...[
+              const SizedBox(height: 10),
+              FormError(error),
+            ],
             const SizedBox(height: 14),
             CutButton(
               label: _busy ? 'Enviando…' : 'Enviar comprobante',
+              icon: Icons.upload_file_outlined,
+              fontSize: 16,
               onPressed: _send,
               busy: _busy,
             ),

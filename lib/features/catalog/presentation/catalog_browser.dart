@@ -107,7 +107,11 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
           style: AppText.body(16, FontWeight.w500),
           decoration: InputDecoration(
             hintText: 'Buscar por nombre o código',
-            hintStyle: AppText.body(16, FontWeight.w400, color: AppColors.muted),
+            hintStyle: AppText.body(
+              16,
+              FontWeight.w400,
+              color: AppColors.muted,
+            ),
             prefixIcon: const Icon(Icons.search, color: AppColors.muted),
           ),
         ),
@@ -122,7 +126,10 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
         ),
         const SizedBox(height: 4),
         if (items.isEmpty && first.isLoading)
-          for (var i = 0; i < 4; i++) ...const [SizedBox(height: 8), SkeletonBlock(height: 72)]
+          for (var i = 0; i < 4; i++) ...const [
+            SizedBox(height: 8),
+            SkeletonBlock(height: 72),
+          ]
         else if (items.isEmpty && first.hasError)
           ErrorPanel(
             message: errorMessage(first.error!),
@@ -150,7 +157,8 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
             const SizedBox(height: 8),
             ErrorPanel(
               message: errorMessage(last.error!),
-              onRetry: () => ref.invalidate(catalogPageProvider(_pageQuery(_pages))),
+              onRetry: () =>
+                  ref.invalidate(catalogPageProvider(_pageQuery(_pages))),
             ),
           ] else if (last.isLoading) ...const [
             SizedBox(height: 8),
@@ -188,13 +196,14 @@ class _ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final wholesale = item.priceWholesale;
     final note = this.note;
+    final showsPrices = detail == ProductRowDetail.prices;
     return MergeSemantics(
       child: InkWell(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.rule, width: showsPrices ? 1 : 2)),
           ),
           child: Row(
             children: [
@@ -204,16 +213,26 @@ class _ProductRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.itemCode, style: AppText.mono(11, color: AppColors.muted)),
+                    Text(
+                      item.itemCode,
+                      style: AppText.mono(11, color: AppColors.muted),
+                    ),
                     const SizedBox(height: 1),
-                    Text(item.name, style: AppText.body(16, FontWeight.w600, height: 1.15)),
+                    Text(
+                      item.name,
+                      style: AppText.body(16, FontWeight.w600, height: 1.15),
+                    ),
                     const SizedBox(height: 3),
                     if (detail == ProductRowDetail.stock)
                       Text(
                         'En bodega ${item.stock} · reservado ${item.reserved}',
-                        style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                        style: AppText.body(
+                          13,
+                          FontWeight.w400,
+                          color: AppColors.muted,
+                        ),
                       ),
-                    if (detail == ProductRowDetail.prices) ...[
+                    if (showsPrices) ...[
                       Text.rich(
                         TextSpan(
                           text: 'Minorista ',
@@ -229,26 +248,41 @@ class _ProductRow extends StatelessWidget {
                       if (wholesale != null)
                         Text(
                           'Mayorista ${wholesale.formatInline()} desde ${item.wholesaleMinQty} u.',
-                          style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                          style: AppText.body(
+                            13,
+                            FontWeight.w400,
+                            color: AppColors.muted,
+                          ),
                         ),
                     ],
                     if (detail != ProductRowDetail.none) ...[
                       const SizedBox(height: 2),
                       Text(
-                        item.soldOut ? 'Agotado' : 'Disponible ${item.available}',
+                        item.soldOut
+                            ? 'Agotado'
+                            : 'Disponible ${item.available}',
                         style: AppText.body(
                           13,
                           FontWeight.w700,
-                          color: item.soldOut ? AppColors.alert : AppColors.violet,
+                          color: item.soldOut
+                              ? AppColors.alert
+                              : (showsPrices ? AppColors.commissionInk : AppColors.violet),
                         ),
                       ),
                     ],
                     if (note != null)
-                      Text(note, style: AppText.body(13, FontWeight.w600)),
+                      Text(
+                        note,
+                        style: AppText.body(
+                          13,
+                          FontWeight.w600,
+                          color: showsPrices ? AppColors.violet : AppColors.ink,
+                        ),
+                      ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, size: showsPrices ? 18 : null, color: AppColors.muted),
             ],
           ),
         ),

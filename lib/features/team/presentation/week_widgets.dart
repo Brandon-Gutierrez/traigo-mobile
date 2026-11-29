@@ -31,7 +31,8 @@ String kpiProgress(WeekIndicator item) {
 String dayMonth(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
 
-(MarkKind, String) complianceMark(Compliance compliance) => switch (compliance) {
+(MarkKind, String) complianceMark(Compliance compliance) =>
+    switch (compliance) {
       Compliance.passes => (MarkKind.ok, 'Cumple'),
       Compliance.fails => (MarkKind.bad, 'No cumple'),
       Compliance.pending => (MarkKind.pending, 'Pendiente'),
@@ -44,13 +45,18 @@ String dayMonth(DateTime date) =>
     EvidenceStatus.missing => (MarkKind.pending, 'Sin evidencia'),
     EvidenceStatus.validated => (MarkKind.ok, 'Validada por Jime'),
     EvidenceStatus.observed => (MarkKind.bad, 'Observada por Jime'),
-    EvidenceStatus.inReview => (MarkKind.pending, '${_countInReview(item)} · En revisión'),
+    EvidenceStatus.inReview => (
+      MarkKind.pending,
+      '${_countInReview(item)} · En revisión',
+    ),
   };
 }
 
 /// «3 enlaces», «1 foto» o, si hay de varios tipos, «2 evidencias».
 String _countInReview(WeekIndicator item) {
-  final sent = item.evidence.where((e) => e.status == EvidenceStatus.inReview).toList();
+  final sent = item.evidence
+      .where((e) => e.status == EvidenceStatus.inReview)
+      .toList();
   final count = sent.isEmpty ? 1 : sent.length;
   final kinds = {for (final e in sent) e.kind};
   final (one, many) = switch (kinds.length == 1 ? kinds.single : null) {
@@ -64,22 +70,25 @@ String _countInReview(WeekIndicator item) {
 
 /// Cómo se nombra una evidencia enviada: el archivo, el enlace o el pedido.
 String evidenceTitle(Evidence e) => switch (e.kind) {
-      EvidenceKind.photo => e.url == null ? 'Foto' : attachmentName(e.url!),
-      EvidenceKind.link => e.url?.replaceFirst(RegExp(r'^https?://'), '') ?? 'Enlace',
-      EvidenceKind.order => 'Pedido ${e.orderNumber ?? ''}'.trim(),
-    };
+  EvidenceKind.photo => e.url == null ? 'Foto' : attachmentName(e.url!),
+  EvidenceKind.link =>
+    e.url?.replaceFirst(RegExp(r'^https?://'), '') ?? 'Enlace',
+  EvidenceKind.order => 'Pedido ${e.orderNumber ?? ''}'.trim(),
+};
 
-(MarkKind, String) evidenceStatusMark(EvidenceStatus status) => switch (status) {
+(MarkKind, String) evidenceStatusMark(EvidenceStatus status) =>
+    switch (status) {
       EvidenceStatus.validated => (MarkKind.ok, 'Validada'),
       EvidenceStatus.observed => (MarkKind.bad, 'Observada'),
-      EvidenceStatus.inReview || EvidenceStatus.missing => (MarkKind.pending, 'En revisión'),
+      EvidenceStatus.inReview ||
+      EvidenceStatus.missing => (MarkKind.pending, 'En revisión'),
     };
 
 MarkKind deliverableMark(DeliverableStatus status) => switch (status) {
-      DeliverableStatus.onTime => MarkKind.ok,
-      DeliverableStatus.late || DeliverableStatus.notValidated => MarkKind.bad,
-      DeliverableStatus.pending || DeliverableStatus.inReview => MarkKind.pending,
-    };
+  DeliverableStatus.onTime => MarkKind.ok,
+  DeliverableStatus.late || DeliverableStatus.notValidated => MarkKind.bad,
+  DeliverableStatus.pending || DeliverableStatus.inReview => MarkKind.pending,
+};
 
 /// Una fila que abre su detalle: texto a la izquierda y flecha a la derecha.
 class OpenRow extends StatelessWidget {
@@ -126,12 +135,20 @@ class DeliverableRow extends StatelessWidget {
     return OpenRow(
       onTap: onTap,
       children: [
-        Text(deliverable.title, style: AppText.body(14.5, FontWeight.w600, height: 1.2)),
+        Text(
+          deliverable.title,
+          style: AppText.body(14.5, FontWeight.w600, height: 1.2),
+        ),
         const SizedBox(height: 2),
-        Text('VENCE ${dayMonth(deliverable.dueOn)}',
-            style: AppText.mono(11.5, color: AppColors.muted)),
+        Text(
+          'VENCE ${dayMonth(deliverable.dueOn)}',
+          style: AppText.mono(11.5, color: AppColors.muted),
+        ),
         const SizedBox(height: 3),
-        StatusMark(deliverableMark(deliverable.status), deliverable.status.label),
+        StatusMark(
+          deliverableMark(deliverable.status),
+          deliverable.status.label,
+        ),
       ],
     );
   }
@@ -154,7 +171,10 @@ class SideNote extends StatelessWidget {
         color: AppColors.alt,
         border: Border(left: BorderSide(color: color, width: 6)),
       ),
-      child: Text(text, style: AppText.body(14, FontWeight.w600, color: color, height: 1.3)),
+      child: Text(
+        text,
+        style: AppText.body(14, FontWeight.w600, color: color, height: 1.3),
+      ),
     );
   }
 }
@@ -181,6 +201,12 @@ String attachmentName(String url) {
   return segments.isEmpty ? url : Uri.decodeComponent(segments.last);
 }
 
+IconData evidenceIcon(EvidenceKind kind) => switch (kind) {
+  EvidenceKind.photo => Icons.image_outlined,
+  EvidenceKind.link => Icons.link,
+  EvidenceKind.order => Icons.receipt_long_outlined,
+};
+
 /// Un adjunto ya enviado: una foto, un enlace o un pedido.
 class AttachmentRow extends StatelessWidget {
   const AttachmentRow({
@@ -201,18 +227,17 @@ class AttachmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = this.url;
-    final link = kind == EvidenceKind.link && url != null ? Uri.tryParse(url) : null;
-    final canOpen = link != null && link.host.isNotEmpty &&
+    final link = kind == EvidenceKind.link && url != null
+        ? Uri.tryParse(url)
+        : null;
+    final canOpen =
+        link != null &&
+        link.host.isNotEmpty &&
         (link.scheme == 'https' || link.scheme == 'http');
-    final image = kind == EvidenceKind.photo && url != null ? attachmentImage(url) : null;
-    final icon = Icon(
-      switch (kind) {
-        EvidenceKind.photo => Icons.image_outlined,
-        EvidenceKind.link => Icons.link,
-        EvidenceKind.order => Icons.receipt_long_outlined,
-      },
-      color: AppColors.ink,
-    );
+    final image = kind == EvidenceKind.photo && url != null
+        ? attachmentImage(url)
+        : null;
+    final icon = Icon(evidenceIcon(kind), color: AppColors.ink);
 
     Widget thumbnail = ChamferBox(
       color: AppColors.alt,
@@ -222,7 +247,11 @@ class AttachmentRow extends StatelessWidget {
         dimension: 48,
         child: image == null
             ? icon
-            : Image(image: image, fit: BoxFit.cover, errorBuilder: (_, _, _) => icon),
+            : Image(
+                image: image,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => icon,
+              ),
       ),
     );
     if (image != null) {
@@ -230,7 +259,10 @@ class AttachmentRow extends StatelessWidget {
         button: true,
         label: 'Ver la foto $title',
         excludeSemantics: true,
-        child: InkWell(onTap: () => _showPhoto(context, image), child: thumbnail),
+        child: InkWell(
+          onTap: () => _showPhoto(context, image),
+          child: thumbnail,
+        ),
       );
     }
     if (canOpen) {
@@ -293,7 +325,9 @@ class AttachmentRow extends StatelessWidget {
       // Se conserva la opción de copiar si el dispositivo no abre el enlace.
     }
     if (!context.mounted) return;
-    messenger.showSnackBar(const SnackBar(content: Text('No se pudo abrir el enlace.')));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('No se pudo abrir el enlace.')),
+    );
   }
 
   Future<void> _copy(BuildContext context, String url) async {
@@ -310,8 +344,13 @@ class AttachmentRow extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(child: InteractiveViewer(child: Image(image: image))),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+            Flexible(
+              child: InteractiveViewer(child: Image(image: image)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
           ],
         ),
       ),
@@ -319,37 +358,46 @@ class AttachmentRow extends StatelessWidget {
   }
 }
 
-/// ENVÍAS → JIME REVISA → VALIDADA U OBSERVADA.
+/// Pasos que sigue una evidencia después de adjuntarla.
 class ReviewSteps extends StatelessWidget {
   const ReviewSteps({super.key});
 
-  static const _steps = ['1 ENVÍAS', '2 JIME REVISA', '3 VALIDADA U OBSERVADA'];
+  static const _steps = [
+    (Icons.send_outlined, 'Envío'),
+    (Icons.rate_review_outlined, 'Revisión de Jime'),
+    (Icons.fact_check_outlined, 'Validada u observada'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Pasos: envías, Jime revisa y queda validada u observada',
+      label: 'Envías, Jime revisa y queda validada u observada',
       excludeSemantics: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (index, step) in _steps.indexed) ...[
-            if (index > 0) const SizedBox(width: 8),
+          for (final (index, (icon, label)) in _steps.indexed) ...[
+            if (index > 0)
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.chevron_right,
+                  size: 15,
+                  color: AppColors.muted,
+                ),
+              ),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ColoredBox(
-                    color: index == 0 ? AppColors.violet : AppColors.rule,
-                    child: const SizedBox(height: 6),
-                  ),
-                  const SizedBox(height: 5),
+                  Icon(icon, size: 19, color: AppColors.violet),
+                  const SizedBox(height: 4),
                   Text(
-                    step,
-                    style: AppText.mono(
-                      11,
-                      color: index == 0 ? AppColors.ink : AppColors.muted,
-                      weight: index == 0 ? FontWeight.w700 : FontWeight.w400,
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppText.body(
+                      12,
+                      FontWeight.w500,
+                      color: AppColors.muted,
                     ),
                   ),
                 ],

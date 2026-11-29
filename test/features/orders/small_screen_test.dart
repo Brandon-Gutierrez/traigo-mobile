@@ -25,7 +25,16 @@ void main() {
     testWidgets('$name cabe en 320 de ancho con letra grande', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await openTab(tester, 'ALI-04', null, width: 320, height: 640);
+      await openTab(
+        tester,
+        'ALI-04',
+        null,
+        width: 320,
+        height: 640,
+        overrides: [
+          salePaymentQrProvider.overrideWith((_) async => 'https://traigo.invalid/qr.png'),
+        ],
+      );
 
       // Una venta con un nombre largo y delivery, para los pasos 1 y 2.
       final container = containerOf(tester);
@@ -35,7 +44,12 @@ void main() {
         ..add(sales.item('p-HGTW-7C'))
         ..add(sales.item('p-8107'))
         ..setQuantity('p-8107', 24)
-        ..edit((d) => d.copyWith(deliveryType: DeliveryType.delivery));
+        ..edit((d) => d.copyWith(
+              deliveryType: DeliveryType.delivery,
+              shippingCostInput: '15',
+              customerPhone: '71234567',
+              paymentMethod: PaymentMethod.qr,
+            ));
 
       container.read(routerProvider).go(route);
       await tester.pumpAndSettle();

@@ -67,7 +67,7 @@ void main() {
   testWidgets('«Mi semana»: puntaje, indicadores y su evidencia', (tester) async {
     await open(tester, 'ALI-04', 'Mi semana');
 
-    expect(find.text('1–6 DIC · METAS AL 90 % (PRIMERA SEMANA)'), findsOneWidget);
+    expect(find.text('1–6 dic · Metas al 90 %'), findsOneWidget);
     expect(find.text('83 %'), findsOneWidget);
     expect(find.text('Cumple'), findsOneWidget);
     expect(find.text('25 / 27'), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('1 foto · En revisión'), findsOneWidget);
     expect(find.text('Validada por Jime'), findsNWidgets(3));
     expect(find.text('‹ Semana anterior'), findsNothing);
-    expect(find.text('ENTREGAS TÉCNICAS'), findsNothing);
+    expect(find.text('Entregas técnicas'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -91,8 +91,8 @@ void main() {
 
     await tapIn(tester, 'Nuevas cuentas mayoristas con pago', 'Subir evidencia');
     expect(find.text('Primer pedido pagado de un cliente nuevo'), findsOneWidget);
-    expect(find.text('META 1'), findsOneWidget);
-    expect(find.text('LO QUE ENVIASTE'), findsNothing);
+    expect(find.text('Meta 1'), findsOneWidget);
+    expect(find.text('Lo que enviaste'), findsNothing);
     expect(find.text('Elige una foto'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Enlace'));
@@ -106,7 +106,7 @@ void main() {
     await scrollAndTap(tester, find.text('Enviar a Jime'));
 
     expect(find.text('Evidencia enviada. Jime la va a revisar.'), findsOneWidget);
-    expect(find.text('TU PUNTAJE'), findsOneWidget, reason: 'vuelve a Mi semana');
+    expect(find.text('Tu puntaje'), findsOneWidget, reason: 'vuelve a Mi semana');
     expect(find.text('1 enlace · En revisión'), findsOneWidget);
     expect(find.text('Sin evidencia'), findsNothing);
   });
@@ -148,8 +148,7 @@ void main() {
     await tapIn(tester, 'Pedidos propios efectivamente pagados', 'Ver evidencia');
 
     expect(find.text('Pedido N-1040'), findsOneWidget);
-    expect(find.text('Jime ya validó este indicador: no hace falta agregar más.'),
-        findsOneWidget);
+    expect(find.text('Jime ya validó este indicador.'), findsOneWidget);
     expect(find.text('Subir evidencia'), findsNothing);
     expect(find.text('¿QUÉ ADJUNTAS?'), findsNothing);
   });
@@ -160,7 +159,7 @@ void main() {
 
     expect(find.text('Videos cortos publicados'), findsNothing);
     expect(find.text('3 enlaces · En revisión'), findsOneWidget);
-    expect(find.text('ENTREGAS TÉCNICAS'), findsNothing);
+    expect(find.text('Entregas técnicas'), findsNothing);
     final observed = tester.getTopLeft(find.text('Artes o fichas comerciales terminados'));
     final lives = tester.getTopLeft(find.text('LIVES realizados'));
     expect(observed.dy, lessThan(lives.dy));
@@ -173,7 +172,7 @@ void main() {
 
     await tester.tap(backTo('Evidencia'));
     await tester.pumpAndSettle();
-    expect(find.text('LO QUE JIME TODAVÍA NO VALIDA · 1–6 DIC'), findsOneWidget);
+    expect(find.text('Pendientes · 1–6 dic'), findsOneWidget);
   });
 
   testWidgets('Dana envía una entrega con la fecha real que elige', (tester) async {
@@ -183,7 +182,7 @@ void main() {
     expect(find.text('Tienda web publicada, navegable y con catálogo'), findsNothing);
     await scrollAndTap(tester, find.text('Pedidos web integrados al control de Jime'));
 
-    expect(find.text('PRUEBA DE ACEPTACIÓN'), findsOneWidget);
+    expect(find.text('Prueba de aceptación'), findsOneWidget);
     expect(find.text('06/12/2026'), findsOneWidget);
     expect(find.text('Con esta fecha queda fuera de plazo: vencía el 30/11.'),
         findsOneWidget);
@@ -210,9 +209,8 @@ void main() {
   testWidgets('una entrega validada solo se mira', (tester) async {
     await open(tester, 'SIS-06', 'Mi semana');
 
-    expect(find.text('DANA · 1–6 DIC · METAS AL 90 % (PRIMERA SEMANA)'),
-        findsOneWidget);
-    expect(find.textContaining('tus 4 entregas validadas a tiempo'), findsOneWidget);
+    expect(find.text('Dana · 1–6 dic · Metas al 90 %'), findsOneWidget);
+    expect(find.textContaining('tus 4 entregas hechas a tiempo'), findsOneWidget);
     await scrollAndTap(tester, find.text('Seguridad del checkout y permisos de consulta'));
 
     expect(find.text('Jime ya la validó: llegó a tiempo.'), findsOneWidget);
@@ -229,14 +227,15 @@ void main() {
   testWidgets('«Equipo»: lo cobrado, mi parte por escalón y las semanas', (tester) async {
     await open(tester, 'ALI-04', 'Equipo');
 
-    expect(find.text('Bs 41.600'), findsOneWidget);
-    expect(findTextContaining('de Bs 40.000 · 104 %'), findsOneWidget);
+    expect(find.text('Bs 41.600 cobrados'), findsOneWidget);
+    expect(find.text('Meta de Bs 40.000'), findsOneWidget);
+    expect(find.text('104 %'), findsOneWidget);
     expect(find.text('TU 20 %'), findsOneWidget);
     expect(find.text('36.000'), findsOneWidget);
     expect(find.text('150'), findsOneWidget);
-    expect(findTextContaining('Ya cumples, vas en 83 %.'), findsOneWidget);
+    expect(find.text('Tu KPI 83 % · Mínimo 80 %'), findsOneWidget);
     expect(find.text('11–14 ene'), findsOneWidget);
-    expect(find.text('ACTUAL'), findsOneWidget);
+    expect(find.text('Actual'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -305,7 +304,7 @@ void main() {
 
     router.go(AppRoutes.indicator(AppRoutes.week, '4-4'));
     await tester.pumpAndSettle();
-    expect(find.text('LO QUE ENVIASTE'), findsOneWidget);
+    expect(find.text('Lo que enviaste'), findsOneWidget);
   });
 }
 

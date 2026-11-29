@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -43,7 +42,7 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
         return ref.read(myWeekProvider(_weekNumber).future);
       },
       children: [
-        Text('Mi semana', style: AppText.display(30, height: 1.1)),
+        const PageTitle('Mi semana'),
         const SizedBox(height: 4),
         ...week.when(
           data: (data) => _content(member, data),
@@ -62,7 +61,10 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
             if (_weekNumber != null)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextLink('Volver a la semana actual', onTap: () => _show(null)),
+                child: TextLink(
+                  'Volver a la semana actual',
+                  onTap: () => _show(null),
+                ),
               ),
           ],
         ),
@@ -73,19 +75,27 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
   void _show(int? weekNumber) => setState(() => _weekNumber = weekNumber);
 
   List<Widget> _content(Member member, MyWeek week) {
-    final muted = AppText.body(13, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final muted = AppText.body(
+      13,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
     final closedReason = week.closedReason;
     final heading = [
       if (member.role == MemberRole.systems) member.name,
       week.week.label,
       if (week.countTargetFactor < 1)
-        'metas al ${(week.countTargetFactor * 100).round()} % '
-            '(${week.weekNumber == 1 ? 'primera semana' : 'semana corta'})',
-    ].join(' · ').toUpperCase();
+        'Metas al ${(week.countTargetFactor * 100).round()} %',
+    ].join(' · ');
 
     void openIndicator(WeekIndicator item) => context.go(
-          AppRoutes.indicator(AppRoutes.week, item.indicator.id, weekNumber: _weekNumber),
-        );
+      AppRoutes.indicator(
+        AppRoutes.week,
+        item.indicator.id,
+        weekNumber: _weekNumber,
+      ),
+    );
 
     return [
       Text(heading, style: AppText.mono(12, color: AppColors.muted)),
@@ -94,7 +104,10 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
           spacing: 20,
           children: [
             if (week.weekNumber > 1)
-              TextLink('‹ Semana anterior', onTap: () => _show(week.weekNumber - 1)),
+              TextLink(
+                '‹ Semana anterior',
+                onTap: () => _show(week.weekNumber - 1),
+              ),
             if (_weekNumber != null)
               TextLink('Volver a la semana actual', onTap: () => _show(null)),
           ],
@@ -104,20 +117,29 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
       const SizedBox(height: 8),
       Text(
         week.deliverables.isEmpty
-            ? 'Con ${week.minimumPercent} % cobras tu parte del bono. Hacer más en '
-                'un indicador no cubre lo que falta en otro.'
-            : 'Cobras tu parte con ${week.minimumPercent} % de puntaje y tus '
-                '${week.deliverables.length} entregas validadas a tiempo.',
+            ? 'Para cobrar tu parte, alcanza el mínimo. Cada indicador cuenta hasta el 100 %.'
+            : 'Para cobrar tu parte, alcanza el mínimo. Jime debe validar tus '
+                  '${week.deliverables.length} entregas hechas a tiempo.',
         style: muted,
       ),
       if (closedReason != null) ...[
         const SizedBox(height: 8),
-        SideNote('Jime cerró tu semana: no cumple. Motivo: $closedReason', alert: true),
+        SideNote(
+          'Jime cerró tu semana: no cumple. Motivo: $closedReason',
+          alert: true,
+        ),
       ] else if (!week.acceptsEvidence) ...[
         const SizedBox(height: 8),
-        const SideNote('Esta semana ya se cerró: no se puede subir más evidencia.'),
+        const SideNote(
+          'Esta semana ya se cerró: no se puede subir más evidencia.',
+        ),
       ],
-      const SizedBox(height: 8),
+      const SizedBox(height: 14),
+      const SectionHeader(
+        'Indicadores',
+        icon: Icons.checklist_rounded,
+        iconColor: AppColors.ink,
+      ),
       for (final item in week.indicators)
         _IndicatorBlock(
           item,
@@ -127,19 +149,17 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
         ),
       if (week.deliverables.isNotEmpty) ...[
         const SizedBox(height: 14),
-        const SectionHeader('Entregas técnicas'),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('Sin ellas no hay primer bono.', style: muted),
-        ),
+        const SectionHeader('Entregas técnicas', icon: Icons.task_alt_outlined),
         for (final deliverable in week.deliverables)
           DeliverableRow(
             deliverable,
-            onTap: () => context.go(AppRoutes.deliverable(
-              AppRoutes.week,
-              deliverable.id,
-              weekNumber: _weekNumber,
-            )),
+            onTap: () => context.go(
+              AppRoutes.deliverable(
+                AppRoutes.week,
+                deliverable.id,
+                weekNumber: _weekNumber,
+              ),
+            ),
           ),
       ],
     ];
@@ -156,7 +176,8 @@ class _ScoreCard extends StatelessWidget {
     final score = week.scorePercent ?? week.partialScorePercent;
     final (kind, text) = complianceMark(week.compliance);
     return ChamferBox(
-      color: AppColors.alt,
+      color: AppColors.weekSurface,
+      accent: AppColors.violet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -166,31 +187,45 @@ class _ScoreCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              Text('TU PUNTAJE', style: AppText.label()),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.insights_outlined,
+                    size: 16,
+                    color: AppColors.violet,
+                  ),
+                  const SizedBox(width: 7),
+                  Text('Tu puntaje', style: AppText.display(16)),
+                ],
+              ),
               StatusMark(kind, text),
             ],
           ),
           const SizedBox(height: 2),
           Text(
             '$score %',
-            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1),
+            textScaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: 1.1),
             style: AppText.display(48, weight: FontWeight.w800, height: 1.05),
           ),
           if (week.scorePercent == null)
             Text(
-              'Avance con lo que Jime ya cargó.',
+              'Avance parcial',
               style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
             ),
           const SizedBox(height: 8),
-          TickRuler(
-            count: 20,
-            filled: math.min(20, score ~/ 5),
-            off: AppColors.bg,
-            markAt: week.minimumPercent,
-            semanticLabel: '$score por ciento de puntaje, mínimo ${week.minimumPercent}',
+          ProgressTrack(
+            value: score / 100,
+            threshold: week.minimumPercent / 100,
+            label:
+                '$score por ciento de puntaje, mínimo ${week.minimumPercent} por ciento',
           ),
           const SizedBox(height: 8),
-          Text('MÍNIMO ${week.minimumPercent} %', style: AppText.mono(11.5, color: AppColors.muted)),
+          Text(
+            'Mínimo ${week.minimumPercent} %',
+            style: AppText.mono(11.5, color: AppColors.muted),
+          ),
         ],
       ),
     );
@@ -199,7 +234,12 @@ class _ScoreCard extends StatelessWidget {
 
 /// Un indicador: avance, cómo se verifica y su evidencia.
 class _IndicatorBlock extends StatelessWidget {
-  const _IndicatorBlock(this.item, {super.key, required this.canUpload, required this.onOpen});
+  const _IndicatorBlock(
+    this.item, {
+    super.key,
+    required this.canUpload,
+    required this.onOpen,
+  });
 
   final WeekIndicator item;
   final bool canUpload;
@@ -210,7 +250,12 @@ class _IndicatorBlock extends StatelessWidget {
     final indicator = item.indicator;
     final progress = (indicator.progress * 100 + 1e-9).floor();
     final weight = (indicator.weight * 100).round();
-    final muted = AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final muted = AppText.body(
+      12.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
     final (kind, text) = evidenceMark(item);
     final observation = indicator.evidence == EvidenceStatus.observed
         ? item.evidence.firstOrNull?.reviewNote
@@ -218,11 +263,23 @@ class _IndicatorBlock extends StatelessWidget {
 
     final Widget? action;
     if (canUpload && indicator.evidence == EvidenceStatus.missing) {
-      action = _SmallButton('Subir evidencia', onTap: onOpen);
+      action = _SmallButton(
+        'Subir evidencia',
+        icon: Icons.upload_file_outlined,
+        onTap: onOpen,
+      );
     } else if (canUpload && indicator.evidence == EvidenceStatus.observed) {
-      action = _SmallButton('Corregir', onTap: onOpen);
+      action = _SmallButton(
+        'Corregir',
+        icon: Icons.edit_outlined,
+        onTap: onOpen,
+      );
     } else if (item.evidence.isNotEmpty) {
-      action = TextLink('Ver evidencia', onTap: onOpen);
+      action = TextLink(
+        'Ver evidencia',
+        icon: Icons.chevron_right,
+        onTap: onOpen,
+      );
     } else {
       action = null;
     }
@@ -230,7 +287,7 @@ class _IndicatorBlock extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(top: 9, bottom: 2),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
+        border: Border(top: BorderSide(color: AppColors.rule)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,25 +296,43 @@ class _IndicatorBlock extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(indicator.name, style: AppText.body(15, FontWeight.w600, height: 1.2)),
+                flex: 2,
+                child: Text(
+                  indicator.name,
+                  style: AppText.body(15, FontWeight.w600, height: 1.2),
+                ),
               ),
               const SizedBox(width: 10),
-              Text(kpiProgress(item), style: AppText.mono(14, weight: FontWeight.w700)),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    kpiProgress(item),
+                    textAlign: TextAlign.end,
+                    style: AppText.mono(14, weight: FontWeight.w700),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
-                child: TickRuler(
-                  count: 10,
-                  filled: progress ~/ 10,
-                  height: 8,
-                  semanticLabel: '$progress por ciento de la meta',
+                child: LinearProgressIndicator(
+                  value: (progress / 100).clamp(0, 1),
+                  minHeight: 5,
+                  color: AppColors.violet,
+                  backgroundColor: AppColors.weekSurface,
+                  semanticsLabel: 'Avance del indicador',
+                  semanticsValue: '$progress %',
                 ),
               ),
               const SizedBox(width: 10),
-              Text('peso $weight %', style: AppText.mono(11, color: AppColors.muted)),
+              Text(
+                'peso $weight %',
+                style: AppText.mono(11, color: AppColors.muted),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -266,18 +341,21 @@ class _IndicatorBlock extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               observation,
-              style: AppText.body(12.5, FontWeight.w600, color: AppColors.alert, height: 1.3),
+              style: AppText.body(
+                12.5,
+                FontWeight.w600,
+                color: AppColors.alert,
+                height: 1.3,
+              ),
             ),
           ],
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 46),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Align(alignment: Alignment.centerLeft, child: StatusMark(kind, text)),
-                ),
-                if (action != null) ...[const SizedBox(width: 8), action],
-              ],
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [StatusMark(kind, text), ?action],
             ),
           ),
         ],
@@ -288,9 +366,10 @@ class _IndicatorBlock extends StatelessWidget {
 
 /// Botón compacto con la esquina cortada, para dentro de una fila.
 class _SmallButton extends StatelessWidget {
-  const _SmallButton(this.label, {required this.onTap});
+  const _SmallButton(this.label, {required this.icon, required this.onTap});
 
   final String label;
+  final IconData icon;
   final VoidCallback onTap;
 
   @override
@@ -306,10 +385,25 @@ class _SmallButton extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Text(label, style: AppText.display(14, color: AppColors.bg)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 17, color: AppColors.bg),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: AppText.display(14, color: AppColors.bg),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

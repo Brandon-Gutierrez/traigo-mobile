@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Minorista (1 unidad)'), findsOneWidget);
     expect(find.text('Mayorista, desde 24 u.'), findsOneWidget);
     expect(find.text('45 u.'), findsOneWidget);
-    expect(find.text('TU COMISIÓN'), findsOneWidget);
+    expect(find.text('Tu comisión'), findsOneWidget);
     expect(find.text('Agregar a la venta'), findsOneWidget);
 
     await tester.tap(find.text('Catálogo').first);
@@ -69,7 +69,7 @@ void main() {
     await search(tester, '8107');
     await scrollAndTap(tester, find.text('Tomatodos de Messi'));
 
-    expect(find.text('[% por definir]'), findsOneWidget);
+    expect(find.text('Por definir'), findsOneWidget);
     await scrollAndTap(tester, find.text('Agregar a la venta'));
     expect(find.text('PASO 1 DE 2 · PRODUCTOS'), findsOneWidget);
     expect(find.text('Tomatodos de Messi'), findsOneWidget);

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/refreshable_page.dart';
@@ -28,8 +30,7 @@ class EvidenceScreen extends ConsumerWidget {
         return ref.read(myWeekProvider(null).future);
       },
       children: [
-        Text('Evidencia', style: AppText.display(30, height: 1.1)),
-        const SizedBox(height: 4),
+        const PageTitle('Evidencia'),
         ...week.when(
           data: (data) => _content(context, data),
           loading: () => const [
@@ -51,24 +52,31 @@ class EvidenceScreen extends ConsumerWidget {
   }
 
   List<Widget> _content(BuildContext context, MyWeek week) {
-    final muted = AppText.body(15, FontWeight.w400, color: AppColors.muted, height: 1.35);
+    final muted = AppText.body(
+      15,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.35,
+    );
     final indicators = week.awaitingEvidence;
     final deliverables = week.openDeliverables;
 
     return [
-      Text(
-        'LO QUE JIME TODAVÍA NO VALIDA · ${week.week.label.toUpperCase()}',
-        style: AppText.mono(12, color: AppColors.muted),
-      ),
+      Text('Pendientes · ${week.week.label}', style: muted),
       const SizedBox(height: 14),
       if (!week.acceptsEvidence) ...[
-        const SideNote('Esta semana ya se cerró: no se puede subir más evidencia.'),
+        const SideNote(
+          'Esta semana ya se cerró: no se puede subir más evidencia.',
+        ),
         const SizedBox(height: 12),
       ],
       if (indicators.isEmpty && deliverables.isEmpty)
-        Text('Toda tu evidencia está validada.', style: muted),
+        const ChamferBox(
+          color: AppColors.commissionSurface,
+          child: StatusMark(MarkKind.ok, 'Toda tu evidencia está validada.'),
+        ),
       if (indicators.isNotEmpty) ...[
-        const SectionHeader('Indicadores'),
+        const SectionHeader('Indicadores', icon: Icons.checklist_rounded),
         for (final item in indicators)
           _PendingIndicator(
             item,
@@ -79,7 +87,11 @@ class EvidenceScreen extends ConsumerWidget {
       ],
       if (deliverables.isNotEmpty) ...[
         const SizedBox(height: 14),
-        const SectionHeader('Entregas técnicas'),
+        const SectionHeader(
+          'Entregas técnicas',
+          icon: Icons.fact_check_outlined,
+          iconColor: AppColors.ink,
+        ),
         for (final deliverable in deliverables)
           DeliverableRow(
             deliverable,
@@ -90,15 +102,16 @@ class EvidenceScreen extends ConsumerWidget {
       ],
       if (week.weekNumber > 1) ...[
         const SizedBox(height: 12),
-        Text(
-          '¿Te faltó algo de una semana anterior? Súbelo desde «Mi semana».',
-          style: muted,
-        ),
+        Text('Las evidencias anteriores están en Mi semana.', style: muted),
       ],
       const SizedBox(height: 4),
       Align(
         alignment: Alignment.centerLeft,
-        child: TextLink('Ver mi semana', onTap: () => context.go(AppRoutes.week)),
+        child: TextLink(
+          'Ver mi semana',
+          icon: Icons.calendar_today_outlined,
+          onTap: () => context.go(AppRoutes.week),
+        ),
       ),
     ];
   }
@@ -119,14 +132,22 @@ class _PendingIndicator extends StatelessWidget {
     return OpenRow(
       onTap: onTap,
       children: [
-        Text(item.indicator.name, style: AppText.body(15, FontWeight.w600, height: 1.2)),
+        Text(
+          item.indicator.name,
+          style: AppText.body(15, FontWeight.w600, height: 1.2),
+        ),
         const SizedBox(height: 3),
         StatusMark(kind, text),
         if (observation != null) ...[
           const SizedBox(height: 2),
           Text(
             observation,
-            style: AppText.body(12.5, FontWeight.w600, color: AppColors.alert, height: 1.3),
+            style: AppText.body(
+              12.5,
+              FontWeight.w600,
+              color: AppColors.alert,
+              height: 1.3,
+            ),
           ),
         ],
       ],

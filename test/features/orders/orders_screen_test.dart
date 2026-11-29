@@ -36,7 +36,7 @@ void main() {
   testWidgets('«Mis pedidos» muestra solo los míos con su fecha y estado', (tester) async {
     await openOrders(tester);
 
-    expect(find.text('Solo se ven los que registraste tú'), findsOneWidget);
+    expect(find.text('Mi comisión del mes'), findsOneWidget);
     expect(find.text('N-1046  11:09'), findsOneWidget);
     expect(find.text('N-1040  Ayer'), findsOneWidget);
     expect(find.text('N-1038  1 dic'), findsOneWidget);
@@ -65,7 +65,7 @@ void main() {
     expect(find.text('comprobante-qr.jpg'), findsOneWidget);
     expect(find.text('Subido Hoy 11:25'), findsOneWidget);
     expect(find.text('Pendiente hasta que se cobre'), findsOneWidget);
-    expect(find.text('[% por definir]'), findsOneWidget);
+    expect(find.text('Por definir'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

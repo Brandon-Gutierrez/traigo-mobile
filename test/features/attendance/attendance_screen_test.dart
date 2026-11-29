@@ -9,11 +9,16 @@ import 'package:traigo/features/attendance/presentation/attendance_screen.dart';
 import 'package:traigo/features/auth/application/session_controller.dart';
 
 import '../../support/fake_http_adapter.dart';
+import '../../support/test_app.dart' show useMobileScreen;
 
 void main() {
   testWidgets(
     'solicita ubicación tras pulsar y confirma con la hora del servidor',
     (tester) async {
+      useMobileScreen(tester, width: 320, height: 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
       final harness = ApiHarness();
       final shift = {
         'date': '2026-12-01',
@@ -104,8 +109,10 @@ void main() {
       });
       expect(find.textContaining('Asistencia registrada.'), findsOneWidget);
       expect(find.text('Marcar salida'), findsOneWidget);
-      expect(find.text('MI HISTORIAL'), findsOneWidget);
-      expect(find.text('01/12/2026 · 08:00'), findsOneWidget);
+      expect(find.text('Mi historial'), findsOneWidget);
+      expect(find.text('Entrada'), findsOneWidget);
+      expect(find.text('01/12/2026'), findsOneWidget);
+      expect(find.text('08:00'), findsWidgets);
     },
   );
 }

@@ -8,6 +8,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
@@ -64,7 +65,11 @@ class IndicatorScreen extends ConsumerWidget {
               return [
                 Text(
                   'No encontramos ese indicador en esta semana.',
-                  style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
+                  style: AppText.body(
+                    15,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
               ];
             }
@@ -97,37 +102,47 @@ class _IndicatorBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider)();
-    final canSell = ref.watch(sessionControllerProvider).value?.member.role.canSell ?? false;
+    final canSell =
+        ref.watch(sessionControllerProvider).value?.member.role.canSell ??
+        false;
     final canUpload = week.acceptsEvidence && !item.isValidated;
     final indicator = item.indicator;
-    final target = '${kpiNumber(indicator.target)}'
+    final target =
+        '${kpiNumber(indicator.target)}'
         '${item.unit == KpiUnit.percent ? ' %' : ''}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(canUpload ? 'Subir evidencia' : 'Evidencia',
-            style: AppText.display(28, height: 1.15)),
+        PageTitle(canUpload ? 'Subir evidencia' : 'Evidencia', size: 28),
         const SizedBox(height: 12),
         ChamferBox(
-          color: AppColors.alt,
+          color: AppColors.weekSurface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(indicator.name, style: AppText.body(16, FontWeight.w600, height: 1.2)),
-              const SizedBox(height: 2),
+              SectionHeader(
+                indicator.name,
+                icon: Icons.insights_outlined,
+                showRule: false,
+              ),
               Text(
                 item.howVerified,
-                style: AppText.body(13, FontWeight.w400, color: AppColors.muted, height: 1.3),
+                style: AppText.body(
+                  13,
+                  FontWeight.w400,
+                  color: AppColors.muted,
+                  height: 1.3,
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 16,
                 children: [
                   for (final fact in [
-                    'META $target',
-                    'PESO ${(indicator.weight * 100).round()} %',
-                    week.week.label.toUpperCase(),
+                    'Meta $target',
+                    'Peso ${(indicator.weight * 100).round()} %',
+                    week.week.label,
                   ])
                     Text(fact, style: AppText.mono(12)),
                 ],
@@ -137,7 +152,7 @@ class _IndicatorBody extends ConsumerWidget {
         ),
         if (item.evidence.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const SectionHeader('Lo que enviaste'),
+          const SectionHeader('Lo que enviaste', icon: Icons.attach_file),
           for (final evidence in item.evidence) _SentEvidence(evidence, today),
         ],
         const SizedBox(height: 14),
@@ -152,8 +167,8 @@ class _IndicatorBody extends ConsumerWidget {
         else
           SideNote(
             item.isValidated
-                ? 'Jime ya validó este indicador: no hace falta agregar más.'
-                : 'Esta semana ya se cerró: no se puede subir más evidencia.',
+                ? 'Jime ya validó este indicador.'
+                : 'La semana cerró. Ya no se puede subir evidencia.',
           ),
       ],
     );
@@ -168,7 +183,12 @@ class _SentEvidence extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final muted = AppText.body(
+      12.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
     final (kind, text) = evidenceStatusMark(evidence.status);
     return AttachmentRow(
       kind: evidence.kind,
@@ -184,7 +204,12 @@ class _SentEvidence extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             'Jime: ${evidence.reviewNote}',
-            style: AppText.body(12.5, FontWeight.w600, color: AppColors.alert, height: 1.3),
+            style: AppText.body(
+              12.5,
+              FontWeight.w600,
+              color: AppColors.alert,
+              height: 1.3,
+            ),
           ),
         ],
       ],
@@ -228,32 +253,39 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
 
   /// Un cambio en lo que se envía es otro envío.
   void _edit([VoidCallback? change]) => setState(() {
-        change?.call();
-        _requestKey = const Uuid().v4();
-        _error = null;
-      });
+    change?.call();
+    _requestKey = const Uuid().v4();
+    _error = null;
+  });
 
   /// Lo que falta para poder enviar, o `null` si ya se puede.
   String? get _blockedReason => switch (_kind) {
-        EvidenceKind.photo => _photo == null ? 'Elige una foto' : null,
-        EvidenceKind.link => _link.text.trim().isEmpty
-            ? 'Escribe el enlace'
-            : (normalizeLink(_link.text) == null ? 'Revisa el enlace' : null),
-        EvidenceKind.order => _order == null ? 'Elige un pedido' : null,
-      };
+    EvidenceKind.photo => _photo == null ? 'Elige una foto' : null,
+    EvidenceKind.link =>
+      _link.text.trim().isEmpty
+          ? 'Escribe el enlace'
+          : (normalizeLink(_link.text) == null ? 'Revisa el enlace' : null),
+    EvidenceKind.order => _order == null ? 'Elige un pedido' : null,
+  };
 
   NewEvidence _build() {
     final note = _note.text.trim().isEmpty ? null : _note.text.trim();
     return switch (_kind) {
-      EvidenceKind.photo =>
-        NewEvidence.photo(clientUuid: _requestKey, file: _photo!, note: note),
+      EvidenceKind.photo => NewEvidence.photo(
+        clientUuid: _requestKey,
+        file: _photo!,
+        note: note,
+      ),
       EvidenceKind.link => NewEvidence.link(
-          clientUuid: _requestKey,
-          url: normalizeLink(_link.text)!,
-          note: note,
-        ),
-      EvidenceKind.order =>
-        NewEvidence.order(clientUuid: _requestKey, orderId: _order!.id, note: note),
+        clientUuid: _requestKey,
+        url: normalizeLink(_link.text)!,
+        note: note,
+      ),
+      EvidenceKind.order => NewEvidence.order(
+        clientUuid: _requestKey,
+        orderId: _order!.id,
+        note: note,
+      ),
     };
   }
 
@@ -265,10 +297,14 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
       _error = null;
     });
     try {
-      await ref.read(teamRepositoryProvider).submitEvidence(widget.resultId, _build());
+      await ref
+          .read(teamRepositoryProvider)
+          .submitEvidence(widget.resultId, _build());
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Evidencia enviada. Jime la va a revisar.')),
+        const SnackBar(
+          content: Text('Evidencia enviada. Jime la va a revisar.'),
+        ),
       );
       refreshTeamData(ref);
       widget.onSent();
@@ -300,9 +336,12 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
           child: ChoiceBlocks<EvidenceKind>(
             options: [
               for (final kind in EvidenceKind.values)
-                if (kind != EvidenceKind.order || widget.canSell) (kind, kind.label),
+                if (kind != EvidenceKind.order || widget.canSell)
+                  (kind, kind.label),
             ],
             selected: _kind,
+            iconFor: evidenceIcon,
+            wrapLabels: true,
             onSelected: (kind) {
               if (!_busy && kind != _kind) _edit(() => _kind = kind);
             },
@@ -311,23 +350,23 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
         const SizedBox(height: 12),
         switch (_kind) {
           EvidenceKind.photo => PhotoField(
-              file: _photo,
-              enabled: !_busy,
-              onChanged: (photo) => _edit(() => _photo = photo),
-            ),
+            file: _photo,
+            enabled: !_busy,
+            onChanged: (photo) => _edit(() => _photo = photo),
+          ),
           EvidenceKind.link => LabeledField(
-              label: 'Enlace',
-              controller: _link,
-              hint: 'https://…',
-              enabled: !_busy,
-              keyboardType: TextInputType.url,
-              inputFormatters: [LengthLimitingTextInputFormatter(500)],
-              onChanged: (_) => _edit(),
-            ),
+            label: 'Enlace',
+            controller: _link,
+            hint: 'https://…',
+            enabled: !_busy,
+            keyboardType: TextInputType.url,
+            inputFormatters: [LengthLimitingTextInputFormatter(500)],
+            onChanged: (_) => _edit(),
+          ),
           EvidenceKind.order => _OrderField(
-              order: _order,
-              onChoose: _busy ? null : _chooseOrder,
-            ),
+            order: _order,
+            onChoose: _busy ? null : _chooseOrder,
+          ),
         },
         const SizedBox(height: 12),
         LabeledField(
@@ -346,6 +385,8 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
         const SizedBox(height: 14),
         CutButton(
           label: _busy ? 'Enviando…' : (blocked ?? 'Enviar a Jime'),
+          icon: Icons.send_outlined,
+          fontSize: 17,
           onPressed: blocked == null ? _send : null,
           busy: _busy,
         ),
@@ -366,6 +407,7 @@ class _OrderField extends StatelessWidget {
     if (order == null) {
       return CutButton(
         label: 'Elegir pedido',
+        icon: Icons.receipt_long_outlined,
         height: 48,
         fontSize: 17,
         color: AppColors.ink,
@@ -378,11 +420,17 @@ class _OrderField extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${order.number} · ${order.customerName}',
-                  style: AppText.body(15, FontWeight.w600)),
+              Text(
+                '${order.number} · ${order.customerName}',
+                style: AppText.body(15, FontWeight.w600),
+              ),
               Text(
                 '${order.itemsLabel} · ${order.total.formatInline()}',
-                style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                style: AppText.body(
+                  13,
+                  FontWeight.w400,
+                  color: AppColors.muted,
+                ),
               ),
             ],
           ),

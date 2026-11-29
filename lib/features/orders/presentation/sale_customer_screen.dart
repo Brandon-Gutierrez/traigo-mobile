@@ -7,6 +7,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -15,6 +16,7 @@ import '../application/orders_providers.dart';
 import '../application/sale_draft.dart';
 import '../domain/orders.dart';
 import 'commission_line.dart';
+import 'order_widgets.dart';
 import 'qr_payment_card.dart';
 
 /// Registrar venta, paso 2: cliente, cómo llegó, entrega y forma de pago.
@@ -135,8 +137,11 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     final error = _error;
     final paymentQr = ref.watch(salePaymentQrProvider);
     final qr = paymentQr.value;
-    final blocked = draft.blockedReason(ref.watch(nowProvider)()) ??
-        (draft.paymentMethod == PaymentMethod.qr && qr == null ? 'Elige otro método de pago' : null);
+    final blocked =
+        draft.blockedReason(ref.watch(nowProvider)()) ??
+        (draft.paymentMethod == PaymentMethod.qr && qr == null
+            ? 'Elige otro método de pago'
+            : null);
 
     return SafeArea(
       bottom: false,
@@ -153,128 +158,216 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
           ),
           if (cart.lines.isEmpty) ...[
             const SizedBox(height: 14),
-            if (error != null) ...[FormError(error), const SizedBox(height: 14)],
-            CutButton(label: 'Elegir productos', onPressed: () => context.go(AppRoutes.sell)),
+            if (error != null) ...[
+              FormError(error),
+              const SizedBox(height: 14),
+            ],
+            CutButton(
+              label: 'Elegir productos',
+              onPressed: () => context.go(AppRoutes.sell),
+            ),
           ] else ...[
             const SizedBox(height: 12),
-            LabeledField(
-              label: 'Nombre del cliente',
-              controller: _name,
-              enabled: !_busy,
-              textCapitalization: TextCapitalization.words,
-              inputFormatters: [LengthLimitingTextInputFormatter(80)],
-              onChanged: (v) => _draft.edit((d) => d.copyWith(customerName: v)),
-            ),
-            const SizedBox(height: 12),
-            LabeledField(
-              label: 'WhatsApp',
-              controller: _phone,
-              mono: true,
-              enabled: !_busy,
-              keyboardType: TextInputType.phone,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
-                LengthLimitingTextInputFormatter(15),
+            _CheckoutSection(
+              label: 'Cliente',
+              icon: Icons.person_outline,
+              children: [
+                LabeledField(
+                  label: 'Nombre del cliente',
+                  controller: _name,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.words,
+                  inputFormatters: [LengthLimitingTextInputFormatter(80)],
+                  onChanged: (v) =>
+                      _draft.edit((d) => d.copyWith(customerName: v)),
+                ),
+                const SizedBox(height: 12),
+                LabeledField(
+                  label: 'WhatsApp',
+                  controller: _phone,
+                  mono: true,
+                  enabled: !_busy,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
+                    LengthLimitingTextInputFormatter(15),
+                  ],
+                  onChanged: (v) =>
+                      _draft.edit((d) => d.copyWith(customerPhone: v)),
+                ),
+                const SizedBox(height: 12),
+                Labeled(
+                  '¿Cómo llegó el cliente?',
+                  child: ChoiceBlocks<OrderOrigin>(
+                    columns: 2,
+                    wrapLabels: true,
+                    options: [
+                      for (final o in OrderOrigin.internalChoices) (o, o.label),
+                    ],
+                    selected: draft.origin,
+                    onSelected: _busy
+                        ? null
+                        : (o) => _draft.edit((d) => d.copyWith(origin: o)),
+                  ),
+                ),
               ],
-              onChanged: (v) => _draft.edit((d) => d.copyWith(customerPhone: v)),
             ),
             const SizedBox(height: 12),
-            Labeled(
-              '¿Cómo llegó el cliente?',
-              child: ChoiceBlocks<OrderOrigin>(
-                columns: 2,
-                options: [for (final o in OrderOrigin.internalChoices) (o, o.label)],
-                selected: draft.origin,
-                onSelected: _busy ? null : (o) => _draft.edit((d) => d.copyWith(origin: o)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Labeled(
-              'Entrega',
-              child: ChoiceBlocks<DeliveryType>(
-                columns: 2,
-                options: [for (final t in DeliveryType.values) (t, t.label)],
-                selected: draft.deliveryType,
-                onSelected: _busy ? null : (t) => _draft.edit((d) => d.copyWith(deliveryType: t)),
-              ),
-            ),
-            if (draft.deliveryType.needsDestination) ...[
-              const SizedBox(height: 12),
-              LabeledField(
-                label: 'Dirección o destino',
-                controller: _address,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [LengthLimitingTextInputFormatter(200)],
-                onChanged: (v) => _draft.edit((d) => d.copyWith(address: v)),
-              ),
-              const SizedBox(height: 12),
-              LabeledField(
-                label: 'Costo de entrega (Bs)',
-                controller: _shippingCost,
-                enabled: !_busy,
-                mono: true,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  LengthLimitingTextInputFormatter(12),
+            _CheckoutSection(
+              label: 'Entrega',
+              icon: Icons.local_shipping_outlined,
+              color: AppColors.weekSurface,
+              children: [
+                ChoiceBlocks<DeliveryType>(
+                  columns: 2,
+                  wrapLabels: true,
+                  options: [for (final t in DeliveryType.values) (t, t.label)],
+                  selected: draft.deliveryType,
+                  onSelected: _busy
+                      ? null
+                      : (t) => _draft.edit((d) => d.copyWith(deliveryType: t)),
+                ),
+                if (draft.deliveryType.needsDestination) ...[
+                  const SizedBox(height: 12),
+                  LabeledField(
+                    label: 'Dirección o destino',
+                    controller: _address,
+                    enabled: !_busy,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                    onChanged: (v) =>
+                        _draft.edit((d) => d.copyWith(address: v)),
+                  ),
+                  const SizedBox(height: 12),
+                  LabeledField(
+                    label: 'Costo de entrega (Bs)',
+                    controller: _shippingCost,
+                    enabled: !_busy,
+                    mono: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      LengthLimitingTextInputFormatter(12),
+                    ],
+                    onChanged: (v) =>
+                        _draft.edit((d) => d.copyWith(shippingCostInput: v)),
+                  ),
                 ],
-                onChanged: (v) => _draft.edit((d) => d.copyWith(shippingCostInput: v)),
-              ),
-            ],
-            const SizedBox(height: 12),
-            _DeliveryTime(draft: draft, enabled: !_busy),
-            const SizedBox(height: 12),
-            Labeled(
-              'Método de pago',
-              child: ChoiceBlocks<PaymentMethod>(
-                options: [
-                  if (qr != null) (PaymentMethod.qr, PaymentMethod.qr.label),
-                  (PaymentMethod.cash, PaymentMethod.cash.label),
-                ],
-                selected: draft.paymentMethod,
-                onSelected: _busy ? null : (m) => _draft.edit((d) => d.copyWith(paymentMethod: m)),
-              ),
+                const SizedBox(height: 12),
+                _DeliveryTime(draft: draft, enabled: !_busy),
+              ],
             ),
-            const SizedBox(height: 5),
-            if (qr == null)
-              Text(paymentQr.isLoading ? 'Consultando el QR de Traigo…' : 'QR no disponible. Puedes cobrar en efectivo.'),
-            if (paymentQr.hasError)
-              TextLink('Volver a consultar el QR', onTap: () => ref.invalidate(salePaymentQrProvider)),
-            if (draft.paymentMethod == PaymentMethod.cash)
-              const Text('Registra el efectivo después de recibirlo. Jimena lo concilia al validar la caja.'),
-            if (draft.paymentMethod == PaymentMethod.qr && qr != null && draft.shippingCost != null) ...[
-              QrPaymentCard(url: qr, amount: draft.total, phone: draft.customerPhone),
-              const Text('Registra la venta y sube el comprobante desde el pedido. Miguel verificará el cobro.'),
+            const SizedBox(height: 12),
+            _CheckoutSection(
+              label: 'Método de pago',
+              icon: Icons.payments_outlined,
+              color: AppColors.receiptSurface,
+              children: [
+                ChoiceBlocks<PaymentMethod>(
+                  wrapLabels: true,
+                  iconFor: paymentIcon,
+                  options: [
+                    if (qr != null) (PaymentMethod.qr, PaymentMethod.qr.label),
+                    (PaymentMethod.cash, PaymentMethod.cash.label),
+                  ],
+                  selected: draft.paymentMethod,
+                  onSelected: _busy
+                      ? null
+                      : (m) => _draft.edit((d) => d.copyWith(paymentMethod: m)),
+                ),
+                const SizedBox(height: 5),
+                if (qr == null)
+                  Text(
+                    paymentQr.isLoading
+                        ? 'Cargando QR…'
+                        : 'Sin QR. Puedes cobrar en efectivo.',
+                  ),
+                if (paymentQr.hasError)
+                  TextLink(
+                    'Reintentar QR',
+                    onTap: () => ref.invalidate(salePaymentQrProvider),
+                  ),
+                if (draft.paymentMethod == PaymentMethod.cash)
+                  const Text(
+                    'Registra el efectivo al recibirlo. Jimena lo concilia en caja.',
+                  ),
+              ],
+            ),
+            if (draft.paymentMethod == PaymentMethod.qr &&
+                qr != null &&
+                draft.shippingCost != null) ...[
+              const SizedBox(height: 8),
+              QrPaymentCard(
+                url: qr,
+                amount: draft.total,
+                phone: draft.customerPhone,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Sube el comprobante desde el pedido. Miguel lo revisa.',
+              ),
+            ] else ...[
+              const SizedBox(height: 10),
+              SaleTotal(draft.total, label: 'Total a cobrar'),
             ],
             const SizedBox(height: 10),
-            const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
-            const SizedBox(height: 4),
-            LeaderRow(
-              'Total a cobrar',
-              draft.total.format(),
-              labelStyle: AppText.body(17, FontWeight.w700),
-              valueStyle: AppText.mono(17, weight: FontWeight.w700),
-            ),
-            const CommissionLine(label: 'Tu comisión'),
+            const CommissionLine(label: 'Tu comisión', highlight: true),
             if (error != null) ...[
               const SizedBox(height: 10),
               FormError(error),
               if (_checkOrders)
-                TextLink('Ver mis pedidos', onTap: () => context.go(AppRoutes.orders)),
+                TextLink(
+                  'Ver mis pedidos',
+                  onTap: () => context.go(AppRoutes.orders),
+                ),
             ],
             const SizedBox(height: 12),
             CutButton(
-              label: _busy
-                  ? 'Registrando…'
-                  : (blocked ?? 'Registrar venta · ${draft.total.formatInline()}'),
+              label: _busy ? 'Registrando…' : (blocked ?? 'Registrar venta'),
               onPressed: blocked == null ? _submit : null,
               busy: _busy,
+              icon: Icons.check_rounded,
+              fontSize: 17,
             ),
           ],
         ],
       ),
     );
+  }
+}
+
+class _CheckoutSection extends StatelessWidget {
+  const _CheckoutSection({
+    required this.label,
+    required this.icon,
+    required this.children,
+    this.color,
+  });
+
+  final String label;
+  final IconData icon;
+  final List<Widget> children;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(label, icon: icon, showRule: color == null),
+        const SizedBox(height: 5),
+        ...children,
+      ],
+    );
+    return color == null
+        ? content
+        : ChamferBox(
+            color: color!,
+            padding: const EdgeInsets.fromLTRB(11, 7, 11, 10),
+            child: content,
+          );
   }
 }
 
@@ -308,8 +401,10 @@ class _DeliveryTime extends ConsumerWidget {
     final selected = date == null
         ? null
         : (DateUtils.isSameDay(date, today)
-            ? _Day.today
-            : (DateUtils.isSameDay(date, tomorrow) ? _Day.tomorrow : _Day.other));
+              ? _Day.today
+              : (DateUtils.isSameDay(date, tomorrow)
+                    ? _Day.tomorrow
+                    : _Day.other));
 
     Future<void> pickDay(_Day day) async {
       if (!enabled) return;
@@ -328,7 +423,9 @@ class _DeliveryTime extends ConsumerWidget {
         lastDate: today.add(const Duration(days: 90)),
         helpText: 'Día de entrega',
       );
-      if (picked != null) controller.edit((d) => d.copyWith(deliveryDate: picked));
+      if (picked != null) {
+        controller.edit((d) => d.copyWith(deliveryDate: picked));
+      }
     }
 
     Future<void> pickTime() async {
@@ -338,13 +435,17 @@ class _DeliveryTime extends ConsumerWidget {
         initialTime: time ?? _suggestedTime(now, selected),
         helpText: 'Hora de entrega',
       );
-      if (picked != null) controller.edit((d) => d.copyWith(deliveryTime: picked));
+      if (picked != null) {
+        controller.edit((d) => d.copyWith(deliveryTime: picked));
+      }
     }
 
-    final timeText = time == null ? 'Elegir hora' : '${_two(time.hour)}:${_two(time.minute)}';
+    final timeText = time == null
+        ? 'Elegir hora'
+        : '${_two(time.hour)}:${_two(time.minute)}';
 
     return Labeled(
-      'Entrega acordada con el cliente',
+      'Día y hora',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -360,7 +461,8 @@ class _DeliveryTime extends ConsumerWidget {
               ),
             ],
             selected: selected,
-            onSelected: pickDay,
+            wrapLabels: true,
+            onSelected: enabled ? pickDay : null,
           ),
           const SizedBox(height: 8),
           PickerField(

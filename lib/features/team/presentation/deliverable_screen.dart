@@ -8,6 +8,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
@@ -51,13 +52,18 @@ class DeliverableScreen extends ConsumerWidget {
         ...week.when(
           skipLoadingOnRefresh: true,
           data: (data) {
-            final deliverable =
-                data.deliverables.where((d) => d.id == deliverableId).firstOrNull;
+            final deliverable = data.deliverables
+                .where((d) => d.id == deliverableId)
+                .firstOrNull;
             if (deliverable == null) {
               return [
                 Text(
                   'No encontramos esa entrega en esta semana.',
-                  style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
+                  style: AppText.body(
+                    15,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
               ];
             }
@@ -96,28 +102,43 @@ class _DeliverableBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Entrega técnica', style: AppText.display(28, height: 1.15)),
+        const PageTitle('Entrega técnica', size: 28),
         const SizedBox(height: 12),
         ChamferBox(
-          color: AppColors.alt,
+          color: AppColors.receiptSurface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(deliverable.title, style: AppText.body(16, FontWeight.w600, height: 1.2)),
+              Text(
+                deliverable.title,
+                style: AppText.body(16, FontWeight.w600, height: 1.2),
+              ),
               const SizedBox(height: 8),
-              Text('PRUEBA DE ACEPTACIÓN', style: AppText.label()),
-              const SizedBox(height: 2),
-              Text(deliverable.acceptanceTest,
-                  style: AppText.body(14, FontWeight.w400, height: 1.3)),
+              const SectionHeader(
+                'Prueba de aceptación',
+                icon: Icons.fact_check_outlined,
+                iconColor: AppColors.ink,
+                showRule: false,
+              ),
+              Text(
+                deliverable.acceptanceTest,
+                style: AppText.body(14, FontWeight.w400, height: 1.3),
+              ),
               const SizedBox(height: 6),
-              Text('VENCE ${dayMonth(deliverable.dueOn)}', style: AppText.mono(12)),
+              Text(
+                'Vence el ${dayMonth(deliverable.dueOn)}',
+                style: AppText.mono(12),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
-          child: StatusMark(deliverableMark(deliverable.status), deliverable.status.label),
+          child: StatusMark(
+            deliverableMark(deliverable.status),
+            deliverable.status.label,
+          ),
         ),
         if (deliverable.reviewNote != null) ...[
           const SizedBox(height: 8),
@@ -125,7 +146,7 @@ class _DeliverableBody extends StatelessWidget {
         ],
         if (evidenceUrl != null) ...[
           const SizedBox(height: 14),
-          const SectionHeader('Lo que enviaste'),
+          const SectionHeader('Lo que enviaste', icon: Icons.attach_file),
           AttachmentRow(
             kind: attachmentImage(evidenceUrl) == null
                 ? EvidenceKind.link
@@ -138,7 +159,11 @@ class _DeliverableBody extends StatelessWidget {
               if (deliveredOn != null)
                 Text(
                   'Fecha de entrega: ${dayMonth(deliveredOn)}',
-                  style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+                  style: AppText.body(
+                    12.5,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
             ],
           ),
@@ -151,14 +176,11 @@ class _DeliverableBody extends StatelessWidget {
             onSent: () => context.go(tab),
           )
         else
-          SideNote(
-            switch (deliverable.status) {
-              DeliverableStatus.onTime => 'Jime ya la validó: llegó a tiempo.',
-              DeliverableStatus.late => 'Jime la validó, pero fuera de plazo.',
-              _ => 'Esta semana ya se cerró: no se puede enviar.',
-            },
-            alert: deliverable.status == DeliverableStatus.late,
-          ),
+          SideNote(switch (deliverable.status) {
+            DeliverableStatus.onTime => 'Jime ya la validó: llegó a tiempo.',
+            DeliverableStatus.late => 'Jime la validó, pero fuera de plazo.',
+            _ => 'Esta semana ya se cerró: no se puede enviar.',
+          }, alert: deliverable.status == DeliverableStatus.late),
       ],
     );
   }
@@ -167,7 +189,11 @@ class _DeliverableBody extends StatelessWidget {
 enum _Attach { photo, link }
 
 class _DeliverableForm extends ConsumerStatefulWidget {
-  const _DeliverableForm({super.key, required this.deliverable, required this.onSent});
+  const _DeliverableForm({
+    super.key,
+    required this.deliverable,
+    required this.onSent,
+  });
 
   final Deliverable deliverable;
   final VoidCallback onSent;
@@ -197,17 +223,18 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
   }
 
   void _edit([VoidCallback? change]) => setState(() {
-        change?.call();
-        _requestKey = const Uuid().v4();
-        _error = null;
-      });
+    change?.call();
+    _requestKey = const Uuid().v4();
+    _error = null;
+  });
 
   String? get _blockedReason => switch (_attach) {
-        _Attach.photo => _photo == null ? 'Elige una foto' : null,
-        _Attach.link => _link.text.trim().isEmpty
-            ? 'Escribe el enlace'
-            : (normalizeLink(_link.text) == null ? 'Revisa el enlace' : null),
-      };
+    _Attach.photo => _photo == null ? 'Elige una foto' : null,
+    _Attach.link =>
+      _link.text.trim().isEmpty
+          ? 'Escribe el enlace'
+          : (normalizeLink(_link.text) == null ? 'Revisa el enlace' : null),
+  };
 
   Future<void> _pickDate() async {
     final today = _today;
@@ -231,7 +258,9 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
       _error = null;
     });
     try {
-      await ref.read(teamRepositoryProvider).submitDeliverable(
+      await ref
+          .read(teamRepositoryProvider)
+          .submitDeliverable(
             widget.deliverable.id,
             deliveredOn: _deliveredOn,
             clientUuid: _requestKey,
@@ -298,6 +327,10 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
           child: ChoiceBlocks<_Attach>(
             options: const [(_Attach.photo, 'Foto'), (_Attach.link, 'Enlace')],
             selected: _attach,
+            iconFor: (value) => evidenceIcon(
+              value == _Attach.photo ? EvidenceKind.photo : EvidenceKind.link,
+            ),
+            wrapLabels: true,
             onSelected: (value) {
               if (!_busy && value != _attach) _edit(() => _attach = value);
             },
@@ -306,19 +339,19 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
         const SizedBox(height: 12),
         switch (_attach) {
           _Attach.photo => PhotoField(
-              file: _photo,
-              enabled: !_busy,
-              onChanged: (photo) => _edit(() => _photo = photo),
-            ),
+            file: _photo,
+            enabled: !_busy,
+            onChanged: (photo) => _edit(() => _photo = photo),
+          ),
           _Attach.link => LabeledField(
-              label: 'Enlace',
-              controller: _link,
-              hint: 'https://…',
-              enabled: !_busy,
-              keyboardType: TextInputType.url,
-              inputFormatters: [LengthLimitingTextInputFormatter(500)],
-              onChanged: (_) => _edit(),
-            ),
+            label: 'Enlace',
+            controller: _link,
+            hint: 'https://…',
+            enabled: !_busy,
+            keyboardType: TextInputType.url,
+            inputFormatters: [LengthLimitingTextInputFormatter(500)],
+            onChanged: (_) => _edit(),
+          ),
         },
         const SizedBox(height: 14),
         const ReviewSteps(),
@@ -326,6 +359,8 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
         const SizedBox(height: 14),
         CutButton(
           label: _busy ? 'Enviando…' : (blocked ?? 'Enviar a Jime'),
+          icon: Icons.send_outlined,
+          fontSize: 17,
           onPressed: blocked == null ? _send : null,
           busy: _busy,
         ),

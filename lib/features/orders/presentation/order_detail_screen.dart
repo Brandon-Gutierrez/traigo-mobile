@@ -80,51 +80,87 @@ class _OrderBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${summary.number} · ${longDate(summary.createdAt, today)}'.toUpperCase(),
+          '${summary.number} · ${longDate(summary.createdAt, today)}'
+              .toUpperCase(),
           style: AppText.mono(12, color: AppColors.muted),
         ),
         const SizedBox(height: 2),
         Text(summary.customerName, style: AppText.display(26, height: 1.15)),
         const SizedBox(height: 6),
-        Align(alignment: Alignment.centerLeft, child: OrderStatusMark(summary.status)),
-        if (!closed) _Progress(order.timeline, cashToConfirm: _cashToConfirm(order)),
-        const SizedBox(height: 14),
-        const SectionHeader('Productos'),
-        for (final line in order.lines) _ProductLine(line),
-        if (!order.shippingCost.isZero) LeaderRow('Entrega', order.shippingCost.format()),
-        const ColoredBox(color: AppColors.ink, child: SizedBox(height: 2)),
-        LeaderRow(
-          'Total',
-          summary.total.format(),
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: AppText.mono(17, weight: FontWeight.w700),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OrderStatusMark(summary.status),
         ),
+        if (!closed)
+          _Progress(order.timeline, cashToConfirm: _cashToConfirm(order)),
+        const SizedBox(height: 14),
+        const SectionHeader(
+          'Productos',
+          icon: Icons.shopping_bag_outlined,
+          iconColor: AppColors.ink,
+        ),
+        for (final line in order.lines) _ProductLine(line),
+        if (!order.shippingCost.isZero)
+          LeaderRow('Entrega', order.shippingCost.format()),
+        const SizedBox(height: 5),
+        SaleTotal(summary.total),
         const SizedBox(height: 14),
         _Payment(order, today),
         const SizedBox(height: 14),
-        const SectionHeader('Entrega'),
-        LeaderRow('Tipo', order.deliveryType.label),
-        if (order.promisedAt != null)
-          LeaderRow('Acordada', longDate(order.promisedAt!, today)),
-        LeaderRow('Llegó por', order.origin.label),
-        if (order.customerPhone != null) LeaderRow('WhatsApp', order.customerPhone!),
-        if (address != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(address, style: AppText.body(15, FontWeight.w400)),
+        ChamferBox(
+          color: AppColors.weekSurface,
+          accent: AppColors.violet,
+          padding: const EdgeInsets.fromLTRB(13, 8, 12, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader(
+                'Entrega',
+                icon: Icons.local_shipping_outlined,
+                showRule: false,
+              ),
+              LeaderRow('Tipo', order.deliveryType.label),
+              if (order.promisedAt != null)
+                LeaderRow('Acordada', longDate(order.promisedAt!, today)),
+              LeaderRow('Llegó por', order.origin.label),
+              if (order.customerPhone != null)
+                LeaderRow('WhatsApp', order.customerPhone!),
+              if (address != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    address,
+                    style: AppText.body(15, FontWeight.w400),
+                  ),
+                ),
+            ],
           ),
+        ),
         if (commission != null) ...[
           const SizedBox(height: 14),
-          const SectionHeader('Tu comisión'),
-          CommissionLine(
-            label: switch (commission.status) {
-              CommissionStatus.pending when _cashToConfirm(order) =>
-                'Pendiente hasta que Jime confirme el efectivo',
-              CommissionStatus.pending => 'Pendiente hasta que se cobre',
-              CommissionStatus.earned => 'Ganada con este pedido',
-              CommissionStatus.cancelled => 'Anulada',
-            },
-            amount: commission.amount,
+          ChamferBox(
+            color: AppColors.commissionSurface,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Column(
+              children: [
+                const SectionHeader(
+                  'Tu comisión',
+                  icon: Icons.account_balance_wallet_outlined,
+                  iconColor: AppColors.commissionInk,
+                  showRule: false,
+                ),
+                CommissionLine(
+                  label: switch (commission.status) {
+                    CommissionStatus.pending when _cashToConfirm(order) =>
+                      'Pendiente hasta que Jime confirme el efectivo',
+                    CommissionStatus.pending => 'Pendiente hasta que se cobre',
+                    CommissionStatus.earned => 'Ganada con este pedido',
+                    CommissionStatus.cancelled => 'Anulada',
+                  },
+                  amount: commission.amount,
+                ),
+              ],
+            ),
           ),
         ],
         if (order.canCancel) ...[
@@ -154,10 +190,9 @@ class _OrderBody extends ConsumerWidget {
     if (reason == null || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(ordersRepositoryProvider).cancel(
-            order.summary.id,
-            reason: reason.isEmpty ? null : reason,
-          );
+      await ref
+          .read(ordersRepositoryProvider)
+          .cancel(order.summary.id, reason: reason.isEmpty ? null : reason);
       messenger.showSnackBar(
         SnackBar(content: Text('Pedido ${order.summary.number} cancelado.')),
       );
@@ -312,8 +347,16 @@ class _Payment extends ConsumerWidget {
     final method = order.summary.paymentMethod;
     final payment = order.payment;
     final proofUrl = payment?.proofUrl;
-    final reviewer = method == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena';
-    final muted = AppText.body(13, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final reviewer =
+        method == PaymentMethod.qr && order.origin != OrderOrigin.web
+        ? 'Miguel'
+        : 'Jimena';
+    final muted = AppText.body(
+      13,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
 
     final String? note;
     if (payment?.status == PaymentStatus.confirmed) {
@@ -328,7 +371,11 @@ class _Payment extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Pago'),
+        SectionHeader(
+          'Pago',
+          icon: paymentIcon(method),
+          iconColor: AppColors.ink,
+        ),
         LeaderRow('Método', method.label),
         if (order.paymentQrUrl case final qr?) ...[
           const SizedBox(height: 8),
@@ -339,14 +386,17 @@ class _Payment extends ConsumerWidget {
             orderNumber: order.summary.number,
           ),
         ],
-        if (payment?.reference != null) LeaderRow('Referencia', payment!.reference!),
+        if (payment?.reference != null)
+          LeaderRow('Referencia', payment!.reference!),
         if (payment?.status == PaymentStatus.rejected) ...[
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: const BoxDecoration(
               color: AppColors.alt,
-              border: Border(left: BorderSide(color: AppColors.alert, width: 6)),
+              border: Border(
+                left: BorderSide(color: AppColors.alert, width: 6),
+              ),
             ),
             child: Text(
               '$reviewer rechazó el comprobante'
@@ -357,7 +407,10 @@ class _Payment extends ConsumerWidget {
         ],
         if (proofUrl != null) ...[
           if (payment?.submittedAt != null)
-            LeaderRow('Comprobante', 'Subido ${longDate(payment!.submittedAt!, today)}'),
+            LeaderRow(
+              'Comprobante',
+              'Subido ${longDate(payment!.submittedAt!, today)}',
+            ),
           const SizedBox(height: 6),
           _ProofRow(
             url: proofUrl,
@@ -367,16 +420,24 @@ class _Payment extends ConsumerWidget {
           ),
         ],
         if (order.canUploadProof &&
-            (proofUrl == null || payment?.status == PaymentStatus.rejected)) ...[
+            (proofUrl == null ||
+                payment?.status == PaymentStatus.rejected)) ...[
           const SizedBox(height: 10),
           CutButton(
-            label: order.paymentQrUrl != null && payment?.status != PaymentStatus.rejected
+            label:
+                order.paymentQrUrl != null &&
+                    payment?.status != PaymentStatus.rejected
                 ? 'Ya pagó · Subir comprobante'
                 : 'Subir comprobante',
+            icon: Icons.upload_file_outlined,
+            fontSize: 17,
             onPressed: () => _attach(context, ref),
           ),
         ],
-        if (note != null) ...[const SizedBox(height: 4), Text(note, style: muted)],
+        if (note != null) ...[
+          const SizedBox(height: 4),
+          Text(note, style: muted),
+        ],
       ],
     );
   }
@@ -387,17 +448,30 @@ class _Payment extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final file = await pickPhoto(context, ref, source);
     if (file == null || !context.mounted) return;
-    final updated = await reviewAndSendProof(context, orderId: order.summary.id, file: file);
+    final updated = await reviewAndSendProof(
+      context,
+      orderId: order.summary.id,
+      file: file,
+    );
     if (updated == null || !context.mounted) return;
     refreshSalesData(ref);
     messenger.showSnackBar(
-      SnackBar(content: Text('Comprobante enviado. ${order.summary.paymentMethod == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena'} lo va a revisar.')),
+      SnackBar(
+        content: Text(
+          'Comprobante enviado. ${order.summary.paymentMethod == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena'} lo va a revisar.',
+        ),
+      ),
     );
   }
 }
 
 class _ProofRow extends StatelessWidget {
-  const _ProofRow({required this.url, required this.waiting, required this.reviewer, this.onChange});
+  const _ProofRow({
+    required this.url,
+    required this.waiting,
+    required this.reviewer,
+    this.onChange,
+  });
 
   final String url;
   final bool waiting;
@@ -406,19 +480,24 @@ class _ProofRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filename = Uri.tryParse(url)?.pathSegments.lastOrNull ?? 'comprobante';
+    final filename =
+        Uri.tryParse(url)?.pathSegments.lastOrNull ?? 'comprobante';
     const icon = Icon(Icons.image_outlined, color: AppColors.ink);
     final onChange = this.onChange;
     return Row(
       children: [
         ChamferBox(
-          color: AppColors.alt,
+          color: AppColors.receiptSurface,
           padding: EdgeInsets.zero,
           cut: 10,
           child: SizedBox.square(
             dimension: 56,
             child: url.startsWith('http')
-                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => icon)
+                ? Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => icon,
+                  )
                 : icon,
           ),
         ),
@@ -430,13 +509,18 @@ class _ProofRow extends StatelessWidget {
               Text(filename, style: AppText.body(14, FontWeight.w600)),
               if (waiting)
                 Text(
-                  '$reviewer lo verifica. El pedido está en revisión.',
-                  style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+                  'Lo revisa $reviewer.',
+                  style: AppText.body(
+                    12.5,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
             ],
           ),
         ),
-        if (onChange != null) TextLink('Cambiar', onTap: onChange),
+        if (onChange != null)
+          TextLink('Cambiar', icon: Icons.chevron_right, onTap: onChange),
       ],
     );
   }

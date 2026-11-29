@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -27,7 +28,8 @@ class ProductScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final product = ref.watch(productProvider(productId));
     final canSell =
-        ref.watch(sessionControllerProvider).value?.member.role.canSell ?? false;
+        ref.watch(sessionControllerProvider).value?.member.role.canSell ??
+        false;
 
     return RefreshablePage(
       onRefresh: () {
@@ -46,15 +48,32 @@ class ProductScreen extends ConsumerWidget {
             _Stock(item),
             if (canSell) ...[
               const SizedBox(height: 14),
-              const SectionHeader('Tu comisión'),
-              CommissionLine(
-                label: 'Por cada venta de este producto',
-                percent: item.commissionPct,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Se paga una vez al mes, solo por ventas cobradas.',
-                style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+              ChamferBox(
+                color: AppColors.commissionSurface,
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader(
+                      'Tu comisión',
+                      icon: Icons.account_balance_wallet_outlined,
+                      iconColor: AppColors.commissionInk,
+                      showRule: false,
+                    ),
+                    CommissionLine(
+                      label: 'Por venta cobrada',
+                      percent: item.commissionPct,
+                    ),
+                    Text(
+                      'Pago mensual',
+                      style: AppText.body(
+                        12.5,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               _AddToSale(item),
@@ -90,7 +109,11 @@ class _Heading extends StatelessWidget {
       children: [
         Row(
           children: [
-            ProductTile(category: item.category, imageUrl: item.imageUrl, size: 96),
+            ProductTile(
+              category: item.category,
+              imageUrl: item.imageUrl,
+              size: 96,
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -109,7 +132,10 @@ class _Heading extends StatelessWidget {
         ),
         if (description != null) ...[
           const SizedBox(height: 10),
-          Text(description, style: AppText.body(14, FontWeight.w400, height: 1.4)),
+          Text(
+            description,
+            style: AppText.body(14, FontWeight.w400, height: 1.4),
+          ),
         ],
       ],
     );
@@ -125,26 +151,31 @@ class _Prices extends StatelessWidget {
   Widget build(BuildContext context) {
     final wholesale = item.priceWholesale;
     final minimum = item.wholesaleMinQty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Precios'),
-        LeaderRow(
-          'Minorista (1 unidad)',
-          item.priceUnit.format(),
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: AppText.mono(17, weight: FontWeight.w700),
-        ),
-        if (wholesale != null && minimum != null) ...[
-          LeaderRow('Mayorista, desde $minimum u.', wholesale.format()),
-          const SizedBox(height: 4),
-          Text(
-            'Con $minimum unidades o más de este producto, cada una cuesta '
-            '${wholesale.formatInline()}.',
-            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.35),
+    return ChamferBox(
+      color: AppColors.weekSurface,
+      accent: AppColors.violet,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            'Precios',
+            icon: Icons.sell_outlined,
+            showRule: false,
           ),
+          LeaderRow(
+            'Minorista (1 unidad)',
+            item.priceUnit.format(),
+            labelStyle: AppText.body(16, FontWeight.w700),
+            valueStyle: AppText.display(22),
+          ),
+          if (wholesale != null && minimum != null)
+            LeaderRow(
+              'Mayorista, desde $minimum u.',
+              '${wholesale.format()} c/u',
+            ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -160,9 +191,17 @@ class _Stock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Inventario'),
+        const SectionHeader(
+          'Inventario',
+          icon: Icons.inventory_2_outlined,
+          iconColor: AppColors.ink,
+        ),
         LeaderRow('Disponible', '${item.available} u.'),
-        LeaderRow('Reservado por pedidos', '${item.reserved} u.', labelStyle: muted),
+        LeaderRow(
+          'Reservado por pedidos',
+          '${item.reserved} u.',
+          labelStyle: muted,
+        ),
         LeaderRow('En bodega', '${item.stock} u.', labelStyle: muted),
       ],
     );
@@ -176,17 +215,23 @@ class _AddToSale extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final inSale = ref.watch(saleDraftProvider.select((d) => d.quantityOf(item.id)));
+    final inSale = ref.watch(
+      saleDraftProvider.select((d) => d.quantityOf(item.id)),
+    );
 
     if (inSale > 0) {
       return CutButton(
         label: 'En tu venta ($inSale u.) · ver',
+        icon: Icons.shopping_bag_outlined,
+        fontSize: 17,
         color: AppColors.ink,
         onPressed: () => context.go(AppRoutes.sell),
       );
     }
     return CutButton(
       label: item.soldOut ? 'Agotado' : 'Agregar a la venta',
+      icon: item.soldOut ? Icons.inventory_2_outlined : Icons.add_shopping_cart,
+      fontSize: 17,
       onPressed: item.soldOut
           ? null
           : () {

@@ -11,6 +11,7 @@ import '../../catalog/domain/pricing.dart';
 import '../../catalog/presentation/product_art.dart';
 import '../application/sale_draft.dart';
 import 'commission_line.dart';
+import 'order_widgets.dart';
 
 /// Registrar venta, paso 1: productos y cantidades. El precio por mayor se
 /// aplica solo al llegar al mínimo de cada producto.
@@ -27,7 +28,7 @@ class SaleProductsScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
         children: [
-          Text('Registrar venta', style: AppText.display(30, height: 1.1)),
+          Text('Nueva venta', style: AppText.display(30, height: 1.1)),
           const SizedBox(height: 4),
           Text(
             'PASO 1 DE 2 · PRODUCTOS',
@@ -36,12 +37,14 @@ class SaleProductsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           if (cart.lines.isEmpty) ...[
             Text(
-              'Agrega lo que vas a vender desde el catálogo.',
+              'Elige del catálogo lo que vas a vender.',
               style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
             ),
             const SizedBox(height: 14),
             CutButton(
               label: 'Elegir productos',
+              icon: Icons.add_shopping_cart,
+              fontSize: 17,
               onPressed: () => context.go(AppRoutes.sellAdd),
             ),
           ] else ...[
@@ -49,10 +52,13 @@ class SaleProductsScreen extends ConsumerWidget {
             _AddAnother(onTap: () => context.go(AppRoutes.sellAdd)),
             const SizedBox(height: 10),
             _Totals(cart),
-            const CommissionLine(label: 'Tu comisión'),
+            const SizedBox(height: 8),
+            const CommissionLine(label: 'Tu comisión', highlight: true),
             const SizedBox(height: 10),
             CutButton(
               label: 'Continuar · ${cart.total.formatInline()}',
+              icon: Icons.arrow_forward,
+              fontSize: 17,
               onPressed: () => context.go(AppRoutes.sellCustomer),
             ),
           ],
@@ -69,8 +75,12 @@ class _SaleLine extends ConsumerWidget {
 
   String get _hint {
     final item = line.item;
-    if (line.quantity >= item.available) return 'Solo hay ${item.available} disponibles';
-    if (line.reachesMinimum) return 'Llegó al mínimo de ${item.wholesaleMinQty} u.';
+    if (line.quantity >= item.available) {
+      return 'Solo hay ${item.available} disponibles';
+    }
+    if (line.reachesMinimum) {
+      return 'Llegó al mínimo de ${item.wholesaleMinQty} u.';
+    }
     final missing = line.missingForMinimum;
     if (missing == null) return 'Sin precio por mayor';
     return '${missing == 1 ? 'Falta 1 u.' : 'Faltan $missing u.'} '
@@ -88,20 +98,30 @@ class _SaleLine extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.only(top: 8),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.ink, width: 3)),
+        border: Border(top: BorderSide(color: AppColors.rule)),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              ProductTile(category: item.category, imageUrl: item.imageUrl, size: 44),
+              ProductTile(
+                category: item.category,
+                imageUrl: item.imageUrl,
+                size: 44,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.itemCode, style: AppText.mono(11, color: AppColors.muted)),
-                    Text(item.name, style: AppText.body(15.5, FontWeight.w600, height: 1.15)),
+                    Text(
+                      item.itemCode,
+                      style: AppText.mono(11, color: AppColors.muted),
+                    ),
+                    Text(
+                      item.name,
+                      style: AppText.body(15.5, FontWeight.w600, height: 1.15),
+                    ),
                   ],
                 ),
               ),
@@ -117,7 +137,8 @@ class _SaleLine extends ConsumerWidget {
                 tooltip: line.quantity == 1
                     ? 'Quitar ${item.name}'
                     : 'Una unidad menos de ${item.name}',
-                onPressed: () => controller.setQuantity(item.id, line.quantity - 1),
+                onPressed: () =>
+                    controller.setQuantity(item.id, line.quantity - 1),
               ),
               Semantics(
                 button: true,
@@ -129,13 +150,21 @@ class _SaleLine extends ConsumerWidget {
                       context: context,
                       builder: (_) => _QuantityDialog(line),
                     );
-                    if (quantity != null) controller.setQuantity(item.id, quantity);
+                    if (quantity != null) {
+                      controller.setQuantity(item.id, quantity);
+                    }
                   },
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 60, minHeight: 48),
+                    constraints: const BoxConstraints(
+                      minWidth: 60,
+                      minHeight: 48,
+                    ),
                     child: Center(
                       widthFactor: 1,
-                      child: Text('${line.quantity}', style: AppText.display(26, height: 1)),
+                      child: Text(
+                        '${line.quantity}',
+                        style: AppText.display(26, height: 1),
+                      ),
                     ),
                   ),
                 ),
@@ -164,7 +193,12 @@ class _SaleLine extends ConsumerWidget {
                     Text(
                       _hint,
                       textAlign: TextAlign.end,
-                      style: AppText.body(12, FontWeight.w400, color: AppColors.muted, height: 1.25),
+                      style: AppText.body(
+                        12,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                        height: 1.25,
+                      ),
                     ),
                   ],
                 ),
@@ -207,11 +241,12 @@ class _QuantityDialog extends StatefulWidget {
 }
 
 class _QuantityDialogState extends State<_QuantityDialog> {
-  late final _controller = TextEditingController(text: '${widget.line.quantity}')
-    ..selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: '${widget.line.quantity}'.length,
-    );
+  late final _controller =
+      TextEditingController(text: '${widget.line.quantity}')
+        ..selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: '${widget.line.quantity}'.length,
+        );
 
   @override
   void dispose() {
@@ -237,13 +272,17 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         onSubmitted: (_) => _accept(),
         style: AppText.mono(22, weight: FontWeight.w700),
         decoration: InputDecoration(
-          helperText: 'Disponibles: ${item.available}'
+          helperText:
+              'Disponibles: ${item.available}'
               '${item.wholesaleMinQty == null ? '' : ' · por mayor desde ${item.wholesaleMinQty}'}',
           helperMaxLines: 2,
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
         TextButton(onPressed: _accept, child: const Text('Aceptar')),
       ],
     );
@@ -257,43 +296,16 @@ class _AddAnother extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: CustomPaint(
-          painter: const _DashedBorder(),
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: Text('+ Agregar otro producto', style: AppText.body(15, FontWeight.w600)),
-            ),
-          ),
-        ),
-      ),
+    return CutButton(
+      label: 'Agregar otro producto',
+      icon: Icons.add,
+      height: 46,
+      fontSize: 15,
+      color: AppColors.weekSurface,
+      foreground: AppColors.ink,
+      onPressed: onTap,
     );
   }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.ink
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    final border = Path()..addRect(Rect.fromLTWH(1, 1, size.width - 2, size.height - 2));
-    for (final metric in border.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 10) {
-        canvas.drawPath(metric.extractPath(at, at + 6), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder oldDelegate) => false;
 }
 
 class _Totals extends StatelessWidget {
@@ -307,18 +319,12 @@ class _Totals extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
-        const SizedBox(height: 4),
         if (mixed) ...[
           LeaderRow('Mayorista', cart.wholesaleTotal.format()),
           LeaderRow('Minorista', cart.unitTotal.format()),
+          const SizedBox(height: 5),
         ],
-        LeaderRow(
-          'Total',
-          cart.total.format(),
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: AppText.mono(17, weight: FontWeight.w700),
-        ),
+        SaleTotal(cart.total),
       ],
     );
   }

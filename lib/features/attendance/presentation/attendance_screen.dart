@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../app/role_navigation.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../app/role_navigation.dart';
 import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
@@ -30,7 +30,7 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   String? _progress;
-  String? _message;
+  (MarkKind, String)? _feedback;
   LocationIssue? _locationIssue;
   int _historyPages = 1;
   final _retryKeys = <(String?, AttendanceKind), String>{};
@@ -52,7 +52,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     final key = _retryKeys[intent] ?? const Uuid().v4();
     setState(() {
       _progress = 'Obteniendo ubicación…';
-      _message = null;
+      _feedback = null;
       _locationIssue = null;
     });
 
@@ -65,13 +65,22 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       setState(() => _progress = 'Verificando ubicación…');
       final result = await ref
           .read(attendanceApiProvider)
-          .mark(kind: kind, fix: fix, key: key, previousMarkId: status.lastMarkId);
+          .mark(
+            kind: kind,
+            fix: fix,
+            key: key,
+            previousMarkId: status.lastMarkId,
+          );
       _retryKeys.remove(intent);
       if (!mounted) return;
       setState(() {
-        _message = result.markedAt == null
-            ? result.message
-            : '${result.message} ${_clock(result.markedAt!)}';
+        final markedAt = result.markedAt;
+        _feedback = (
+          result.accepted ? MarkKind.ok : MarkKind.bad,
+          markedAt == null
+              ? result.message
+              : '${result.message} ${_clock(markedAt)}',
+        );
       });
       if (result.accepted) {
         setState(() => _historyPages = 1);
@@ -82,7 +91,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       if (mounted) {
         setState(() {
           _locationIssue = issue;
-          _message = issue.message;
+          _feedback = (MarkKind.bad, issue.message);
         });
       }
     } catch (error) {
@@ -95,7 +104,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         ref.invalidate(attendanceStatusProvider);
         ref.invalidate(attendanceHistoryProvider);
       }
-      if (mounted) setState(() => _message = errorMessage(error));
+      if (mounted) {
+        setState(() => _feedback = (MarkKind.bad, errorMessage(error)));
+      }
     } finally {
       if (mounted) setState(() => _progress = null);
     }
@@ -104,7 +115,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   static DateTime _boliviaTime(DateTime date) =>
       date.toUtc().subtract(const Duration(hours: 4));
 
-  static String _clock(DateTime date) => DateFormat('HH:mm').format(_boliviaTime(date));
+  static String _clock(DateTime date) =>
+      DateFormat('HH:mm').format(_boliviaTime(date));
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +128,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         onRefresh: demo ? () async {} : _refresh,
         children: [
           BackLink(
-            'la pantalla anterior',
+            null,
             onTap: () {
               final router = GoRouter.of(context);
               if (router.canPop()) {
@@ -130,18 +142,27 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               }
             },
           ),
-          const PageTitle(
-            'Asistencia',
-            subtitle: 'Entrada y salida · Hora de Bolivia',
-          ),
+          const PageTitle('Asistencia', subtitle: 'Hora de Bolivia'),
           const SizedBox(height: 12),
           if (demo)
             const Text(
               'La asistencia está disponible al conectarte al servidor.',
             )
           else ...[
-            if (_message case final message?) ...[
-              Semantics(liveRegion: true, child: Text(message)),
+            if (_feedback case (final mark, final message)) ...[
+              Semantics(
+                liveRegion: true,
+                child: ChamferBox(
+                  color: mark == MarkKind.ok
+                      ? AppColors.commissionSurface
+                      : AppColors.alt,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  child: StatusMark(mark, message),
+                ),
+              ),
               const SizedBox(height: 8),
               if (_locationIssue == LocationIssue.settings)
                 TextButton(
@@ -155,7 +176,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ),
             ],
             ...state!.when(
-              data: (status) => status == null ? const [] : [_day(status, refreshing: state.isLoading)],
+              data: (status) => status == null
+                  ? const []
+                  : [_day(status, refreshing: state.isLoading)],
               error: (error, _) => [
                 ErrorPanel(
                   message: errorMessage(error),
@@ -165,7 +188,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               loading: () => const [LinearProgressIndicator()],
             ),
             const SizedBox(height: 18),
-            const SectionHeader('Mi historial'),
+            const SectionHeader(
+              'Mi historial',
+              icon: Icons.history,
+              iconColor: AppColors.ink,
+            ),
             ..._history(),
           ],
         ],
@@ -176,25 +203,41 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   Widget _day(AttendanceStatus status, {required bool refreshing}) {
     final kind = status.nextKind;
     final active = status.activeEntryAt;
+    final site = status.site;
+    final entry = status.entryAt;
+    final exit = status.exitAt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ChamferBox(
-          color: AppColors.alt,
+          color: site == null ? AppColors.alt : AppColors.cyan,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(status.site ?? 'Sede principal'),
-              Text(
-                active != null ? 'Entrada activa' : 'Sin entrada activa',
-                style: AppText.display(24),
+              SectionHeader(
+                site ?? 'Sede principal',
+                icon: Icons.location_on_outlined,
+                iconColor: AppColors.ink,
+                showRule: false,
               ),
-              if (active != null)
-                Text('Desde ${_dateLabel(_boliviaTime(active))} a las ${_clock(active)}'),
-              if (status.site == null)
-                const Text('Jimena o Miguel deben guardar la ubicación de la sede.'),
-              if (status.entryAt != null) LeaderRow('Última entrada de hoy', _clock(status.entryAt!)),
-              if (status.exitAt != null) LeaderRow('Última salida de hoy', _clock(status.exitAt!)),
+              Text(
+                site == null
+                    ? 'Sede sin configurar'
+                    : (active != null
+                          ? 'Entrada activa'
+                          : 'Sin entrada activa'),
+                style: AppText.display(26),
+              ),
+              if (active != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  'Desde ${_dateLabel(_boliviaTime(active))} a las ${_clock(active)}',
+                ),
+              ],
+              if (site == null)
+                const Text(
+                  'Jimena o Miguel pueden fijar la ubicación de la sede.',
+                ),
             ],
           ),
         ),
@@ -203,7 +246,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           Semantics(
             liveRegion: true,
             child: CutButton(
-              label: _progress ?? (kind == AttendanceKind.entry ? 'Marcar entrada' : 'Marcar salida'),
+              label:
+                  _progress ??
+                  (kind == AttendanceKind.entry
+                      ? 'Marcar entrada'
+                      : 'Marcar salida'),
+              icon: _attendanceIcon(kind),
+              fontSize: 17,
               busy: _busy,
               onPressed: _busy || refreshing ? null : () => _mark(status, kind),
             ),
@@ -211,13 +260,37 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           const SizedBox(height: 5),
           const Text('La app verifica tu ubicación al marcar.'),
         ],
+        if (entry != null || exit != null) ...[
+          const SizedBox(height: 10),
+          ChamferBox(
+            color: AppColors.weekSurface,
+            accent: AppColors.violet,
+            padding: const EdgeInsets.fromLTRB(13, 5, 12, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionHeader(
+                  'Hoy',
+                  icon: Icons.today_outlined,
+                  showRule: false,
+                ),
+                if (entry != null) LeaderRow('Última entrada', _clock(entry)),
+                if (exit != null) LeaderRow('Última salida', _clock(exit)),
+              ],
+            ),
+          ),
+        ],
         if (status.canConfigure) ...[
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextLink('Configurar sede', onTap: () {
-              if (!_busy) _configure(status);
-            }),
+            child: TextLink(
+              'Configurar sede',
+              icon: Icons.chevron_right,
+              onTap: () {
+                if (!_busy) _configure(status);
+              },
+            ),
           ),
         ],
       ],
@@ -226,33 +299,110 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
   List<Widget> _history() => [
     for (var page = 1; page <= _historyPages; page++)
-      ...ref.watch(attendanceHistoryProvider(page)).when(
-        data: (data) => [
-          if (page == 1 && data.items.isEmpty) const Text('Aún no tienes marcaciones.'),
-          for (final mark in data.items)
-            LeaderRow(
-              mark.kind == AttendanceKind.entry ? 'Entrada' : 'Salida',
-              '${_dateLabel(DateTime.parse(mark.date))} · ${_clock(mark.markedAt)}',
-            ),
-          if (page == _historyPages && data.hasMore)
-            TextLink('Ver marcaciones anteriores', onTap: () => setState(() => _historyPages++)),
-        ],
-        error: (error, _) => [
-          ErrorPanel(message: errorMessage(error), onRetry: () => ref.invalidate(attendanceHistoryProvider(page))),
-        ],
-        loading: () => const [LinearProgressIndicator()],
-      ),
+      ...ref
+          .watch(attendanceHistoryProvider(page))
+          .when(
+            data: (data) => [
+              if (page == 1 && data.items.isEmpty)
+                const Text('Aún no tienes marcaciones.'),
+              for (final mark in data.items)
+                _AttendanceHistoryRow(
+                  kind: mark.kind,
+                  date: _dateLabel(DateTime.parse(mark.date)),
+                  time: _clock(mark.markedAt),
+                ),
+              if (page == _historyPages && data.hasMore)
+                TextLink(
+                  'Ver marcaciones anteriores',
+                  onTap: () => setState(() => _historyPages++),
+                ),
+            ],
+            error: (error, _) => [
+              ErrorPanel(
+                message: errorMessage(error),
+                onRetry: () => ref.invalidate(attendanceHistoryProvider(page)),
+              ),
+            ],
+            loading: () => const [LinearProgressIndicator()],
+          ),
   ];
 
-  static String _dateLabel(DateTime date) => DateFormat('dd/MM/yyyy').format(date);
+  static String _dateLabel(DateTime date) =>
+      DateFormat('dd/MM/yyyy').format(date);
 
   Future<void> _configure(AttendanceStatus status) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => AttendanceSiteEditor(status: status)),
     );
     if (saved == true && mounted) {
-      setState(() => _message = 'La ubicación de la sede se actualizó.');
+      setState(
+        () => _feedback = (MarkKind.ok, 'Ubicación de la sede actualizada.'),
+      );
       ref.invalidate(attendanceStatusProvider);
     }
+  }
+}
+
+IconData _attendanceIcon(AttendanceKind kind) =>
+    kind == AttendanceKind.entry ? Icons.login : Icons.logout;
+
+class _AttendanceHistoryRow extends StatelessWidget {
+  const _AttendanceHistoryRow({
+    required this.kind,
+    required this.date,
+    required this.time,
+  });
+
+  final AttendanceKind kind;
+  final String date;
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = kind == AttendanceKind.entry;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.rule)),
+      ),
+      child: Row(
+        children: [
+          ChamferBox(
+            color: entry
+                ? AppColors.commissionSurface
+                : AppColors.receiptSurface,
+            cut: 7,
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              _attendanceIcon(kind),
+              size: 17,
+              color: entry ? AppColors.commissionInk : AppColors.ink,
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry ? 'Entrada' : 'Salida',
+                  style: AppText.body(15, FontWeight.w600),
+                ),
+                Text(
+                  date,
+                  style: AppText.body(
+                    12,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(time, style: AppText.mono(14, weight: FontWeight.w700)),
+        ],
+      ),
+    );
   }
 }

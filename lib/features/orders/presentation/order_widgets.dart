@@ -1,7 +1,36 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/money/money.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
 import '../domain/orders.dart';
+
+IconData paymentIcon(PaymentMethod method) => switch (method) {
+  PaymentMethod.qr => Icons.qr_code,
+  PaymentMethod.transfer => Icons.swap_horiz,
+  PaymentMethod.cash => Icons.payments_outlined,
+  PaymentMethod.card => Icons.credit_card_outlined,
+};
+
+class SaleTotal extends StatelessWidget {
+  const SaleTotal(this.amount, {super.key, this.label = 'Total'});
+
+  final Money amount;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ChamferBox(
+    color: AppColors.cyan,
+    padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+    child: LeaderRow(
+      label,
+      amount.format(),
+      labelStyle: AppText.body(16, FontWeight.w700),
+      valueStyle: AppText.display(24, weight: FontWeight.w800),
+    ),
+  );
+}
 
 /// El estado de un pedido, con forma y texto.
 class OrderStatusMark extends StatelessWidget {
