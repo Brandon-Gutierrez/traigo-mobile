@@ -141,7 +141,7 @@ void main() {
       final tokens = signedInTokens('ALI-04');
       await tester.pumpWidget(testApp(tokens: tokens));
       await tester.pumpAndSettle();
-      expect(find.text('Mariela Quispe · QR'), findsOneWidget);
+      expect(find.text('Mariela Quispe'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Cerrar sesión'));
       await tester.pumpAndSettle();
@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Hola, Isaí'), findsOneWidget);
-      expect(find.text('Mariela Quispe · QR'), findsNothing);
+      expect(find.text('Mariela Quispe'), findsNothing);
       expect(barLabels(tester), member('Caja'));
     });
 

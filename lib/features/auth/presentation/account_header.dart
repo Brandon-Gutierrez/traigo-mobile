@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/brand_logo.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
 import '../application/session_controller.dart';
 
@@ -34,12 +35,18 @@ Future<void> confirmLogout(BuildContext context, WidgetRef ref) async {
 /// Encabezado de la primera pantalla de cada rol: marca, saludo, puesto y el
 /// botón para cerrar sesión.
 class AccountHeader extends ConsumerWidget {
-  const AccountHeader({super.key, required this.greeting, required this.detail});
+  const AccountHeader({
+    super.key,
+    required this.greeting,
+    required this.detail,
+    this.compact = false,
+  });
 
   final String greeting;
 
-  /// Puesto y código. Se muestra en mayúsculas.
+  /// Puesto y código.
   final String detail;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,23 +57,43 @@ class AccountHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const BrandLogo(BrandAsset.wordmark, width: 96),
+              BrandLogo(BrandAsset.wordmark, width: compact ? 89 : 96),
               const SizedBox(height: 8),
-              Text(greeting, style: AppText.display(30, height: 1.1)),
+              Text(
+                greeting,
+                style: AppText.display(compact ? 28 : 30, height: 1.1),
+              ),
               const SizedBox(height: 4),
               Text(
-                detail.toUpperCase(),
-                style: AppText.mono(12, color: AppColors.muted, letterSpacing: 0.5),
+                compact ? detail : detail.toUpperCase(),
+                style: AppText.mono(
+                  compact ? 11 : 12,
+                  color: AppColors.muted,
+                  letterSpacing: compact ? null : 0.5,
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        SquareIconButton(
-          icon: Icons.logout,
-          tooltip: 'Cerrar sesión',
-          onPressed: () => confirmLogout(context, ref),
-        ),
+        if (compact)
+          ClipPath(
+            clipper: const ChamferClipper(cut: 9),
+            child: Material(
+              color: AppColors.alt,
+              child: IconButton(
+                icon: const Icon(Icons.logout, size: 19, color: AppColors.ink),
+                tooltip: 'Cerrar sesión',
+                onPressed: () => confirmLogout(context, ref),
+              ),
+            ),
+          )
+        else
+          SquareIconButton(
+            icon: Icons.logout,
+            tooltip: 'Cerrar sesión',
+            onPressed: () => confirmLogout(context, ref),
+          ),
       ],
     );
   }

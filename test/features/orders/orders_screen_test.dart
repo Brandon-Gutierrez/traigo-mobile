@@ -147,7 +147,7 @@ void main() {
   testWidgets('desde el Inicio se abre una venta de hoy', (tester) async {
     await openTab(tester, 'ALI-04', null, height: 1500);
 
-    await scrollAndTap(tester, find.text('Valeria Paz · QR'));
+    await scrollAndTap(tester, find.text('Valeria Paz'));
 
     expect(find.text('N-1045 · HOY 10:41'), findsOneWidget);
   });

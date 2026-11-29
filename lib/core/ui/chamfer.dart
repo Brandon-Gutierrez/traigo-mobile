@@ -27,12 +27,14 @@ class ChamferBox extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 14),
     this.cut = 14,
+    this.accent,
   });
 
   final Color color;
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double cut;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,16 @@ class ChamferBox extends StatelessWidget {
       clipper: ChamferClipper(cut: cut),
       child: ColoredBox(
         color: color,
-        child: Padding(padding: padding, child: child),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: accent == null
+                ? null
+                : BorderDirectional(
+                    start: BorderSide(color: accent!, width: 3),
+                  ),
+          ),
+          child: Padding(padding: padding, child: child),
+        ),
       ),
     );
   }

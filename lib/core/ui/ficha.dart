@@ -11,27 +11,124 @@ import '../theme/app_theme.dart';
 /// Regla gruesa de 3 px con la etiqueta de la sección y, a la derecha, una
 /// acción opcional.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.label, {super.key, this.trailing});
+  const SectionHeader(
+    this.label, {
+    super.key,
+    this.trailing,
+    this.icon,
+    this.iconColor = AppColors.violet,
+    this.showRule = true,
+  });
 
   final String label;
   final Widget? trailing;
+  final IconData? icon;
+  final Color iconColor;
+  final bool showRule;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
+        if (showRule)
+          ColoredBox(
+            color: AppColors.ink,
+            child: SizedBox(height: icon == null ? 3 : 2),
+          ),
         ConstrainedBox(
           constraints: BoxConstraints(minHeight: trailing == null ? 28 : 40),
           child: Row(
             children: [
-              Expanded(child: Text(label.toUpperCase(), style: AppText.label())),
-              ?trailing,
+              if (icon case final icon?) ...[
+                Icon(icon, size: 16, color: iconColor),
+                const SizedBox(width: 7),
+              ],
+              Expanded(
+                child: Text(
+                  icon == null ? label.toUpperCase() : label,
+                  style: icon == null ? AppText.label() : AppText.display(16),
+                  semanticsLabel: label,
+                ),
+              ),
+              if (trailing case final trailing?)
+                if (icon == null)
+                  trailing
+                else ...[
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: trailing,
+                    ),
+                  ),
+                ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Avance en una escala con un mínimo o un escalón marcado.
+class ProgressTrack extends StatelessWidget {
+  const ProgressTrack({
+    super.key,
+    required this.value,
+    required this.threshold,
+    required this.label,
+    this.color = AppColors.violet,
+    this.trackColor = AppColors.weekRule,
+    this.markerColor = AppColors.ink,
+    this.height = 5,
+  });
+
+  final double value;
+  final double threshold;
+  final String label;
+  final Color color;
+  final Color trackColor;
+  final Color markerColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          const markerWidth = 2.0;
+          return SizedBox(
+            height: height + 4,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  top: 2,
+                  bottom: 2,
+                  child: ColoredBox(color: trackColor),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 2,
+                  bottom: 2,
+                  width: width * value.clamp(0, 1),
+                  child: ColoredBox(color: color),
+                ),
+                PositionedDirectional(
+                  start:
+                      math.max(0, width - markerWidth) * threshold.clamp(0, 1),
+                  width: markerWidth,
+                  top: 0,
+                  bottom: 0,
+                  child: ColoredBox(color: markerColor),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -219,11 +316,18 @@ class StatusMark extends StatelessWidget {
 
 /// Enlace subrayado en violeta con un área de toque cómoda.
 class TextLink extends StatelessWidget {
-  const TextLink(this.label, {super.key, required this.onTap, this.color = AppColors.violet});
+  const TextLink(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.color = AppColors.violet,
+    this.icon,
+  });
 
   final String label;
   final VoidCallback onTap;
   final Color color;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -233,9 +337,22 @@ class TextLink extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(
-            label,
-            style: AppText.body(14, FontWeight.w600, color: color, decoration: TextDecoration.underline),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppText.body(
+                    14,
+                    FontWeight.w600,
+                    color: color,
+                    decoration: icon == null ? TextDecoration.underline : null,
+                  ),
+                ),
+              ),
+              if (icon case final icon?) Icon(icon, size: 16, color: color),
+            ],
           ),
         ),
       ),

@@ -15,6 +15,7 @@ class CutButton extends StatelessWidget {
     this.color = AppColors.violet,
     this.foreground = AppColors.bg,
     this.fontSize = 20,
+    this.icon,
   });
 
   final String label;
@@ -24,6 +25,7 @@ class CutButton extends StatelessWidget {
   final Color color;
   final Color foreground;
   final double fontSize;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -40,26 +42,39 @@ class CutButton extends StatelessWidget {
           color: background,
           child: InkWell(
             onTap: enabled ? onPressed : null,
-            child: SizedBox(
-              height: height,
-              width: double.infinity,
-              child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: height,
+                minWidth: double.infinity,
+              ),
+              child: Padding(
+                padding: icon == null
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (busy) ...[
                       SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: text),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: text,
+                        ),
                       ),
                       const SizedBox(width: 10),
+                    ],
+                    if (!busy && icon != null) ...[
+                      Icon(icon, color: text, size: 19),
+                      const SizedBox(width: 7),
                     ],
                     Flexible(
                       child: Text(
                         label,
-                        maxLines: 1,
+                        maxLines: icon == null ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: AppText.display(fontSize, color: text),
                       ),
                     ),

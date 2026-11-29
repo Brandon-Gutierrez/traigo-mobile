@@ -17,6 +17,12 @@ abstract final class AppColors {
   static const rule = Color(0xFFDCD7EA);
   static const dot = Color(0xFFB3AACD);
 
+  static const weekSurface = Color(0xFFF1EAFF);
+  static const weekRule = Color(0xFFD8CAF2);
+  static const commissionSurface = Color(0xFFE6F9F6);
+  static const commissionInk = Color(0xFF06635F);
+  static const receiptSurface = Color(0xFFEAF2FC);
+
   static const violet = Color(0xFF5F11FA);
   static const cyan = Color(0xFF0CE8DC);
   static const sky = Color(0xFF0CB5F8);

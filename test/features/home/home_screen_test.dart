@@ -56,40 +56,50 @@ class CountingHomeRepository implements HomeRepository {
 void main() {
   /// Abre la app ya ingresada. El alto grande hace que la lista construya
   /// también lo que en un celular queda más abajo.
-  Future<void> openAs(WidgetTester tester, String code, {double height = 1500}) async {
+  Future<void> openAs(
+    WidgetTester tester,
+    String code, {
+    double height = 1500,
+  }) async {
     useMobileScreen(tester, height: height);
     await tester.pumpWidget(testApp(tokens: signedInTokens(code)));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Inicio de Alison: bono, KPI, comisión y ventas de hoy', (tester) async {
+  testWidgets('Inicio de Alison: bono, KPI, comisión y ventas de hoy', (
+    tester,
+  ) async {
     await openAs(tester, 'ALI-04');
 
     expect(find.text('Hola, Alison'), findsOneWidget);
-    expect(find.text('VENTAS POR COMISIÓN · ALI-04'), findsOneWidget);
+    expect(find.text('Ventas · ALI-04'), findsOneWidget);
 
-    expect(find.text('BONO DEL EQUIPO · 1–6 DIC'), findsOneWidget);
+    expect(find.text('Bono del equipo'), findsOneWidget);
+    expect(find.text('1–6 dic'), findsOneWidget);
     expect(find.text('104 %'), findsOneWidget);
-    expect(findTextContaining('cobrado Bs 41.600 de Bs 40.000'), findsOneWidget);
-    expect(findTextContaining('Faltan Bs 4.400 para el superior (115 %).'), findsOneWidget);
-    expect(find.text('+ Registrar venta'), findsOneWidget);
+    expect(find.text('Bs 41.600 cobrados'), findsOneWidget);
+    expect(find.text('Meta de Bs 40.000'), findsOneWidget);
+    expect(find.text('Faltan Bs 4.400 para el bono superior'), findsOneWidget);
+    expect(find.text('Nueva venta'), findsOneWidget);
+    expect(find.text('Asistencia'), findsOneWidget);
 
-    expect(find.text('TU SEMANA'), findsOneWidget);
+    expect(find.text('Tu semana'), findsOneWidget);
     expect(find.text('83 %'), findsOneWidget);
-    expect(find.text('80 %'), findsOneWidget);
-    expect(find.text('Tu parte con el premio completo'), findsOneWidget);
+    expect(find.text('Mínimo 80 %'), findsOneWidget);
+    expect(find.text('Bono estimado'), findsOneWidget);
     expect(find.text('Bs 300'), findsOneWidget);
-    expect(find.text('Cumples tu mínimo'), findsOneWidget);
-
-    expect(find.text('ESTE MES'), findsOneWidget);
     expect(find.text('Comisión del mes'), findsOneWidget);
-    expect(find.text('Se paga una vez al mes. Fecha de pago: por definir.'), findsOneWidget);
+    expect(find.text('Por definir'), findsOneWidget);
+    expect(find.text('Fecha de pago por definir.'), findsNothing);
 
-    expect(find.text('VENTAS DE HOY'), findsOneWidget);
+    expect(find.text('Ventas de hoy'), findsOneWidget);
     expect(find.text('Tomatodos de Messi × 2'), findsOneWidget);
-    expect(find.text('Mariela Quispe · QR'), findsOneWidget);
-    // La comisión del mes (sin % todavía) y la de cada venta de hoy.
-    expect(find.text('[% por definir]'), findsNWidgets(3));
+    expect(find.text('Mariela Quispe'), findsOneWidget);
+    expect(find.byTooltip('Pago por QR'), findsNWidgets(2));
+
+    await scrollAndTap(tester, find.text('Comisión del mes'));
+    expect(find.text('Porcentaje por definir.'), findsOneWidget);
+    expect(find.text('Fecha de pago por definir.'), findsOneWidget);
 
     expect(find.text('CAJA DE HOY'), findsNothing);
     expect(find.text('EVIDENCIA PENDIENTE'), findsNothing);
@@ -104,8 +114,9 @@ void main() {
     expect(find.text('Comisión del mes'), findsOneWidget);
   });
 
-  testWidgets('Isaí conserva el cierre de caja y ve sus comisiones',
-      (tester) async {
+  testWidgets('Isaí conserva el cierre de caja y ve sus comisiones', (
+    tester,
+  ) async {
     await openAs(tester, 'ISA-03');
 
     expect(find.text('Cierre de caja'), findsOneWidget);
@@ -115,11 +126,13 @@ void main() {
     expect(find.text('Faltan cerrar 2 días anteriores'), findsOneWidget);
     expect(find.text('ALMACÉN'), findsOneWidget);
     expect(find.textContaining('4 por entregar'), findsOneWidget);
-    expect(find.text('ESTE MES'), findsOneWidget);
-    expect(find.text('VENTAS DE HOY'), findsOneWidget);
+    expect(find.text('Comisión del mes'), findsOneWidget);
+    expect(find.text('Ventas de hoy'), findsOneWidget);
   });
 
-  testWidgets('Ailén sube evidencia y ve la que está en revisión', (tester) async {
+  testWidgets('Ailén sube evidencia y ve la que está en revisión', (
+    tester,
+  ) async {
     await openAs(tester, 'AIL-02');
 
     expect(find.text('Subir evidencia'), findsOneWidget);
@@ -129,8 +142,9 @@ void main() {
     expect(find.text('ENTREGAS TÉCNICAS'), findsNothing);
   });
 
-  testWidgets('Dana queda pendiente hasta que se validen sus entregas',
-      (tester) async {
+  testWidgets('Dana queda pendiente hasta que se validen sus entregas', (
+    tester,
+  ) async {
     await openAs(tester, 'SIS-06');
 
     expect(find.text('Hola, Dana'), findsOneWidget);
@@ -142,18 +156,25 @@ void main() {
 
   testWidgets('si Jime cerró su semana, lo dice con el motivo', (tester) async {
     useMobileScreen(tester, height: 1500);
-    await tester.pumpWidget(testApp(
-      tokens: signedInTokens('SIS-06'),
-      overrides: [
-        homeRepositoryProvider.overrideWithValue(
-          FixedHomeRepository(closedByControl('Solo 2 de 4 entregas validadas.')),
-        ),
-      ],
-    ));
+    await tester.pumpWidget(
+      testApp(
+        tokens: signedInTokens('SIS-06'),
+        overrides: [
+          homeRepositoryProvider.overrideWithValue(
+            FixedHomeRepository(
+              closedByControl('Solo 2 de 4 entregas validadas.'),
+            ),
+          ),
+        ],
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Jime cerró tu semana: no cumple'), findsOneWidget);
-    expect(find.text('Motivo: Solo 2 de 4 entregas validadas.'), findsOneWidget);
+    expect(
+      find.text('Motivo: Solo 2 de 4 entregas validadas.'),
+      findsOneWidget,
+    );
     expect(find.text('Todavía no llegas a tu mínimo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -166,12 +187,14 @@ void main() {
   });
 
   const actions = {
-    'ALI-04': ('+ Registrar venta', 'PASO 1 DE 2 · PRODUCTOS'),
+    'ALI-04': ('Nueva venta', 'PASO 1 DE 2 · PRODUCTOS'),
     'ISA-03': ('Cierre de caja', 'POR MÉTODO DE PAGO'),
     'AIL-02': ('Subir evidencia', 'LO QUE JIME TODAVÍA NO VALIDA · 1–6 DIC'),
   };
   for (final MapEntry(key: code, value: (action, arrival)) in actions.entries) {
-    testWidgets('la acción principal de $code lleva a su pantalla', (tester) async {
+    testWidgets('la acción principal de $code lleva a su pantalla', (
+      tester,
+    ) async {
       await openAs(tester, code);
 
       await tester.tap(find.text(action));
@@ -181,10 +204,10 @@ void main() {
     });
   }
 
-  testWidgets('«Ver mi semana» lleva a Mi semana', (tester) async {
+  testWidgets('«Ver semana» lleva a Mi semana', (tester) async {
     await openAs(tester, 'ALI-04');
 
-    await tester.tap(find.text('Ver mi semana'));
+    await tester.tap(find.text('Ver semana'));
     await tester.pumpAndSettle();
 
     expect(find.text('TU PUNTAJE'), findsOneWidget);

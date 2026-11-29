@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -18,7 +19,8 @@ import '../../team/domain/kpi.dart';
 import '../../team/presentation/week_block.dart';
 import '../../team/presentation/week_widgets.dart' show OpenRow;
 import '../../warehouse/application/warehouse_providers.dart';
-import '../../warehouse/presentation/dispatches_screen.dart' show dispatchSummary;
+import '../../warehouse/presentation/dispatches_screen.dart'
+    show dispatchSummary;
 import '../application/home_providers.dart';
 import '../domain/home.dart';
 
@@ -32,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
     final member = ref.watch(sessionControllerProvider).value?.member;
     final home = ref.watch(teamHomeProvider);
     if (member == null) return const SizedBox.shrink();
+    final title = member.role == MemberRole.seller ? 'Ventas' : member.title;
 
     return RefreshablePage(
       onRefresh: () {
@@ -41,25 +44,26 @@ class HomeScreen extends ConsumerWidget {
       children: [
         AccountHeader(
           greeting: 'Hola, ${member.firstName}',
-          detail: '${member.title} · ${member.code}',
+          detail: '$title · ${member.code}',
+          compact: true,
         ),
-        const SizedBox(height: 12),
-        CutButton(label: 'Asistencia', onPressed: () => context.push(AppRoutes.attendance)),
         const SizedBox(height: 12),
         ...home.when(
           data: (data) => _content(context, member, data),
-          loading: () => const [
-            SkeletonBlock(height: 126),
-            SizedBox(height: 12),
-            SkeletonBlock(height: 58),
-            SizedBox(height: 16),
-            SkeletonBlock(height: 120),
+          loading: () => [
+            const SkeletonBlock(height: 126),
+            const SizedBox(height: 11),
+            _HomeActions(member.role),
+            const SizedBox(height: 12),
+            const SkeletonBlock(height: 120),
           ],
           error: (error, _) => [
             ErrorPanel(
               message: errorMessage(error),
               onRetry: () => ref.invalidate(teamHomeProvider),
             ),
+            const SizedBox(height: 11),
+            _HomeActions(member.role),
           ],
         ),
       ],
@@ -67,11 +71,6 @@ class HomeScreen extends ConsumerWidget {
   }
 
   List<Widget> _content(BuildContext context, Member member, TeamHome home) {
-    final (action, route) = switch (member.role) {
-      MemberRole.seller || MemberRole.wholesale => ('+ Registrar venta', AppRoutes.sell),
-      MemberRole.warehouse => ('Cierre de caja', AppRoutes.cash),
-      _ => ('Subir evidencia', AppRoutes.evidence),
-    };
     final commission = home.monthCommission;
     final cash = home.cashToday;
     final deliverables = home.kpi.deliverables;
@@ -79,35 +78,27 @@ class HomeScreen extends ConsumerWidget {
     return [
       RiseIn(
         child: WeekBlock(
-          title: 'Bono del equipo · ${home.week.label}',
+          title: 'Bono del equipo',
+          period: home.week.label,
+          note: _nextStepNote(home),
           percent: home.percent,
           collected: home.collected,
           target: home.week.target,
         ),
       ),
-      const SizedBox(height: 6),
-      Text(
-        _nextStepNote(home),
-        style: AppText.body(13.5, FontWeight.w400, color: AppColors.muted, height: 1.3),
-      ),
-      const SizedBox(height: 10),
-      CutButton(label: action, onPressed: () => context.go(route)),
-      if (route != AppRoutes.sell)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextLink('Registrar venta', onTap: () => context.go(AppRoutes.sell)),
-        ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 11),
+      _HomeActions(member.role),
+      const SizedBox(height: 12),
       RiseIn(
         delay: const Duration(milliseconds: 90),
         child: _MyWeek(home: home),
       ),
       if (member.role.canSell) ...[
         if (commission != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _MonthSection(commission),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         _TodaySales(home.todaySales),
       ],
       if (cash != null) ...[
@@ -118,9 +109,13 @@ class HomeScreen extends ConsumerWidget {
       ],
       if (deliverables != null) ...[
         const SizedBox(height: 14),
-        _DeliverablesSection(deliverables, onOpen: () => context.go(AppRoutes.week)),
+        _DeliverablesSection(
+          deliverables,
+          onOpen: () => context.go(AppRoutes.week),
+        ),
       ],
-      if (member.role == MemberRole.content || member.role == MemberRole.systems) ...[
+      if (member.role == MemberRole.content ||
+          member.role == MemberRole.systems) ...[
         const SizedBox(height: 14),
         _PendingEvidence(home.kpi.awaitingEvidence),
       ],
@@ -131,16 +126,80 @@ class HomeScreen extends ConsumerWidget {
   static String _nextStepNote(TeamHome home) {
     final level = home.level;
     final next = BonusRules.nextLevel(level);
-    if (next == null) return 'El equipo ya llega al premio superior (115 %).';
+    if (next == null) return 'Bono superior alcanzado';
 
     final missing =
-        (BonusRules.threshold(home.week.target, next) - home.collected).formatInline();
-    return switch (next) {
-      BonusLevel.partial => 'Faltan $missing para el primer premio (90 %).',
-      BonusLevel.complete =>
-        'El equipo ya llega al premio parcial. Faltan $missing para el completo (100 %).',
-      _ => 'El equipo ya llega al premio completo. Faltan $missing para el superior (115 %).',
+        (BonusRules.threshold(home.week.target, next) - home.collected)
+            .format();
+    return 'Faltan $missing para el bono ${next.label.toLowerCase()}';
+  }
+}
+
+class _HomeActions extends StatelessWidget {
+  const _HomeActions(this.role);
+
+  final MemberRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon, route) = switch (role) {
+      MemberRole.seller || MemberRole.wholesale => (
+        'Nueva venta',
+        Icons.shopping_bag_outlined,
+        AppRoutes.sell,
+      ),
+      MemberRole.warehouse => (
+        'Cierre de caja',
+        Icons.payments_outlined,
+        AppRoutes.cash,
+      ),
+      _ => ('Subir evidencia', Icons.add_a_photo_outlined, AppRoutes.evidence),
     };
+    final primary = CutButton(
+      label: label,
+      icon: icon,
+      height: 46,
+      fontSize: 15,
+      onPressed: () => context.go(route),
+    );
+    final attendance = CutButton(
+      label: 'Asistencia',
+      icon: Icons.location_on_outlined,
+      height: 46,
+      fontSize: 15,
+      color: AppColors.alt,
+      foreground: AppColors.ink,
+      onPressed: () => context.push(AppRoutes.attendance),
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth < 250 * scale
+              ? Column(
+                  children: [primary, const SizedBox(height: 8), attendance],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: primary),
+                    const SizedBox(width: 8),
+                    Expanded(child: attendance),
+                  ],
+                ),
+        ),
+        if (role.canSell && route != AppRoutes.sell)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextLink(
+              'Registrar venta',
+              icon: Icons.chevron_right,
+              onTap: () => context.go(AppRoutes.sell),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -165,37 +224,126 @@ class _MyWeek extends StatelessWidget {
       Compliance.passes => (MarkKind.ok, 'Cumples tu mínimo'),
       // Cerrada por Jime ya no es «todavía»: quedó así.
       Compliance.fails when closedReason != null => (
-          MarkKind.bad,
-          'Jime cerró tu semana: no cumple',
-        ),
+        MarkKind.bad,
+        'Jime cerró tu semana: no cumple',
+      ),
       Compliance.fails => (MarkKind.bad, 'Todavía no llegas a tu mínimo'),
       Compliance.pending => (MarkKind.pending, _pendingReason(kpi)),
     };
 
-    return Column(
+    final progress = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          'Tu semana',
-          trailing: TextLink('Ver mi semana', onTap: () => context.go(AppRoutes.week)),
+        _WeekFigure(
+          'Tu avance',
+          '${kpi.scorePercent} %',
+          semanticsLabel: 'Tu KPI, ${kpi.scorePercent} por ciento',
         ),
-        LeaderRow('Tu KPI', '${kpi.scorePercent} %'),
-        LeaderRow(
-          'Mínimo para cobrar tu parte',
-          '${kpi.minimumPercent} %',
-          labelStyle: AppText.body(15, FontWeight.w400, color: AppColors.muted),
+        const SizedBox(height: 2),
+        ProgressTrack(
+          value: kpi.scorePercent / 100,
+          threshold: kpi.minimumPercent / 100,
+          height: 4,
+          label:
+              'Avance ${kpi.scorePercent} por ciento. Mínimo ${kpi.minimumPercent} por ciento.',
         ),
-        LeaderRow(shareLabel, home.shareAt(level).format()),
-        const SizedBox(height: 6),
-        Align(alignment: Alignment.centerLeft, child: StatusMark(kind, text)),
-        if (closedReason != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            'Motivo: $closedReason',
-            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
-          ),
-        ],
+        Row(
+          children: [
+            if (kind == MarkKind.ok) ...[
+              const Icon(
+                Icons.check_rounded,
+                color: AppColors.violet,
+                size: 15,
+                semanticLabel: 'Mínimo alcanzado',
+              ),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: Text(
+                'Mínimo ${kpi.minimumPercent} %',
+                style: AppText.body(
+                  12,
+                  FontWeight.w400,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+    final amount = home.shareAt(level).format();
+    final bonus = _WeekFigure(
+      'Bono estimado',
+      amount,
+      semanticsLabel: '$shareLabel, $amount',
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+
+    return ChamferBox(
+      color: AppColors.weekSurface,
+      accent: AppColors.violet,
+      padding: const EdgeInsets.fromLTRB(13, 5, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            'Tu semana',
+            icon: Icons.calendar_month_outlined,
+            showRule: false,
+            trailing: TextLink(
+              'Ver semana',
+              icon: Icons.chevron_right,
+              onTap: () => context.go(AppRoutes.week),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth < 220 * scale
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [progress, const SizedBox(height: 8), bonus],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 2, child: progress),
+                      const SizedBox(width: 11),
+                      Flexible(
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 60),
+                          padding: const EdgeInsetsDirectional.only(start: 11),
+                          decoration: const BoxDecoration(
+                            border: BorderDirectional(
+                              start: BorderSide(color: AppColors.weekRule),
+                            ),
+                          ),
+                          child: bonus,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          if (kind != MarkKind.ok) ...[
+            const SizedBox(height: 5),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusMark(kind, text),
+            ),
+          ],
+          if (closedReason != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              'Motivo: $closedReason',
+              style: AppText.body(
+                12.5,
+                FontWeight.w400,
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -208,6 +356,35 @@ class _MyWeek extends StatelessWidget {
   }
 }
 
+class _WeekFigure extends StatelessWidget {
+  const _WeekFigure(this.label, this.value, {required this.semanticsLabel});
+
+  final String label;
+  final String value;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppText.body(12, FontWeight.w400, color: AppColors.muted),
+          ),
+          Text(
+            value,
+            style: AppText.display(23, weight: FontWeight.w800, height: 1.12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MonthSection extends StatelessWidget {
   const _MonthSection(this.commission);
 
@@ -215,21 +392,61 @@ class _MonthSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final amount = commission.amount;
+    final payNote = commission.payNote;
+    return ExpansionTile(
+      key: const PageStorageKey('home-commission'),
+      backgroundColor: AppColors.commissionSurface,
+      collapsedBackgroundColor: AppColors.commissionSurface,
+      textColor: AppColors.ink,
+      iconColor: AppColors.commissionInk,
+      collapsedIconColor: AppColors.commissionInk,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      minTileHeight: 46,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 11),
+      childrenPadding: const EdgeInsets.fromLTRB(11, 0, 11, 9),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: Wrap(
+        spacing: 10,
+        runSpacing: 2,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 16,
+                color: AppColors.commissionInk,
+              ),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text('Comisión del mes', style: AppText.display(16)),
+              ),
+            ],
+          ),
+          Text(
+            amount?.formatFixed() ?? 'Por definir',
+            style: AppText.body(
+              13,
+              FontWeight.w600,
+              color: AppColors.commissionInk,
+            ),
+          ),
+        ],
+      ),
       children: [
-        const SectionHeader('Este mes'),
-        LeaderRow(
-          'Comisión del mes',
-          commission.amount?.formatFixed() ?? '[% por definir]',
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: commission.amount == null
-              ? AppText.mono(11.5, color: AppColors.muted)
-              : AppText.mono(16, weight: FontWeight.w700, color: AppColors.violet),
-        ),
-        const SizedBox(height: 2),
+        if (amount == null)
+          Text(
+            'Porcentaje por definir.',
+            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+          ),
         Text(
-          'Se paga una vez al mes. Fecha de pago: ${commission.payNote ?? 'por definir'}.',
+          payNote == null
+              ? 'Fecha de pago por definir.'
+              : 'Fecha de pago: $payNote',
           style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
         ),
       ],
@@ -249,12 +466,23 @@ class _TodaySales extends StatelessWidget {
       children: [
         SectionHeader(
           'Ventas de hoy',
-          trailing: TextLink('Ver todas', onTap: () => context.go(AppRoutes.orders)),
+          icon: Icons.receipt_long_outlined,
+          iconColor: AppColors.ink,
+          trailing: TextLink(
+            'Ver todas',
+            icon: Icons.chevron_right,
+            onTap: () => context.go(AppRoutes.orders),
+          ),
         ),
         if (sales.isEmpty)
           Text(
-            'Hoy todavía no registras ventas. Toca «Registrar venta» para empezar.',
-            style: AppText.body(15, FontWeight.w400, color: AppColors.muted, height: 1.35),
+            'Todavía no registraste ventas hoy.',
+            style: AppText.body(
+              15,
+              FontWeight.w400,
+              color: AppColors.muted,
+              height: 1.35,
+            ),
           )
         else
           for (final (index, sale) in sales.indexed)
@@ -281,8 +509,15 @@ class _SaleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final icon = switch (sale.paymentMethod) {
+      PaymentMethod.qr => Icons.qr_code,
+      PaymentMethod.transfer => Icons.swap_horiz,
+      PaymentMethod.cash => Icons.payments_outlined,
+      PaymentMethod.card => Icons.credit_card_outlined,
+    };
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: divided
           ? const BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
@@ -290,33 +525,57 @@ class _SaleRow extends StatelessWidget {
           : null,
       child: Row(
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44),
-            child: Text(_time(sale.createdAt), style: AppText.mono(12, color: AppColors.muted)),
+          Tooltip(
+            message: 'Pago por ${sale.paymentMethod.label}',
+            child: ChamferBox(
+              color: AppColors.receiptSurface,
+              padding: const EdgeInsets.all(7),
+              cut: 7,
+              child: Icon(icon, size: 17, color: AppColors.ink),
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
+            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(sale.itemsLabel, style: AppText.body(15, FontWeight.w600, height: 1.2)),
+                Text(
+                  sale.customerName,
+                  style: AppText.body(15, FontWeight.w600, height: 1.2),
+                ),
                 const SizedBox(height: 1),
                 Text(
-                  '${sale.customerName} · ${sale.paymentMethod.label}',
-                  style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                  sale.itemsLabel,
+                  style: AppText.body(
+                    13,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(sale.total.format(), style: AppText.display(16)),
-              // El % de comisión por producto todavía no está definido.
-              Text('[% por definir]', style: AppText.mono(11, color: AppColors.muted)),
-            ],
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  sale.total.format(),
+                  textAlign: TextAlign.end,
+                  style: AppText.display(16),
+                ),
+                Text(
+                  _time(sale.createdAt),
+                  style: AppText.mono(11, color: AppColors.muted),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 3),
+          const Icon(Icons.chevron_right, size: 17, color: AppColors.muted),
         ],
       ),
     );

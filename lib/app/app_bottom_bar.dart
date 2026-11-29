@@ -23,7 +23,7 @@ class AppBottomBar extends StatelessWidget {
   /// Cosas por revisar (solo Jime).
   final int? pendingCount;
 
-  static const height = 84.0;
+  static const height = 63.0;
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +32,10 @@ class AppBottomBar extends StatelessWidget {
       padding: EdgeInsets.only(bottom: bottomInset),
       decoration: const BoxDecoration(
         color: AppColors.bg,
-        border: Border(top: BorderSide(color: AppColors.ink, width: 3)),
+        border: Border(top: BorderSide(color: AppColors.rule)),
       ),
       child: SizedBox(
-        height: height - 3,
+        height: height - 1,
         // La barra no crece con la letra del sistema más allá de lo que cabe.
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
@@ -76,8 +76,8 @@ class _BarItem extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Alto reservado al ícono; el bloque central es más alto y sobresale.
-  static const _iconSlot = 36.0;
-  static const _centralSize = 56.0;
+  static const _iconSlot = 30.0;
+  static const _centralSize = 36.0;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +94,7 @@ class _BarItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -127,7 +127,7 @@ class _BarItem extends StatelessWidget {
                   item.label,
                   maxLines: 1,
                   style: AppText.body(
-                    12.5,
+                    11.5,
                     selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? AppColors.ink : AppColors.muted,
                   ),
@@ -143,8 +143,8 @@ class _BarItem extends StatelessWidget {
   Widget _plain() {
     final icon = SizedBox(
       width: 36,
-      height: 32,
-      child: Icon(item.icon, size: 24, color: AppColors.ink),
+      height: 29,
+      child: Icon(item.icon, size: 21, color: AppColors.ink),
     );
     return Align(
       alignment: Alignment.center,
@@ -163,10 +163,10 @@ class _BarItem extends StatelessWidget {
       width: _centralSize,
       height: _centralSize,
       child: ClipPath(
-        clipper: const ChamferClipper(),
+        clipper: const ChamferClipper(cut: 10),
         child: ColoredBox(
           color: AppColors.violet,
-          child: Icon(item.icon, size: 28, color: AppColors.bg),
+          child: Icon(item.icon, size: 22, color: AppColors.bg),
         ),
       ),
     );
