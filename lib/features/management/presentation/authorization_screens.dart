@@ -42,9 +42,25 @@ class AuthorizationsScreen extends StatelessWidget {
               onTap: () =>
                   context.go(AppRoutes.authorization(item.type.apiValue, item.id)),
               children: [
-                Text(
-                  item.type.label.toUpperCase(),
-                  style: AppText.mono(11, weight: FontWeight.w700, color: AppColors.violet),
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Icon(
+                      switch (item.type) {
+                        AuthorizationType.weeklyBonus => Icons.emoji_events_outlined,
+                        AuthorizationType.commissions => Icons.payments_outlined,
+                        AuthorizationType.priceChange => Icons.sell_outlined,
+                        AuthorizationType.promotion => Icons.campaign_outlined,
+                      },
+                      size: 15,
+                      color: AppColors.violet,
+                    ),
+                    Text(
+                      item.type.label,
+                      style: AppText.body(13, FontWeight.w600, color: AppColors.violet),
+                    ),
+                  ],
                 ),
                 Text(item.title, style: AppText.body(15.5, FontWeight.w600, height: 1.2)),
                 Text(

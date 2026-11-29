@@ -38,16 +38,16 @@ void main() {
     expect(find.text('4 por entregar · 2 atrasados'), findsOneWidget);
     await scrollAndTap(tester, find.text('Despachos'));
 
-    expect(find.text('POR PREPARAR (3)'), findsOneWidget);
-    expect(find.text('LISTOS PARA ENTREGAR (1)'), findsOneWidget);
+    expect(find.text('Por preparar (3)'), findsOneWidget);
+    expect(find.text('Listos para entregar (1)'), findsOneWidget);
     expect(find.text('Atrasado'), findsNWidgets(2));
-    expect(inDispatch('1043', 'Acordado: Hoy 12:00'), findsOneWidget);
-    expect(inDispatch('1042', 'Acordado: Mañana 10:00'), findsOneWidget);
+    expect(inDispatch('1043', 'Hoy 12:00'), findsOneWidget);
+    expect(inDispatch('1042', 'Mañana 10:00'), findsOneWidget);
     expect(inDispatch('1041', 'Sin hora acordada'), findsOneWidget);
 
     await scrollAndTap(tester, inDispatch('1045', 'Marcar listo'));
     expect(find.text('N-1045 listo para entregar.'), findsOneWidget);
-    expect(find.text('LISTOS PARA ENTREGAR (2)'), findsOneWidget);
+    expect(find.text('Listos para entregar (2)'), findsOneWidget);
 
     await scrollAndTap(tester, inDispatch('1043', 'Marcar entregado'));
     await tester.tap(find.text('Todavía no'));
@@ -66,51 +66,59 @@ void main() {
       (tester) async {
     await open(tester, tab: 'Caja');
 
-    expect(find.text('DOMINGO 6 DIC · TODO EL EQUIPO'), findsOneWidget);
+    expect(find.text('Domingo 6 dic · Hoy'), findsOneWidget);
     expect(find.text('Bs 3.241'), findsOneWidget);
     expect(find.text('4 pedidos cobrados · 2 por cobrar'), findsOneWidget);
-    expect(find.text('2 DÍAS POR CERRAR'), findsOneWidget);
-    expect(find.text('N-1044 · KIM'), findsOneWidget);
+    expect(find.text('2 días por cerrar'), findsOneWidget);
+    expect(find.text('N-1044 · Kim'), findsOneWidget);
     expect(find.text('Falta lo recibido'), findsOneWidget);
 
-    await type(tester, cashField('qr'), '389');
+    await type(tester, cashField('qr'), '425');
     await type(tester, cashField('transfer'), '2.016');
     await type(tester, cashField('cash'), '800');
+    expect(find.text('Hay diferencias por método'), findsOneWidget);
+    expect(find.text('Explica la diferencia'), findsOneWidget);
+    expect(find.text('Enviar a Jimena'), findsNothing);
+
+    await type(tester, cashField('qr'), '389');
     expect(find.text('Cuadra'), findsNWidgets(2));
-    expect(find.text('Diferencia'), findsOneWidget);
-    expect(find.text('−Bs 36'), findsOneWidget);
+    expect(find.text('Diferencia neta'), findsOneWidget);
+    expect(find.text('−Bs 36'), findsNWidgets(2));
     expect(find.text('Explica la diferencia'), findsOneWidget);
 
     await type(tester, field('Explica la diferencia'), 'Falta cambio de una venta.');
-    await scrollAndTap(tester, find.text('Enviar cierre a Jime'));
+    await scrollAndTap(tester, find.text('Enviar a Jimena'));
     expect(find.text('¿Enviar el cierre del domingo 6 dic?'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cierre enviado a Jime.'), findsOneWidget);
-    expect(find.text('Enviado a Jime'), findsOneWidget);
-    expect(find.text('Explicación: Falta cambio de una venta.'), findsOneWidget);
-    expect(find.text('Enviar cierre a Jime'), findsNothing);
+    expect(find.text('Cierre enviado a Jimena.'), findsOneWidget);
+    expect(find.text('Enviado a Jimena'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Ver nota del cierre'));
+    expect(find.text('Falta cambio de una venta.'), findsOneWidget);
+    expect(find.text('Enviar a Jimena'), findsNothing);
   });
 
   testWidgets('un día observado se corrige y vuelve a la caja de hoy', (tester) async {
     await open(tester, tab: 'Caja');
+    await scrollAndTap(tester, find.text('Domingo 6 dic · Hoy'));
     await scrollAndTap(tester, find.text('Viernes 4 dic'));
 
-    expect(find.text('VIERNES 4 DIC · TODO EL EQUIPO'), findsOneWidget);
-    expect(find.textContaining('Jime pidió corregir:'), findsOneWidget);
+    expect(find.text('Viernes 4 dic'), findsOneWidget);
+    expect(find.textContaining('Jimena pidió corregir:'), findsOneWidget);
     expect(find.text('Faltan Bs 50 de cambio.'), findsOneWidget, reason: 'la nota anterior');
     expect(
       tester.widget<TextField>(cashField('cash')).controller!.text,
       '840',
     );
     await type(tester, cashField('cash'), '890');
-    await scrollAndTap(tester, find.text('Enviar cierre a Jime'));
+    await scrollAndTap(tester, find.text('Enviar a Jimena'));
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('DOMINGO 6 DIC · TODO EL EQUIPO'), findsOneWidget);
-    expect(find.text('1 DÍA POR CERRAR'), findsOneWidget);
+    expect(find.text('Domingo 6 dic · Hoy'), findsOneWidget);
+    expect(find.text('1 día por cerrar'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Domingo 6 dic · Hoy'));
     expect(find.text('Viernes 4 dic'), findsNothing);
   });
 
@@ -167,7 +175,7 @@ void main() {
     await scrollAndTap(tester, find.text('Nuevo conteo'));
     expect(find.text('Agrega productos'), findsOneWidget);
 
-    await scrollAndTap(tester, find.text('+ Agregar producto'));
+    await scrollAndTap(tester, find.text('Agregar producto'));
     await search(tester, '8866');
     expect(find.byType(CatalogBrowser), findsOneWidget);
     expect(find.textContaining('Disponible'), findsNothing);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../network/api_exception.dart';
 import '../theme/app_theme.dart';
+import 'chamfer.dart';
 import 'cut_button.dart';
 
 /// Texto de error listo para mostrar, venga de la API o de un fallo inesperado.
@@ -18,24 +19,66 @@ class ErrorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: AppColors.alt,
-        border: Border(bottom: BorderSide(color: AppColors.alert, width: 3)),
+    return ErrorNotice(
+      message,
+      action: CutButton(
+        label: 'Reintentar',
+        icon: Icons.refresh,
+        height: 48,
+        fontSize: 17,
+        color: AppColors.ink,
+        onPressed: onRetry,
       ),
+    );
+  }
+}
+
+/// Mensaje de error legible por el lector de pantalla, con una acción opcional.
+class ErrorNotice extends StatelessWidget {
+  const ErrorNotice(this.message, {super.key, this.action});
+
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChamferBox(
+      color: AppColors.alt,
+      accent: AppColors.alert,
+      cut: 11,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(message, style: AppText.body(15, FontWeight.w600, color: AppColors.alert, height: 1.35)),
-          const SizedBox(height: 14),
-          CutButton(
-            label: 'Reintentar',
-            height: 48,
-            fontSize: 17,
-            color: AppColors.ink,
-            onPressed: onRetry,
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 19,
+                  color: AppColors.alert,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: AppText.body(
+                      14,
+                      FontWeight.w600,
+                      color: AppColors.ink,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
+          if (action case final action?) ...[
+            const SizedBox(height: 10),
+            action,
+          ],
         ],
       ),
     );

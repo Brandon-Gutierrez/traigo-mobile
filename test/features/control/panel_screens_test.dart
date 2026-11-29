@@ -4,6 +4,7 @@ import 'package:traigo/app/role_navigation.dart';
 import 'package:traigo/app/router.dart';
 import 'package:traigo/core/demo/demo_backend.dart';
 import 'package:traigo/core/demo/demo_panel_repositories.dart';
+import 'package:traigo/core/network/paged_result.dart';
 import 'package:traigo/core/providers.dart';
 import 'package:traigo/core/share/report_sharer.dart';
 import 'package:traigo/features/auth/domain/auth.dart';
@@ -72,7 +73,7 @@ void main() {
     testWidgets('Miguel concilia el QR de una venta interna', (tester) async {
       await openTab(tester, 'DIR-08', null, height: 1200);
       await scrollAndTap(tester, find.text('Revisar cobros QR'));
-      expect(find.text('1 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('1 por revisar'), findsOneWidget);
 
       await scrollAndTap(tester, find.text('Mariela Quispe · Alison'));
       expect(find.text('0045-9001'), findsOneWidget);
@@ -119,7 +120,7 @@ void main() {
       expect(value(), '1');
       await scrollAndTap(tester, find.text('Validar y guardar'));
 
-      expect(find.text('5 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('5 por revisar · más antiguos primero'), findsOneWidget);
     });
 
     testWidgets('valida la caja del sábado', (tester) async {
@@ -131,7 +132,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cierre validado.'), findsOneWidget);
-      expect(find.text('5 por revisar · primero los más antiguos'), findsOneWidget);
+      expect(find.text('5 por revisar · más antiguos primero'), findsOneWidget);
     });
 
     testWidgets('valida una entrega de Sistemas con su fecha real', (tester) async {
@@ -152,14 +153,14 @@ void main() {
       await scrollAndTap(tester, find.text('Ver cumplimiento'));
       await scrollAndTap(tester, find.text('Kim'));
 
-      expect(find.text('INDICADORES'), findsOneWidget);
+      expect(find.text('Indicadores'), findsOneWidget);
       final first = backendOf(tester).team.weekOf('5').indicators.first.indicator;
       await scrollAndTap(tester, find.text(first.name));
 
       expect(find.text('Revisar evidencia'), findsOneWidget);
       await tester.tap(backTo('Indicadores'));
       await tester.pumpAndSettle();
-      expect(find.text('INDICADORES'), findsOneWidget);
+      expect(find.text('Indicadores'), findsOneWidget);
     });
   });
 
@@ -215,7 +216,7 @@ void main() {
         backend.control.validateDeliverable(id, DateTime(2026, 12, 2));
       }
       await reload(tester);
-      expect(find.text('SIGUEN PENDIENTES'), findsNothing);
+      expect(find.text('Siguen pendientes'), findsNothing);
 
       await scrollAndTap(tester, find.text('Enviar a Dirección'));
       await tester.tap(inDialog('Enviar'));
@@ -386,11 +387,44 @@ void main() {
   });
 
   group('auditoría, accesos y conteos', () {
+    testWidgets('agrupa por fecha aunque un día ocupe dos páginas', (tester) async {
+      await openTab(tester, 'JIM-01', 'Más', height: 1300, overrides: [
+        auditProvider.overrideWith((ref, page) async {
+          final entries = [
+            AuditEntry(id: '3', at: DateTime(2026, 12, 6, 18, 5),
+                actorName: 'Isaí', description: 'Envió el cierre'),
+            AuditEntry(id: '2', at: DateTime(2026, 12, 6, 17, 42),
+                actorName: 'Miguel', description: 'Confirmó el QR'),
+            AuditEntry(id: '1', at: DateTime(2026, 12, 5, 16, 24),
+                actorName: 'Jimena', description: 'Validó una evidencia'),
+          ];
+          return PagedResult(
+            items: page == 1 ? entries.take(1).toList() : entries.skip(1).toList(),
+            page: page,
+            lastPage: 2,
+            total: entries.length,
+          );
+        }),
+      ]);
+      await scrollAndTap(tester, find.text('Auditoría y reportes'));
+      expect(find.text('Domingo 6 dic 2026'), findsOneWidget);
+      expect(find.text('Confirmó el QR'), findsNothing);
+
+      await scrollAndTap(tester, find.text('Ver más cambios'));
+      expect(find.text('Domingo 6 dic 2026'), findsOneWidget);
+      expect(find.text('Sábado 5 dic 2026'), findsOneWidget);
+      expect(find.text('Miguel'), findsOneWidget);
+      expect(find.text('17:42'), findsOneWidget);
+      expect(find.text('Confirmó el QR'), findsOneWidget);
+      expect(find.text('Ver más cambios'), findsNothing);
+    });
+
     testWidgets('en la demo, el Excel avisa que lo arma el backend', (tester) async {
       await openMore(tester, 'JIM-01', 'Auditoría y reportes');
-      expect(find.text('Los registros no se pueden editar ni borrar.'), findsOneWidget);
+      expect(find.text('Historial de solo lectura.'), findsOneWidget);
 
-      await scrollAndTap(tester, find.text('Caja de un día'));
+      await scrollAndTap(tester, find.text('Reportes Excel'));
+      await scrollAndTap(tester, find.text('Caja diaria'));
       await tester.tap(find.text('ACEPTAR'));
       await tester.pumpAndSettle();
 
@@ -411,15 +445,20 @@ void main() {
       ]);
       await scrollAndTap(tester, find.text('Auditoría y reportes'));
 
+      await scrollAndTap(tester, find.text('Reportes Excel'));
       await scrollAndTap(tester, find.text('Semana 1–6 dic'));
       await scrollAndTap(tester, find.text('Comisiones de diciembre'));
+      await scrollAndTap(tester, find.text('Caja diaria'));
+      await tester.tap(find.text('ACEPTAR'));
+      await tester.pumpAndSettle();
 
       expect(reports!.requested, [
         (ReportType.week, '1'),
         (ReportType.commissions, '2026-12'),
+        (ReportType.cash, '2026-12-06'),
       ]);
       expect(sharer.shared.map((s) => s.$1),
-          ['traigo-semana-1.xlsx', 'traigo-comisiones-2026-12.xlsx']);
+          ['traigo-semana-1.xlsx', 'traigo-comisiones-2026-12.xlsx', 'traigo-caja-2026-12-06.xlsx']);
     });
 
     testWidgets('Jime pone un PIN nuevo, escrito dos veces', (tester) async {

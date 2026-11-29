@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/ficha.dart';
 import '../../../core/ui/refreshable_page.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/auth.dart';
@@ -41,6 +42,7 @@ class MoreScreen extends ConsumerWidget {
           style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
         ),
         const SizedBox(height: 10),
+        const SectionHeader('Mi actividad', icon: Icons.person_outline),
         MenuRow(
           icon: Icons.location_on_outlined,
           title: 'Asistencia',
@@ -50,9 +52,11 @@ class MoreScreen extends ConsumerWidget {
         MenuRow(
           icon: Icons.receipt_long_outlined,
           title: 'Mis pedidos y comisiones',
-          subtitle: 'Consulta tus ventas y tu comisión del mes',
+          subtitle: 'Ventas propias y comisión del mes',
           onTap: () => context.go(AppRoutes.orders),
         ),
+        const SizedBox(height: 14),
+        const SectionHeader('Operación', icon: Icons.tune, iconColor: AppColors.ink),
         if (!control)
           MenuRow(
             icon: Icons.checklist,
@@ -63,7 +67,7 @@ class MoreScreen extends ConsumerWidget {
         MenuRow(
           icon: Icons.sell_outlined,
           title: 'Precios autorizados',
-          subtitle: 'Minorista, mayorista, mínimo y comisión',
+          subtitle: 'Precios, mínimo mayorista y comisión',
           onTap: () => context.go(AppRoutes.morePrices),
         ),
         if (control) ...[
@@ -83,14 +87,16 @@ class MoreScreen extends ConsumerWidget {
           MenuRow(
             icon: Icons.inventory_2_outlined,
             title: 'Inventario y conteos',
-            subtitle: 'Exactitud física contra el sistema',
+            subtitle: 'Conteo físico y diferencias',
             onTap: () => context.go(AppRoutes.moreCounts),
           ),
         ],
+        const SizedBox(height: 14),
+        const SectionHeader('Control interno', icon: Icons.shield_outlined),
         MenuRow(
           icon: Icons.shield_outlined,
           title: 'Auditoría y reportes',
-          subtitle: 'Historial y exportar a Excel',
+          subtitle: 'Historial y reportes Excel',
           onTap: () => context.go(AppRoutes.moreAudit),
         ),
         if (control) ...[

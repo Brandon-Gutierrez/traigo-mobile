@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Cierre de caja'), findsOneWidget);
     expect(find.text('CAJA DE HOY'), findsOneWidget);
     expect(find.text('Bs 3.241'), findsOneWidget);
-    expect(find.text('Sin enviar a Jime'), findsOneWidget);
+    expect(find.text('Sin enviar a Jimena'), findsOneWidget);
     expect(find.text('Faltan cerrar 2 días anteriores'), findsOneWidget);
     expect(find.text('ALMACÉN'), findsOneWidget);
     expect(find.textContaining('4 por entregar'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
 
   const actions = {
     'ALI-04': ('Nueva venta', 'PASO 1 DE 2 · PRODUCTOS'),
-    'ISA-03': ('Cierre de caja', 'POR MÉTODO DE PAGO'),
+    'ISA-03': ('Cierre de caja', 'Por método de pago'),
     'AIL-02': ('Subir evidencia', 'Pendientes · 1–6 dic'),
   };
   for (final MapEntry(key: code, value: (action, arrival)) in actions.entries) {

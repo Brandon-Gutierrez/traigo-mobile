@@ -8,6 +8,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -85,16 +86,29 @@ class _StockBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        const SectionHeader('Inventario'),
-        LeaderRow('En bodega', '${item.stock} u.'),
-        LeaderRow('Reservado por pedidos', '${item.reserved} u.'),
-        LeaderRow(
-          'Disponible',
-          '${item.available} u.',
-          labelStyle: AppText.body(16, FontWeight.w700),
+        ChamferBox(
+          color: AppColors.receiptSurface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader(
+                'Inventario',
+                icon: Icons.inventory_2_outlined,
+                iconColor: AppColors.ink,
+                showRule: false,
+              ),
+              LeaderRow(
+                'Disponible',
+                '${item.available} u.',
+                labelStyle: AppText.body(16, FontWeight.w700),
+              ),
+              LeaderRow('En bodega', '${item.stock} u.'),
+              LeaderRow('Reservado por pedidos', '${item.reserved} u.'),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
-        const SectionHeader('Registrar movimiento'),
+        const SectionHeader('Registrar movimiento', icon: Icons.swap_vert),
         const SizedBox(height: 4),
         _MovementForm(item, key: ValueKey(item.id)),
       ],
@@ -224,6 +238,14 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
                 (type, _choiceLabel(type)),
           ],
           selected: _type,
+          columns: 2,
+          wrapLabels: true,
+          iconFor: (type) => switch (type) {
+            StockEntryType.initial => Icons.inventory_2_outlined,
+            StockEntryType.purchase => Icons.add_circle_outline,
+            StockEntryType.adjustmentIn => Icons.arrow_upward,
+            StockEntryType.adjustmentOut => Icons.arrow_downward,
+          },
           onSelected: (type) {
             if (!_busy && type != _type) _edit(() => _type = type);
           },
@@ -265,6 +287,8 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
         const SizedBox(height: 12),
         CutButton(
           label: _busy ? 'Registrando…' : (blocked ?? 'Registrar'),
+          icon: Icons.check_rounded,
+          fontSize: 17,
           onPressed: blocked == null ? _send : null,
           busy: _busy,
         ),

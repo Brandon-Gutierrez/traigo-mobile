@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 
 /// Los recuadros de un código numérico. El que sigue se marca en violeta.
 ///
@@ -38,14 +39,15 @@ class DigitBoxes extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             // En pantallas angostas los recuadros se achican para no salirse.
+            final spacing = math.min(gap, constraints.maxWidth / (2 * length));
             final width = math.min(
               boxWidth,
-              (constraints.maxWidth - gap * (length - 1)) / length,
+              (constraints.maxWidth - spacing * (length - 1)) / length,
             );
             return Row(
               children: [
                 for (var i = 0; i < length; i++) ...[
-                  if (i > 0) SizedBox(width: gap),
+                  if (i > 0) SizedBox(width: spacing),
                   _box(i, width),
                 ],
               ],
@@ -65,7 +67,7 @@ class DigitBoxes extends StatelessWidget {
       height: boxHeight,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: active ? AppColors.bg : AppColors.alt,
+        color: active ? AppColors.weekSurface : AppColors.alt,
         border: active
             ? const Border(
                 top: side,
@@ -88,8 +90,8 @@ class DigitBoxes extends StatelessWidget {
 class PinPad extends StatelessWidget {
   const PinPad({super.key, required this.onDigit, required this.onBackspace});
 
-  final ValueChanged<String> onDigit;
-  final VoidCallback onBackspace;
+  final ValueChanged<String>? onDigit;
+  final VoidCallback? onBackspace;
 
   static const _rows = [
     ['1', '2', '3'],
@@ -98,18 +100,18 @@ class PinPad extends StatelessWidget {
     ['', '0', '<'],
   ];
 
-  static const _keyHeight = 58.0;
+  static const _keyHeight = 49.0;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         for (var r = 0; r < _rows.length; r++) ...[
-          if (r > 0) const SizedBox(height: 12),
+          if (r > 0) const SizedBox(height: 7),
           Row(
             children: [
               for (var c = 0; c < 3; c++) ...[
-                if (c > 0) const SizedBox(width: 12),
+                if (c > 0) const SizedBox(width: 8),
                 Expanded(child: _key(_rows[r][c])),
               ],
             ],
@@ -122,33 +124,39 @@ class PinPad extends StatelessWidget {
   Widget _key(String value) {
     if (value.isEmpty) return const SizedBox(height: _keyHeight);
     final erase = value == '<';
-    final onTap = erase ? onBackspace : () => onDigit(value);
+    final digit = onDigit;
+    final onTap = erase
+        ? onBackspace
+        : (digit == null ? null : () => digit(value));
+    final color = onTap == null ? AppColors.muted : AppColors.ink;
     return Semantics(
       key: ValueKey(erase ? 'pin-backspace' : 'pin-key-$value'),
       button: true,
-      label: erase ? 'Borrar' : value,
+      label: erase ? 'Borrar último número' : value,
+      enabled: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
-        ),
+      child: ClipPath(
+        clipper: const ChamferClipper(cut: 8),
         child: Material(
-          color: AppColors.alt,
+          color: onTap != null && erase ? AppColors.weekSurface : AppColors.alt,
           child: InkWell(
             onTap: onTap,
-            splashColor: AppColors.rule,
-            highlightColor: AppColors.rule,
+            focusColor: AppColors.weekSurface,
+            splashColor: AppColors.weekRule,
             child: SizedBox(
               height: _keyHeight,
               child: Center(
                 child: erase
-                    ? const Icon(Icons.backspace_outlined, size: 26, color: AppColors.ink)
+                    ? Icon(Icons.backspace_outlined, size: 22, color: color)
                     : Text(
                         value,
                         textScaler: TextScaler.noScaling,
-                        style: AppText.display(28, weight: FontWeight.w600),
+                        style: AppText.display(
+                          23,
+                          weight: FontWeight.w600,
+                          color: color,
+                        ),
                       ),
               ),
             ),

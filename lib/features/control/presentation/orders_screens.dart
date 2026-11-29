@@ -229,7 +229,7 @@ class _ControlOrderBody extends ConsumerWidget {
           HintText('Anulado porque duplica el pedido ${order.duplicateOfNumber}.'),
         ],
         const SizedBox(height: 12),
-        const SectionHeader('Productos'),
+        const SectionHeader('Productos', icon: Icons.inventory_2_outlined),
         for (final line in detail.lines)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
@@ -266,7 +266,7 @@ class _ControlOrderBody extends ConsumerWidget {
         if (payment != null) LeaderRow('Cobro', _paymentStatus(payment.status)),
         if (payment?.reference != null) LeaderRow('Referencia', payment!.reference!),
         const SizedBox(height: 12),
-        const SectionHeader('Venta y entrega'),
+        const SectionHeader('Venta y entrega', icon: Icons.local_shipping_outlined),
         LeaderRow('La registró', order.sellerName ?? 'Tienda web'),
         LeaderRow('Llegó por', detail.origin.label),
         LeaderRow('Entrega', detail.deliveryType.label),

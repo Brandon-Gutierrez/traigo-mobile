@@ -4,8 +4,17 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
 import '../../orders/presentation/order_widgets.dart';
+import '../domain/review.dart';
+
+IconData pendingTypeIcon(PendingType type) => switch (type) {
+  PendingType.payment => Icons.payments_outlined,
+  PendingType.evidence => Icons.attach_file,
+  PendingType.cashClosing => Icons.point_of_sale_outlined,
+  PendingType.deliverable => Icons.fact_check_outlined,
+};
 
 /// Cambiar de semana en el panel. Sin elegir, el servidor abre la que toca;
 /// [chosen] es la elegida a mano.
@@ -146,11 +155,14 @@ class MenuRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              color: AppColors.alt,
-              child: Icon(icon, size: 22, color: AppColors.ink),
+            ChamferBox(
+              color: AppColors.receiptSurface,
+              cut: 8,
+              padding: EdgeInsets.zero,
+              child: SizedBox.square(
+                dimension: 40,
+                child: Icon(icon, size: 20, color: AppColors.ink),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(

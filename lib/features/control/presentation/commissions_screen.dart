@@ -138,7 +138,7 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      const SectionHeader('Por persona'),
+      const SectionHeader('Por persona', icon: Icons.people_outline),
       for (final row in data.members) _Person(row),
       const SizedBox(height: 8),
       const HintText(

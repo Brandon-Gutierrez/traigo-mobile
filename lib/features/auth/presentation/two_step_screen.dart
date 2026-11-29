@@ -30,11 +30,16 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
   bool _resending = false;
   String? _error;
 
+  bool get _working => _busy || _resending;
+
   @override
   void initState() {
     super.initState();
     // Actualiza las cuentas regresivas.
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _ticker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => setState(() {}),
+    );
   }
 
   @override
@@ -44,23 +49,26 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
   }
 
   void _addDigit(String digit, int length) {
-    if (_busy || _value.length >= length) return;
+    if (_working || _value.length >= length) return;
     // Como en el PIN: el error no se quita aquí para no mover el teclado.
     setState(() => _value += digit);
   }
 
   void _backspace() {
-    if (_busy || _value.isEmpty) return;
+    if (_working || _value.isEmpty) return;
     setState(() => _value = _value.substring(0, _value.length - 1));
   }
 
   Future<void> _verify() async {
+    if (_working) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await ref.read(sessionControllerProvider.notifier).verifySecondStep(_value);
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .verifySecondStep(_value);
     } on ApiException catch (e) {
       HapticFeedback.heavyImpact();
       if (mounted) {
@@ -75,7 +83,7 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
   }
 
   Future<void> _resend() async {
-    if (_resending) return;
+    if (_working) return;
     setState(() {
       _resending = true;
       _error = null;
@@ -109,23 +117,35 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
     final length = challenge.codeLength;
     final missing = length - _value.length;
     final error = _error;
-    final expiry = expiresIn > Duration.zero
-        ? 'Vence en ${_clockText(expiresIn)}.'
-        : 'El código venció: pide uno nuevo.';
+    final expired = expiresIn <= Duration.zero;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) ref.read(secondStepProvider.notifier).clear();
+        if (!didPop && !_working) ref.read(secondStepProvider.notifier).clear();
       },
       child: AuthFrame(
         title: 'Verificación en dos pasos',
         titleSize: 28,
-        description: 'Tu cuenta puede validar y autorizar pagos. Además del PIN, '
-            'escribe el código de $length números que te llegó. $expiry',
+        description: 'Escribe los $length números del código que recibiste.',
+        icon: Icons.verified_user_outlined,
+        surface: AppColors.receiptSurface,
         children: [
-          const SizedBox(height: 18),
-          Text('CÓDIGO DE VERIFICACIÓN', style: AppText.label()),
+          const SizedBox(height: 10),
+          if (expired)
+            Semantics(
+              liveRegion: true,
+              child: const StatusMark(
+                MarkKind.bad,
+                'El código venció. Solicita uno nuevo.',
+              ),
+            )
+          else
+            SectionHeader(
+              'Vence en ${_clockText(expiresIn)}',
+              icon: Icons.timer_outlined,
+              showRule: false,
+            ),
           const SizedBox(height: 6),
           DigitBoxes(
             value: _value,
@@ -133,37 +153,54 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
             semanticName: 'Código de verificación',
             obscure: false,
             boxWidth: 50,
-            boxHeight: 60,
+            boxHeight: 55,
             gap: 8,
           ),
           if (error != null) ...[const SizedBox(height: 14), FormError(error)],
-          const SizedBox(height: 18),
-          PinPad(onDigit: (d) => _addDigit(d, length), onBackspace: _backspace),
+          const SizedBox(height: 14),
+          PinPad(
+            onDigit: _working || missing <= 0
+                ? null
+                : (digit) => _addDigit(digit, length),
+            onBackspace: _working || _value.isEmpty ? null : _backspace,
+          ),
           const SizedBox(height: 14),
           CutButton(
             label: _busy
                 ? 'Verificando…'
                 : (missing > 0 ? missingDigitsLabel(missing) : 'Verificar'),
-            onPressed: missing == 0 ? _verify : null,
+            icon: Icons.shield_outlined,
+            fontSize: 18,
+            onPressed: _working || missing != 0 ? null : _verify,
             busy: _busy,
           ),
           const SizedBox(height: 6),
           Center(
-            child: resendIn > Duration.zero
+            child: resendIn > Duration.zero && !_resending
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Text(
                       'Reenviar el código en ${_clockText(resendIn)}',
-                      style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
+                      style: AppText.body(
+                        14,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
                     ),
                   )
-                : TextLink(_resending ? 'Enviando…' : 'Reenviar código', onTap: _resend),
+                : TextButton.icon(
+                    onPressed: _working ? null : _resend,
+                    icon: const Icon(Icons.refresh, size: 17),
+                    label: Text(_resending ? 'Enviando…' : 'Reenviar código'),
+                  ),
           ),
           Center(
-            child: TextLink(
-              'Volver',
-              color: AppColors.ink,
-              onTap: () => ref.read(secondStepProvider.notifier).clear(),
+            child: TextButton.icon(
+              onPressed: _working
+                  ? null
+                  : () => ref.read(secondStepProvider.notifier).clear(),
+              icon: const Icon(Icons.arrow_back, size: 17),
+              label: const Text('Volver'),
             ),
           ),
           if (ref.watch(appConfigProvider).isDemo) ...[

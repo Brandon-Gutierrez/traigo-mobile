@@ -75,7 +75,7 @@ class BonusScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const SectionHeader('Reparto'),
+          const SectionHeader('Reparto', icon: Icons.groups_outlined),
           for (final row in bonus.members)
             _BonusRowView(
               bonus,

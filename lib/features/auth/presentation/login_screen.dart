@@ -9,7 +9,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/cut_button.dart';
-import '../../../core/ui/rise_in.dart';
+import '../../../core/ui/ficha.dart';
 import '../application/session_controller.dart';
 import 'auth_frame.dart';
 import 'pin_pad.dart';
@@ -78,10 +78,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      await ref.read(sessionControllerProvider.notifier).login(
-            code: _code.text.trim(),
-            pin: _pin,
-          );
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .login(code: _code.text.trim(), pin: _pin);
       // El router detecta la sesión (o el segundo paso) y navega solo.
     } on ApiException catch (e) {
       HapticFeedback.heavyImpact();
@@ -104,49 +103,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return AuthFrame(
       title: 'Ingresa a Traigo',
-      description: 'Escribe tu código de integrante y tu PIN de 4 números. '
-          'Si lo olvidaste, pídeselo a Jime.',
+      icon: Icons.login,
       children: [
         const SizedBox(height: 16),
-        RiseIn(
-          delay: const Duration(milliseconds: 140),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('CÓDIGO', style: AppText.label()),
-              const SizedBox(height: 5),
-              TextField(
-                controller: _code,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.characters,
-                textInputAction: TextInputAction.done,
-                autocorrect: false,
-                enableSuggestions: false,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]')),
-                  LengthLimitingTextInputFormatter(16),
-                ],
-                style: AppText.mono(18, weight: FontWeight.w700, letterSpacing: 1),
-                decoration: const InputDecoration(hintText: 'ALI-04'),
-              ),
-              const SizedBox(height: 14),
-              Text('PIN', style: AppText.label()),
-              const SizedBox(height: 6),
-              DigitBoxes(value: _pin, length: _pinLength, semanticName: 'PIN'),
+        const SectionHeader(
+          'Código de integrante',
+          icon: Icons.badge_outlined,
+          showRule: false,
+        ),
+        const SizedBox(height: 4),
+        Semantics(
+          label: 'Código de integrante',
+          child: TextField(
+            controller: _code,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]')),
+              LengthLimitingTextInputFormatter(16),
             ],
+            style: AppText.mono(18, weight: FontWeight.w700, letterSpacing: 1),
+            decoration: const InputDecoration(hintText: 'ALI-04'),
           ),
         ),
-        if (error != null) ...[const SizedBox(height: 14), FormError(error)],
-        const SizedBox(height: 18),
-        RiseIn(
-          delay: const Duration(milliseconds: 200),
-          child: PinPad(onDigit: _addDigit, onBackspace: _backspace),
+        const SizedBox(height: 12),
+        const SectionHeader(
+          'PIN de 4 números',
+          icon: Icons.lock_outline,
+          showRule: false,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 4),
+        DigitBoxes(value: _pin, length: _pinLength, semanticName: 'PIN'),
+        if (error != null) ...[const SizedBox(height: 14), FormError(error)],
+        const SizedBox(height: 14),
+        PinPad(
+          onDigit: _busy || _pin.length >= _pinLength ? null : _addDigit,
+          onBackspace: _busy || _pin.isEmpty ? null : _backspace,
+        ),
+        const SizedBox(height: 14),
         CutButton(
           label: _busy ? 'Ingresando…' : (blocked ?? 'Entrar'),
+          icon: Icons.arrow_forward,
+          fontSize: 18,
           onPressed: blocked == null ? _submit : null,
           busy: _busy,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          '¿Olvidaste tu PIN? Pídeselo a Jimena.',
+          textAlign: TextAlign.center,
+          style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
         ),
         if (config.isDemo) ...[
           const SizedBox(height: 16),

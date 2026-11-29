@@ -7,6 +7,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -72,18 +73,18 @@ class _NewCountScreenState extends ConsumerState<NewCountScreen> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
         children: [
           BackLink('Conteos', onTap: () => context.go(AppRoutes.stockCounts)),
-          Text('Nuevo conteo', style: AppText.display(28, height: 1.15)),
+          const PageTitle('Nuevo conteo', size: 28),
           const SizedBox(height: 4),
           Text(weekdayDate(today).toUpperCase(),
               style: AppText.mono(12, color: AppColors.muted)),
           const SizedBox(height: 8),
           Text(
-            'Cuenta todo lo que hay en bodega, también lo reservado. Lo que dice el '
-            'sistema aparece al guardar.',
+            'Incluye las unidades reservadas. Verás el stock del sistema al guardar.',
             style: AppText.body(14, FontWeight.w400, color: AppColors.muted, height: 1.35),
           ),
           const SizedBox(height: 12),
-          if (draft.items.isNotEmpty) const SectionHeader('Contado'),
+          if (draft.items.isNotEmpty)
+            const SectionHeader('Contado', icon: Icons.fact_check_outlined),
           for (final item in draft.items)
             _CountField(
               item,
@@ -92,7 +93,8 @@ class _NewCountScreenState extends ConsumerState<NewCountScreen> {
             ),
           const SizedBox(height: 10),
           CutButton(
-            label: '+ Agregar producto',
+            label: 'Agregar producto',
+            icon: Icons.add,
             height: 48,
             fontSize: 17,
             color: AppColors.ink,
@@ -102,6 +104,8 @@ class _NewCountScreenState extends ConsumerState<NewCountScreen> {
           const SizedBox(height: 14),
           CutButton(
             label: _busy ? 'Guardando…' : (blocked ?? 'Guardar conteo'),
+            icon: Icons.check_rounded,
+            fontSize: 17,
             onPressed: blocked == null ? _save : null,
             busy: _busy,
           ),
@@ -194,7 +198,7 @@ class CountProductPickerScreen extends ConsumerWidget {
     return CatalogBrowser(
       header: [
         BackLink('Conteo', onTap: () => context.go(AppRoutes.newCount)),
-        Text('Agregar al conteo', style: AppText.display(28, height: 1.1)),
+        const PageTitle('Agregar al conteo', size: 28),
       ],
       detail: ProductRowDetail.none,
       noteFor: (item) => draft.contains(item.id) ? 'Ya está en el conteo' : null,

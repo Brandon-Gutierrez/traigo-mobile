@@ -67,10 +67,11 @@ void main() {
 
     expect(find.text('Hola, Jimena'), findsOneWidget);
     expect(find.text('CONTROL · JIM-01'), findsOneWidget);
-    expect(find.text('SEMANA 1–6 DIC · DOMINGO 6'), findsOneWidget);
+    expect(find.text('1–6 dic'), findsOneWidget);
+    expect(find.text('Al domingo 6'), findsOneWidget);
     expect(find.text('104 %'), findsOneWidget);
 
-    expect(find.text('POR REVISAR HOY'), findsOneWidget);
+    expect(find.text('Por revisar hoy'), findsOneWidget);
     expect(find.text('Ver pendientes'), findsOneWidget);
     for (final label in [
       'Pagos por confirmar',
@@ -81,7 +82,7 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
-    expect(find.text('EQUIPO ESTA SEMANA'), findsOneWidget);
+    expect(find.text('Equipo esta semana'), findsOneWidget);
     expect(find.text('Cumple'), findsNWidgets(4));
     expect(find.text('No cumple'), findsOneWidget);
     expect(find.text('Pendiente'), findsOneWidget);
@@ -105,7 +106,7 @@ void main() {
     await tester.tap(find.text('Ver pendientes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('6 por revisar · primero los más antiguos'), findsOneWidget);
+    expect(find.text('6 por revisar · más antiguos primero'), findsOneWidget);
   });
 
   testWidgets('cada cuenta abre la bandeja filtrada', (tester) async {
@@ -114,8 +115,8 @@ void main() {
     await tester.tap(find.text('Pagos por confirmar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 por revisar · primero los más antiguos'), findsOneWidget);
-    expect(find.text('PAGO'), findsNWidgets(2));
+    expect(find.text('2 por revisar · más antiguos primero'), findsOneWidget);
+    expect(find.text('Pago'), findsNWidgets(2));
   });
 
   testWidgets('«Ver cumplimiento» muestra a cada persona', (tester) async {
@@ -132,7 +133,7 @@ void main() {
 
     expect(find.text('Hola, Miguel'), findsOneWidget);
     expect(find.text('DIRECCIÓN · DIR-08'), findsOneWidget);
-    expect(find.text('POR VALIDAR DE JIME'), findsOneWidget);
+    expect(find.text('Por validar de Jimena'), findsOneWidget);
     expect(find.text('Ver pendientes'), findsNothing);
     expect(find.text('A pagar si autorizas'), findsOneWidget);
 

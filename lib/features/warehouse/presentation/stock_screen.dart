@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
+import '../../../core/ui/ficha.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -26,7 +28,7 @@ class StockScreen extends ConsumerWidget {
 
   List<Widget> _header(BuildContext context) => [
         BackLink('Inicio', onTap: () => context.go(AppRoutes.home)),
-        Text('Stock y conteos', style: AppText.display(30, height: 1.1)),
+        const PageTitle('Stock y conteos'),
         const SizedBox(height: 6),
         UnderlineTabs<StockTab>(
           options: const [(StockTab.products, 'Productos'), (StockTab.counts, 'Conteos')],
@@ -56,7 +58,12 @@ class StockScreen extends ConsumerWidget {
       children: [
         ..._header(context),
         const SizedBox(height: 12),
-        CutButton(label: 'Nuevo conteo', onPressed: () => context.go(AppRoutes.newCount)),
+        CutButton(
+          label: 'Nuevo conteo',
+          icon: Icons.playlist_add,
+          fontSize: 17,
+          onPressed: () => context.go(AppRoutes.newCount),
+        ),
         const SizedBox(height: 10),
         ...counts.when(
           data: (data) => data.isEmpty
@@ -109,10 +116,7 @@ class CountRow extends StatelessWidget {
         Text(countSummary(count),
             style: AppText.body(13, FontWeight.w400, color: AppColors.muted)),
         if (pending > 0)
-          Text(
-            pending == 1 ? '1 por ajustar' : '$pending por ajustar',
-            style: AppText.body(13, FontWeight.w600, color: AppColors.alert),
-          ),
+          StatusMark(MarkKind.bad, '$pending por ajustar'),
       ],
     );
   }

@@ -6,7 +6,7 @@ import 'role_navigation.dart';
 
 /// Barra inferior del diseño: la acción principal del rol va al centro, en un
 /// bloque violeta elevado; la pestaña activa lleva un bloque cian detrás del
-/// ícono y su nombre en negrita.
+/// ícono o debajo de la acción central.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
@@ -20,7 +20,7 @@ class AppBottomBar extends StatelessWidget {
   final int currentBranch;
   final ValueChanged<NavItem> onSelected;
 
-  /// Cosas por revisar (solo Jime).
+  /// Cosas por revisar (solo Jimena).
   final int? pendingCount;
 
   static const height = 63.0;
@@ -38,7 +38,7 @@ class AppBottomBar extends StatelessWidget {
         height: height - 1,
         // La barra no crece con la letra del sistema más allá de lo que cabe.
         child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.2,
+          maxScaleFactor: 1.35,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
@@ -90,50 +90,63 @@ class _BarItem extends StatelessWidget {
       label: hasCount ? '${item.label}, $count por revisar' : item.label,
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              SizedBox(
-                height: _iconSlot,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    if (item.central) _central() else _plain(),
-                    if (hasCount)
-                      Positioned(
-                        top: -2,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Transform.translate(
-                            offset: const Offset(17, 0),
-                            child: _Badge(count),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          focusColor: AppColors.weekSurface,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                SizedBox(
+                  height: _iconSlot,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      if (item.central) _central() else _plain(),
+                      if (hasCount)
+                        Positioned(
+                          top: -2,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: Transform.translate(
+                              offset: const Offset(17, 0),
+                              child: _Badge(count),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  style: AppText.body(
-                    11.5,
-                    selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.ink : AppColors.muted,
+                    ],
                   ),
                 ),
-              ),
-            ],
+                SizedBox(
+                  height: 4,
+                  child: item.central && selected
+                      ? const Center(
+                          child: ColoredBox(
+                            color: AppColors.cyan,
+                            child: SizedBox(width: 20, height: 3),
+                          ),
+                        )
+                      : null,
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    style: AppText.body(
+                      11.5,
+                      selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? AppColors.ink : AppColors.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

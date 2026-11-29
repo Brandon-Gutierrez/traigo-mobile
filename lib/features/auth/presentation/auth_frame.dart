@@ -2,59 +2,80 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/brand_logo.dart';
-import '../../../core/ui/rise_in.dart';
+import '../../../core/ui/chamfer.dart';
+import '../../../core/ui/error_panel.dart';
 
-/// Marco común de las pantallas de ingreso: logo, regla gruesa, título y la
-/// explicación; debajo va el formulario.
+/// Marco común del ingreso y del segundo paso.
 class AuthFrame extends StatelessWidget {
   const AuthFrame({
     super.key,
     required this.title,
-    required this.description,
+    required this.icon,
     required this.children,
+    this.description,
+    this.surface = AppColors.weekSurface,
     this.titleSize = 30,
   });
 
   final String title;
-  final String description;
+  final IconData icon;
   final List<Widget> children;
+  final String? description;
+  final Color surface;
   final double titleSize;
 
   @override
   Widget build(BuildContext context) {
+    final description = this.description;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RiseIn(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: BrandLogo(BrandAsset.lockup, width: 220),
-                ),
-              ),
-              const SizedBox(height: 18),
-              const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
-              const SizedBox(height: 14),
-              RiseIn(
-                delay: const Duration(milliseconds: 80),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppText.display(titleSize, height: 1.1)),
-                    const SizedBox(height: 8),
-                    Text(
-                      description,
-                      style: AppText.body(15, FontWeight.w400, color: AppColors.muted, height: 1.4),
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: BrandLogo(BrandAsset.wordmark, width: 133),
+                  ),
+                  const SizedBox(height: 14),
+                  ChamferBox(
+                    color: surface,
+                    accent: AppColors.violet,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(icon, color: AppColors.violet, size: 24),
+                        const SizedBox(height: 5),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: AppText.display(titleSize, height: 1.1),
+                          ),
+                        ),
+                        if (description != null) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            description,
+                            style: AppText.body(
+                              14,
+                              FontWeight.w400,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  ...children,
+                ],
               ),
-              ...children,
-            ],
+            ),
           ),
         ),
       ),
@@ -62,30 +83,14 @@ class AuthFrame extends StatelessWidget {
   }
 }
 
-/// Aviso de error del formulario; el lector de pantalla lo anuncia.
+/// Aviso de error del formulario.
 class FormError extends StatelessWidget {
   const FormError(this.message, {super.key});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(
-          color: AppColors.alt,
-          border: Border(left: BorderSide(color: AppColors.alert, width: 6)),
-        ),
-        child: Text(
-          message,
-          style: AppText.body(14, FontWeight.w600, color: AppColors.alert, height: 1.3),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ErrorNotice(message);
 }
 
 /// «Falta 1 número» / «Faltan 3 números».

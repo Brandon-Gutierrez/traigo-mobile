@@ -7,7 +7,9 @@ import '../../../app/app_routes.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/dialogs.dart';
+import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../application/control_providers.dart';
@@ -27,14 +29,14 @@ class AccessScreen extends StatelessWidget {
         BackLink('Más', onTap: () => context.go(AppRoutes.more)),
         const PageTitle('Accesos del equipo', size: 28),
         const SizedBox(height: 4),
-        const HintText('PIN nuevo si alguien lo olvidó; cerrar sesiones si perdió el celular.'),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
       ],
       builder: (context, ref, accounts) => [
+        if (accounts.isEmpty) const HintText('Todavía no hay cuentas del equipo.'),
         for (final account in accounts) _Account(account),
         const SizedBox(height: 8),
         const HintText(
-          'Los accesos de Jime y Dirección los cambia quien administra el servidor.',
+          'El administrador del servidor gestiona los accesos de Jimena y Miguel.',
         ),
       ],
     );
@@ -86,18 +88,41 @@ class _Account extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(account.name, style: AppText.display(18)),
-          Text(
-            '${account.code} · ${account.title}',
-            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+          Row(
+            children: [
+              const ChamferBox(
+                color: AppColors.receiptSurface,
+                padding: EdgeInsets.all(8),
+                cut: 8,
+                child: Icon(Icons.person_outline, color: AppColors.ink, size: 20),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(account.name, style: AppText.display(18)),
+                    Text(
+                      '${account.code} · ${account.title}',
+                      style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           Wrap(
             spacing: 18,
             children: [
-              TextLink('Nuevo PIN', onTap: () => _newPin(context, ref)),
+              TextLink(
+                'Nuevo PIN',
+                icon: Icons.key_outlined,
+                onTap: () => _newPin(context, ref),
+              ),
               TextLink(
                 'Cerrar sesiones',
                 color: AppColors.ink,
+                icon: Icons.logout,
                 onTap: () => _revoke(context, ref),
               ),
             ],
@@ -161,17 +186,14 @@ class _PinDialogState extends State<_PinDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Se cierran sus sesiones. Díselo en persona, no por mensaje.'),
+          const Text('Se cierran sus sesiones. Dile el PIN en persona.'),
           const SizedBox(height: 12),
           _field('PIN nuevo (4 dígitos)', _pin),
           const SizedBox(height: 10),
           _field('Repite el PIN', _repeat),
           if (complete && !matches) ...[
             const SizedBox(height: 6),
-            Text(
-              'No coinciden.',
-              style: AppText.body(13, FontWeight.w600, color: AppColors.alert),
-            ),
+            const ErrorNotice('No coinciden.'),
           ],
         ],
       ),

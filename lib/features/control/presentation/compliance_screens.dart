@@ -167,7 +167,7 @@ class MemberWeekScreen extends StatelessWidget {
         return [
           PageTitle(name, size: 28, subtitle: week.week.label),
           const SizedBox(height: 10),
-          const SectionHeader('Indicadores'),
+          const SectionHeader('Indicadores', icon: Icons.checklist_rounded),
           for (final item in week.indicators)
             OpenRow(
               onTap: () => context.go(
@@ -190,7 +190,7 @@ class MemberWeekScreen extends StatelessWidget {
             ),
           if (week.deliverables.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const SectionHeader('Entregas técnicas'),
+            const SectionHeader('Entregas técnicas', icon: Icons.fact_check_outlined),
             for (final deliverable in week.deliverables)
               DeliverableRow(
                 deliverable,

@@ -100,7 +100,7 @@ class _Current extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Precios vigentes'),
+        const SectionHeader('Precios vigentes', icon: Icons.sell_outlined),
         LeaderRow('Minorista', values.priceUnit?.format() ?? '—'),
         LeaderRow('Mayorista', values.priceWholesale?.format() ?? '—'),
         LeaderRow('Mínimo mayorista', '${values.wholesaleMinQty ?? '—'} u.'),

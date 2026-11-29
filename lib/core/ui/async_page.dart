@@ -24,7 +24,8 @@ class AsyncPage<T> extends ConsumerWidget {
 
   /// Lo que se ve aunque todavía esté cargando (volver y título).
   final List<Widget> header;
-  final List<Widget> Function(BuildContext context, WidgetRef ref, T data) builder;
+  final List<Widget> Function(BuildContext context, WidgetRef ref, T data)
+  builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,11 +43,13 @@ class AsyncPage<T> extends ConsumerWidget {
           // Al actualizar no se borra lo que ya estaba (ni lo escrito).
           skipLoadingOnRefresh: true,
           data: (data) => builder(context, ref, data),
-          loading: () => const [
-            SizedBox(height: 8),
-            SkeletonBlock(height: 110),
-            SizedBox(height: 12),
-            SkeletonBlock(height: 160),
+          loading: () => [
+            const SizedBox(height: 8),
+            Semantics(liveRegion: true, child: const Text('Cargando…')),
+            const SizedBox(height: 8),
+            const SkeletonBlock(height: 110),
+            const SizedBox(height: 12),
+            const SkeletonBlock(height: 160),
           ],
           error: (error, _) => [
             const SizedBox(height: 8),
@@ -75,10 +78,16 @@ class PageTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: AppText.display(size, height: 1.15)),
+        Semantics(
+          header: true,
+          child: Text(title, style: AppText.display(size, height: 1.15)),
+        ),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
-          Text(subtitle.toUpperCase(), style: AppText.mono(12, color: AppColors.muted)),
+          Text(
+            subtitle.toUpperCase(),
+            style: AppText.mono(12, color: AppColors.muted),
+          ),
         ],
       ],
     );

@@ -11,6 +11,7 @@ import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../orders/domain/orders.dart';
+import '../../orders/presentation/order_widgets.dart' show paymentIcon;
 import '../../team/presentation/week_widgets.dart'
     show SideNote, attachmentImage, attachmentName;
 import '../application/control_providers.dart';
@@ -27,7 +28,9 @@ class PaymentReviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AsyncPage(
       provider: paymentReviewProvider(paymentId),
-      header: [BackLink('Pendientes', onTap: () => context.go(AppRoutes.pending))],
+      header: [
+        BackLink('Pendientes', onTap: () => context.go(AppRoutes.pending)),
+      ],
       builder: (context, ref, payment) => [
         _PaymentBody(payment, key: ValueKey(payment.id)),
       ],
@@ -54,7 +57,9 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
     final payment = _payment;
     final ok = await runPanelAction(
       context,
-      () => ref.read(reviewRepositoryProvider).confirmPayment(
+      () => ref
+          .read(reviewRepositoryProvider)
+          .confirmPayment(
             payment.id,
             amountMatches: _amountMatches,
             destinationOk: _destinationOk,
@@ -76,7 +81,9 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
     if (reason == null || !mounted) return;
     final ok = await runPanelAction(
       context,
-      () => ref.read(reviewRepositoryProvider).rejectPayment(_payment.id, reason: reason),
+      () => ref
+          .read(reviewRepositoryProvider)
+          .rejectPayment(_payment.id, reason: reason),
       success: 'Comprobante rechazado.',
     );
     if (ok && mounted) context.go(AppRoutes.pending);
@@ -89,7 +96,9 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
     final reference = payment.reference;
     final submitted = payment.submittedAt;
     final waiting = payment.status == PaymentStatus.submitted;
-    final seller = payment.sellerName == null ? 'Tienda web' : 'Vende ${payment.sellerName}';
+    final seller = payment.sellerName == null
+        ? 'Tienda web'
+        : 'Vende ${payment.sellerName}';
 
     final String? blocked;
     if (!payment.referenceUnique) {
@@ -103,25 +112,67 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          [payment.orderNumber, if (submitted != null) timeAgo(submitted, now)]
-              .join(' · ')
-              .toUpperCase(),
-          style: AppText.mono(12, color: AppColors.muted),
+        PageTitle('Conciliar cobro ${payment.method.label}', size: 28),
+        const SizedBox(height: 10),
+        ChamferBox(
+          color: AppColors.cyan,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                '${payment.orderNumber} · ${payment.customerName}',
+                icon: paymentIcon(payment.method),
+                iconColor: AppColors.ink,
+                showRule: false,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    payment.orderTotal.format(),
+                    style: AppText.display(
+                      40,
+                      weight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                'Total del pedido',
+                style: AppText.body(13, FontWeight.w600),
+              ),
+              if (waiting) ...[
+                const SizedBox(height: 4),
+                StatusMark(
+                  MarkKind.pending,
+                  submitted == null
+                      ? 'En revisión'
+                      : 'En revisión · ${timeAgo(submitted, now)}',
+                ),
+              ],
+            ],
+          ),
         ),
-        Text(payment.customerName, style: AppText.display(26, height: 1.15)),
-        const SizedBox(height: 2),
+        const SizedBox(height: 5),
         Text(
           '$seller · ${payment.itemsLabel}',
           style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
         ),
         const SizedBox(height: 12),
+        const SectionHeader('Comprobante', icon: Icons.receipt_long_outlined),
         _Proof(payment.proofUrl),
-        if (payment.proofUrl case final url? when attachmentImage(url) != null) ...[
+        if (payment.proofUrl case final url?
+            when attachmentImage(url) != null) ...[
           const SizedBox(height: 4),
           const HintText('Toca la foto para ampliarla.'),
         ],
         const SizedBox(height: 10),
+        const SectionHeader(
+          'Verifica el pago',
+          icon: Icons.fact_check_outlined,
+        ),
         CheckRow(
           label: 'Referencia',
           value: reference ?? 'Sin número',
@@ -137,28 +188,34 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
         _TickRow(
           checked: _amountMatches,
           title: 'El monto es ${payment.orderTotal.formatInline()}',
-          detail: 'El comprobante coincide con el pedido (${payment.method.label}).',
+          detail: 'Compara el importe con el comprobante.',
           onChanged: waiting ? (v) => setState(() => _amountMatches = v) : null,
         ),
         _TickRow(
           checked: _destinationOk,
-          title: 'Llegó a la cuenta de ${payment.destinationAccount ?? 'Traigo'}',
-          detail: 'La cuenta destino es la correcta.',
+          title:
+              'Llegó a la cuenta de ${payment.destinationAccount ?? 'Traigo'}',
+          detail: 'Verifica el titular en el comprobante.',
           onChanged: waiting ? (v) => setState(() => _destinationOk = v) : null,
         ),
         const SizedBox(height: 8),
         const HintText(
-          'Solo se confirma un cobro con respaldo. Al confirmar, el pedido pasa a '
-          '«Pagado» y cuenta para el bono de la semana.',
+          'Al confirmar, el pedido pasa a «Pagado» y cuenta para el bono.',
         ),
         const SizedBox(height: 10),
         if (waiting) ...[
           ActionButton(
             label: blocked ?? 'Confirmar pago',
+            icon: Icons.check,
+            fontSize: 17,
             onPressed: blocked == null ? _confirm : null,
           ),
           Center(
-            child: TextLink('Rechazar comprobante…', color: AppColors.ink, onTap: _reject),
+            child: TextLink(
+              'Rechazar comprobante…',
+              color: AppColors.ink,
+              onTap: _reject,
+            ),
           ),
         ] else
           SideNote(
@@ -200,8 +257,18 @@ class _TickRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppText.body(15, FontWeight.w600, height: 1.2)),
-                Text(detail, style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted)),
+                Text(
+                  title,
+                  style: AppText.body(15, FontWeight.w600, height: 1.2),
+                ),
+                Text(
+                  detail,
+                  style: AppText.body(
+                    12.5,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
+                ),
               ],
             ),
           ),
@@ -220,14 +287,19 @@ class _Proof extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = this.url;
-    if (url == null) return const SideNote('Este pago no tiene comprobante.', alert: true);
+    if (url == null) {
+      return const SideNote('Este pago no tiene comprobante.', alert: true);
+    }
     final image = attachmentImage(url);
     final placeholder = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Icon(Icons.image_outlined, size: 40, color: AppColors.muted),
         const SizedBox(height: 6),
-        Text(attachmentName(url), style: AppText.mono(12, color: AppColors.muted)),
+        Text(
+          attachmentName(url),
+          style: AppText.mono(12, color: AppColors.muted),
+        ),
       ],
     );
     return ChamferBox(
@@ -245,7 +317,9 @@ class _Proof extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Flexible(child: InteractiveViewer(child: Image(image: image))),
+                        Flexible(
+                          child: InteractiveViewer(child: Image(image: image)),
+                        ),
                         TextButton(
                           onPressed: () => Navigator.pop(context),
                           child: const Text('Cerrar'),

@@ -8,6 +8,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -18,6 +20,7 @@ import '../../orders/presentation/order_widgets.dart';
 import '../../team/presentation/submit_errors.dart';
 import '../application/warehouse_providers.dart';
 import '../domain/warehouse.dart';
+import 'stock_screen.dart' show countSummary;
 
 /// El resultado de un conteo: lo contado contra el sistema y el ajuste de
 /// cada diferencia.
@@ -46,7 +49,7 @@ class CountScreen extends ConsumerWidget {
       },
       children: [
         BackLink('Conteos', onTap: () => context.go(backRoute)),
-        Text('Conteo', style: AppText.display(28, height: 1.15)),
+        const PageTitle('Conteo', size: 28),
         const SizedBox(height: 4),
         ...counts.when(
           skipLoadingOnRefresh: true,
@@ -61,9 +64,20 @@ class CountScreen extends ConsumerWidget {
               ];
             }
             return [
-              Text(
-                weekdayDate(count.countedOn).toUpperCase(),
-                style: AppText.mono(12, color: AppColors.muted),
+              ChamferBox(
+                color: AppColors.weekSurface,
+                accent: AppColors.violet,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      weekdayDate(count.countedOn),
+                      style: AppText.mono(12, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(countSummary(count), style: AppText.display(16)),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               for (final item in count.items)
@@ -137,6 +151,7 @@ class _CountedRow extends ConsumerWidget {
             const SizedBox(height: 8),
             CutButton(
               label: 'Ajustar ${signedCount(difference)}',
+              icon: Icons.tune,
               height: 46,
               fontSize: 16,
               color: AppColors.ink,

@@ -42,7 +42,7 @@ void main() {
     await openSecondStep(tester);
 
     expect(find.text('Verificación en dos pasos'), findsOneWidget);
-    expect(findTextContaining('Vence en 05:00.'), findsOneWidget);
+    expect(find.text('Vence en 05:00'), findsOneWidget);
     expect(find.text('Reenviar el código en 00:45'), findsOneWidget);
     expect(find.text('Faltan 6 números'), findsOneWidget);
     expect(await tokens.read(), isNull);
@@ -80,14 +80,14 @@ void main() {
 
     await scrollAndTap(tester, find.text('Reenviar código'));
     expect(find.text('Reenviar el código en 00:45'), findsOneWidget);
-    expect(findTextContaining('Vence en 05:00.'), findsOneWidget);
+    expect(find.text('Vence en 05:00'), findsOneWidget);
   });
 
   testWidgets('un código vencido avisa y no entra', (tester) async {
     await openSecondStep(tester);
 
     await advance(tester, const Duration(minutes: 6));
-    expect(findTextContaining('El código venció: pide uno nuevo.'), findsOneWidget);
+    expect(find.text('El código venció. Solicita uno nuevo.'), findsOneWidget);
 
     await tapDigits(tester, '123456');
     await scrollAndTap(tester, find.text('Verificar'));
@@ -115,6 +115,8 @@ void main() {
   });
 
   testWidgets('los 6 recuadros caben en un celular chico', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     useMobileScreen(tester, width: 320, height: 640);
     await tester.pumpWidget(testApp(lastCode: lastCode));
     await tester.pumpAndSettle();

@@ -146,7 +146,7 @@ class _EvidenceBodyState extends ConsumerState<_EvidenceBody> {
           ),
         ),
         const SizedBox(height: 14),
-        SectionHeader('Lo que subió ${review.memberName}'),
+        SectionHeader('Lo que subió ${review.memberName}', icon: Icons.attach_file),
         if (review.evidence.isEmpty)
           Text(
             'No subió evidencia. Igual puedes cargar el valor real.',
@@ -155,7 +155,7 @@ class _EvidenceBodyState extends ConsumerState<_EvidenceBody> {
         else
           for (final evidence in review.evidence) _Submitted(evidence, today),
         const SizedBox(height: 14),
-        const SectionHeader('Valor real alcanzado'),
+        const SectionHeader('Valor real alcanzado', icon: Icons.insights_outlined),
         const SizedBox(height: 4),
         Row(
           children: [

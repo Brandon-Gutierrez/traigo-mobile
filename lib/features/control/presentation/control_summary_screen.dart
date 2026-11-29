@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -18,6 +19,7 @@ import '../../team/presentation/week_block.dart';
 import '../application/control_providers.dart';
 import '../domain/control_summary.dart';
 import '../domain/review.dart';
+import 'panel_widgets.dart';
 
 /// Resumen de Jime y Dirección: la semana, lo que falta revisar, cómo va cada
 /// integrante y el bono.
@@ -27,7 +29,9 @@ class ControlSummaryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(sessionControllerProvider).value?.member;
-    if (member == null || !member.role.isControlSide) return const SizedBox.shrink();
+    if (member == null || !member.role.isControlSide) {
+      return const SizedBox.shrink();
+    }
     final summary = ref.watch(controlSummaryProvider);
     final isManagement = member.role == MemberRole.management;
 
@@ -44,18 +48,29 @@ class ControlSummaryScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         CutButton(
           label: 'Asistencia',
+          icon: Icons.location_on_outlined,
+          color: AppColors.receiptSurface,
+          foreground: AppColors.ink,
+          height: 48,
+          fontSize: 16,
           onPressed: () => context.push(AppRoutes.attendance),
         ),
         if (isManagement) ...[
           const SizedBox(height: 8),
-          TextLink('Revisar cobros QR', onTap: () => context.go(AppRoutes.pending)),
+          TextLink(
+            'Revisar cobros QR',
+            icon: Icons.chevron_right,
+            onTap: () => context.go(AppRoutes.pending),
+          ),
         ],
         const SizedBox(height: 12),
         ...summary.when(
           data: (data) => [
             RiseIn(
               child: WeekBlock(
-                title: 'Semana ${data.week.label} · ${_dayLabel(data.asOf)}',
+                title: 'Bono del equipo',
+                period: data.week.label,
+                note: 'Al ${_dayLabel(data.asOf)}',
                 percent: data.percent,
                 collected: data.collected,
                 target: data.week.target,
@@ -71,6 +86,8 @@ class ControlSummaryScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               CutButton(
                 label: 'Revisar y autorizar',
+                icon: Icons.verified_user_outlined,
+                fontSize: 17,
                 onPressed: () => context.go(AppRoutes.approve),
               ),
             ],
@@ -124,17 +141,26 @@ class _Pending extends StatelessWidget {
       (PendingType.cashClosing, 'Cierres de caja', pending.cashClosings),
       (PendingType.deliverable, 'Entregas de Sistemas', pending.deliverables),
     ];
-    final count = AppText.mono(15, weight: FontWeight.w700, color: AppColors.violet);
+    final count = AppText.mono(
+      15,
+      weight: FontWeight.w700,
+      color: AppColors.violet,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // La bandeja es de Jime: Dirección solo ve cuánto falta.
         SectionHeader(
-          isManagement ? 'Por validar de Jime' : 'Por revisar hoy',
+          isManagement ? 'Por validar de Jimena' : 'Por revisar hoy',
+          icon: Icons.inbox_outlined,
           trailing: isManagement
               ? null
-              : TextLink('Ver pendientes', onTap: () => context.go(AppRoutes.pending)),
+              : TextLink(
+                  'Ver pendientes',
+                  icon: Icons.chevron_right,
+                  onTap: () => context.go(AppRoutes.pending),
+                ),
         ),
         if (pending.total == 0)
           Text(
@@ -143,16 +169,23 @@ class _Pending extends StatelessWidget {
           )
         else
           for (final (type, label, value) in rows)
-            if (isManagement || value == 0)
-              LeaderRow(label, '$value', valueStyle: count)
-            else
-              Semantics(
-                button: true,
-                child: InkWell(
-                  onTap: () => context.go(AppRoutes.pendingOfType(type.apiValue)),
-                  child: LeaderRow(label, '$value', valueStyle: count),
+            InkWell(
+              onTap: isManagement || value == 0
+                  ? null
+                  : () => context.go(AppRoutes.pendingOfType(type.apiValue)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Icon(pendingTypeIcon(type), size: 17, color: AppColors.ink),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: LeaderRow(label, '$value', valueStyle: count),
+                    ),
+                  ],
                 ),
               ),
+            ),
       ],
     );
   }
@@ -170,8 +203,11 @@ class _Members extends StatelessWidget {
       children: [
         SectionHeader(
           'Equipo esta semana',
+          icon: Icons.groups_outlined,
+          iconColor: AppColors.ink,
           trailing: TextLink(
             'Ver cumplimiento',
+            icon: Icons.chevron_right,
             onTap: () => context.go(AppRoutes.compliance),
           ),
         ),
@@ -203,7 +239,9 @@ class _MemberRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         decoration: divided
             ? const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
+                border: Border(
+                  top: BorderSide(color: AppColors.rule, width: 2),
+                ),
               )
             : null,
         child: Row(
@@ -214,7 +252,14 @@ class _MemberRow extends StatelessWidget {
                 children: [
                   Text(member.name, style: AppText.body(15, FontWeight.w600)),
                   if (note != null)
-                    Text(note, style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted)),
+                    Text(
+                      note,
+                      style: AppText.body(
+                        12.5,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -224,7 +269,10 @@ class _MemberRow extends StatelessWidget {
             // marcas queden alineadas.
             SizedBox(
               width: MediaQuery.textScalerOf(context).scale(100),
-              child: Align(alignment: Alignment.centerLeft, child: StatusMark(kind, text)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: StatusMark(kind, text),
+              ),
             ),
           ],
         ),
@@ -242,22 +290,42 @@ class _Bonus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bonus = summary.bonus;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Bonos'),
-        LeaderRow(
-          isManagement ? 'A pagar si autorizas' : 'A pagar si Dirección autoriza',
-          bonus.payable.format(),
-          labelStyle: AppText.body(16, FontWeight.w700),
-          valueStyle: AppText.mono(15, weight: FontWeight.w700, color: AppColors.violet),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          _explanation(summary),
-          style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.35),
-        ),
-      ],
+    return ChamferBox(
+      color: AppColors.commissionSurface,
+      accent: AppColors.commissionInk,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            'Bonos',
+            icon: Icons.emoji_events_outlined,
+            iconColor: AppColors.commissionInk,
+            showRule: false,
+          ),
+          LeaderRow(
+            isManagement
+                ? 'A pagar si autorizas'
+                : 'A pagar si Dirección autoriza',
+            bonus.payable.format(),
+            labelStyle: AppText.body(16, FontWeight.w700),
+            valueStyle: AppText.mono(
+              15,
+              weight: FontWeight.w700,
+              color: AppColors.commissionInk,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _explanation(summary),
+            style: AppText.body(
+              12.5,
+              FontWeight.w400,
+              color: AppColors.muted,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -292,7 +360,10 @@ class _Bonus extends StatelessWidget {
     final names = members.map((m) => m.name).toList();
     if (names.length == 1) return names.first;
     final last = names.removeLast();
-    final and = RegExp(r'^(i|hi(?![aeiouáéíóú]))', caseSensitive: false).hasMatch(last) ? 'e' : 'y';
+    final and =
+        RegExp(r'^(i|hi(?![aeiouáéíóú]))', caseSensitive: false).hasMatch(last)
+        ? 'e'
+        : 'y';
     return '${names.join(', ')} $and $last';
   }
 }

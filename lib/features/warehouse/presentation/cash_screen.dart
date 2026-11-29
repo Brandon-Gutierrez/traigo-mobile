@@ -9,6 +9,7 @@ import '../../../core/money/money.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
@@ -41,8 +42,9 @@ class CashScreen extends ConsumerWidget {
         return ref.read(cashDayProvider(date).future);
       },
       children: [
-        if (date != null) BackLink('Caja de hoy', onTap: () => context.go(AppRoutes.cash)),
-        Text('Cierre de caja', style: AppText.display(30, height: 1.1)),
+        if (date != null)
+          BackLink('Caja de hoy', onTap: () => context.go(AppRoutes.cash)),
+        const PageTitle('Cierre de caja'),
         const SizedBox(height: 4),
         ...day.when(
           skipLoadingOnRefresh: true,
@@ -69,27 +71,44 @@ class CashScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider)();
     final isToday = date == null;
     final sentAt = day.sentAt;
-    final muted = AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.35);
+    final muted = AppText.body(
+      12.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.35,
+    );
+    final dateLabel = _capitalized(weekdayDate(day.businessDate));
 
     return [
-      Text(
-        '${weekdayDate(day.businessDate)} · TODO EL EQUIPO'.toUpperCase(),
-        style: AppText.mono(12, color: AppColors.muted),
-      ),
-      const SizedBox(height: 12),
-      if (day.pendingDays.isNotEmpty) ...[
-        _PendingDays(day.pendingDays),
-        const SizedBox(height: 12),
-      ],
-      _CollectedCard(day, isToday: isToday),
+      if (day.pendingDays.isNotEmpty)
+        _PendingDays(day.pendingDays, dayLabel: '$dateLabel · Hoy')
+      else
+        ChamferBox(
+          color: AppColors.receiptSurface,
+          cut: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: SectionHeader(
+            isToday ? '$dateLabel · Hoy' : dateLabel,
+            icon: Icons.calendar_today_outlined,
+            iconColor: AppColors.ink,
+            showRule: false,
+          ),
+        ),
+      const SizedBox(height: 10),
+      CashSummary(day, title: 'Cobrado según pedidos'),
       if (!day.isAvailable) ...[
         const SizedBox(height: 10),
-        const SideNote('La caja se habilita al registrar el primer movimiento de cobro.'),
+        const SideNote(
+          'La caja se habilita al registrar el primer movimiento de cobro.',
+        ),
         ...pendingCollections(day),
       ],
       if (day.status == CashStatus.observed) ...[
         const SizedBox(height: 10),
-        SideNote('Jime pidió corregir: ${day.reviewNote ?? 'revisa el cierre.'}', alert: true),
+        SideNote(
+          'Jimena pidió corregir: ${day.reviewNote ?? 'revisa el cierre.'}',
+          alert: true,
+        ),
       ],
       if (day.isAvailable && !day.canSend) ...[
         const SizedBox(height: 10),
@@ -111,13 +130,15 @@ class CashScreen extends ConsumerWidget {
       ],
       if (day.isAvailable) ...[
         const SizedBox(height: 14),
-        const SectionHeader('Por método de pago'),
+        const SectionHeader(
+          'Por método de pago',
+          icon: Icons.payments_outlined,
+        ),
         if (day.canSend)
           _ClosingForm(
             // Otro día, u observado de nuevo: formulario nuevo.
             key: ValueKey((day.businessDate, day.status)),
             day: day,
-            beforeSending: pendingCollections(day),
             onSent: () {
               if (!isToday) context.go(AppRoutes.cash);
             },
@@ -127,25 +148,30 @@ class CashScreen extends ConsumerWidget {
           ...pendingCollections(day),
         ],
         const SizedBox(height: 10),
-        Text('Jimena valida el cierre. Cuenta para tu KPI «Cierre de caja diaria».', style: muted),
+        Text(
+          'Jimena valida el cierre. Cuenta para tu KPI «Cierre de caja diaria».',
+          style: muted,
+        ),
       ],
     ];
   }
 }
 
 class _PendingDays extends StatelessWidget {
-  const _PendingDays(this.days);
+  const _PendingDays(this.days, {required this.dayLabel});
 
   final List<PendingDay> days;
+  final String dayLabel;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return CashDetails(
+      title: dayLabel,
+      subtitle: days.length == 1
+          ? '1 día por cerrar'
+          : '${days.length} días por cerrar',
+      icon: Icons.calendar_today_outlined,
       children: [
-        SectionHeader(
-          days.length == 1 ? '1 día por cerrar' : '${days.length} días por cerrar',
-        ),
         for (final pending in days)
           OpenRow(
             onTap: () => context.go(AppRoutes.cashDay(pending.date)),
@@ -156,7 +182,9 @@ class _PendingDays extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               StatusMark(
-                pending.status == CashStatus.observed ? MarkKind.bad : MarkKind.pending,
+                pending.status == CashStatus.observed
+                    ? MarkKind.bad
+                    : MarkKind.pending,
                 pending.status.label,
               ),
             ],
@@ -164,65 +192,16 @@ class _PendingDays extends StatelessWidget {
       ],
     );
   }
-
-  static String _capitalized(String text) =>
-      '${text[0].toUpperCase()}${text.substring(1)}';
 }
 
-class _CollectedCard extends StatelessWidget {
-  const _CollectedCard(this.day, {required this.isToday});
-
-  final CashDay day;
-  final bool isToday;
-
-  @override
-  Widget build(BuildContext context) {
-    final paid = day.paidOrders == 1 ? '1 pedido cobrado' : '${day.paidOrders} pedidos cobrados';
-    return SizedBox(
-      width: double.infinity,
-      child: ChamferBox(
-        color: AppColors.cyan,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              (isToday ? 'Cobrado hoy según pedidos' : 'Cobrado ese día según pedidos')
-                  .toUpperCase(),
-              style: AppText.label(color: AppColors.ink),
-            ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                day.collected.format(),
-                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.1),
-                style: AppText.display(40, weight: FontWeight.w800, height: 1.1),
-              ),
-            ),
-            Text(
-              day.pendingOrders == 0 ? paid : '$paid · ${day.pendingOrders} por cobrar',
-              style: AppText.body(13.5, FontWeight.w400),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+String _capitalized(String text) =>
+    '${text[0].toUpperCase()}${text.substring(1)}';
 
 class _ClosingForm extends ConsumerStatefulWidget {
-  const _ClosingForm({
-    super.key,
-    required this.day,
-    required this.beforeSending,
-    required this.onSent,
-  });
+  const _ClosingForm({super.key, required this.day, required this.onSent});
 
   final CashDay day;
 
-  /// Lo que va entre la tabla y la explicación (lo pendiente de cobro).
-  final List<Widget> beforeSending;
   final VoidCallback onSent;
 
   @override
@@ -275,11 +254,12 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
   }
 
   void _edit() => setState(() {
-        _requestKey = const Uuid().v4();
-        _error = null;
-      });
+    _requestKey = const Uuid().v4();
+    _error = null;
+  });
 
-  Money? _amount(PaymentMethod method) => Money.tryParseInput(_counted[method]!.text);
+  Money? _amount(PaymentMethod method) =>
+      Money.tryParseInput(_counted[method]!.text);
 
   /// La diferencia del día, o `null` mientras falte algún monto.
   Money? get _difference {
@@ -292,13 +272,14 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
     return total;
   }
 
-  bool get _balanced => widget.day.lines.every((l) => _amount(l.method) == l.expected);
+  bool get _balanced =>
+      widget.day.lines.every((l) => _amount(l.method) == l.expected);
 
   /// Alguna forma de pago ya escrita no cuadra (aunque el total sí).
   bool get _hasDifference => widget.day.lines.any((l) {
-        final counted = _amount(l.method);
-        return counted != null && counted != l.expected;
-      });
+    final counted = _amount(l.method);
+    return counted != null && counted != l.expected;
+  });
 
   String? get _blockedReason {
     for (final line in widget.day.lines) {
@@ -312,20 +293,29 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
 
   Future<bool> _confirm() async {
     final day = widget.day;
-    final received = day.lines.fold(Money.zero, (sum, l) => sum + _amount(l.method)!);
+    final received = day.lines.fold(
+      Money.zero,
+      (sum, l) => sum + _amount(l.method)!,
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('¿Enviar el cierre del ${weekdayDate(day.businessDate)}?'),
         scrollable: true,
         content: Text(
-          'Según los pedidos: ${day.collected.formatInline()}. '
-          'Recibido: ${received.formatInline()}.\n\n'
-          'Después solo se puede cambiar si Jime lo observa.',
+          'Los pedidos suman ${day.collected.formatInline()}. '
+          'Recibiste ${received.formatInline()}.\n\n'
+          'Podrás cambiar el cierre si Jimena pide una corrección.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Volver')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Enviar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Volver'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Enviar'),
+          ),
         ],
       ),
     );
@@ -342,14 +332,22 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
     });
     try {
       final note = _note.text.trim();
-      await ref.read(warehouseRepositoryProvider).sendClosing(NewCashClosing(
-            clientUuid: _requestKey,
-            businessDate: widget.day.businessDate,
-            counted: {for (final l in widget.day.lines) l.method: _amount(l.method)!},
-            note: note.isEmpty ? null : note,
-          ));
+      await ref
+          .read(warehouseRepositoryProvider)
+          .sendClosing(
+            NewCashClosing(
+              clientUuid: _requestKey,
+              businessDate: widget.day.businessDate,
+              counted: {
+                for (final l in widget.day.lines) l.method: _amount(l.method)!,
+              },
+              note: note.isEmpty ? null : note,
+            ),
+          );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(content: Text('Cierre enviado a Jime.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Cierre enviado a Jimena.')),
+      );
       refreshWarehouseData(ref);
       widget.onSent();
     } on ApiException catch (e) {
@@ -358,7 +356,8 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
       setState(() => _error = submitErrorMessage(e));
       // Sin explicación solo se envía lo que aquí cuadra: si el servidor ve una
       // diferencia, cambiaron los cobros y hay que traer los montos de nuevo.
-      final outdated = e is ValidationException && e.code == 'difference_needs_note';
+      final outdated =
+          e is ValidationException && e.code == 'difference_needs_note';
       if (e is ConflictException || outdated) refreshWarehouseData(ref);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -372,14 +371,13 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        cashTableHeader(),
         for (final line in widget.day.lines)
           CashLineRow(
-            method: line.method.label,
-            mark: _amount(line.method) == null
-                ? null
-                : cashMark(_amount(line.method)! - line.expected),
-            expected: Text(line.expected.format(symbol: false), style: AppText.mono(13.5)),
+            line: line,
+            difference: switch (_amount(line.method)) {
+              final amount? => amount - line.expected,
+              null => null,
+            },
             received: Semantics(
               key: ValueKey('cash-${line.method.apiValue}'),
               label: 'Recibido por ${line.method.label}',
@@ -387,7 +385,9 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
                 controller: _counted[line.method],
                 enabled: !_busy,
                 textAlign: TextAlign.right,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   LengthLimitingTextInputFormatter(12),
@@ -395,9 +395,16 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
                 style: AppText.mono(15, weight: FontWeight.w700),
                 decoration: InputDecoration(
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
                   hintText: '¿Cuánto?',
-                  hintStyle: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                  hintStyle: AppText.body(
+                    13,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
                 onChanged: (_) {
                   _typed.add(line.method);
@@ -406,8 +413,8 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
               ),
             ),
           ),
-        cashDifferenceRow(_difference),
-        ...widget.beforeSending,
+        CashDifference(total: _difference, hasDifference: _hasDifference),
+        ...pendingCollections(widget.day),
         const SizedBox(height: 12),
         LabeledField(
           label: _hasDifference ? 'Explica la diferencia' : 'Nota (opcional)',
@@ -421,7 +428,9 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
         if (error != null) ...[const SizedBox(height: 10), FormError(error)],
         const SizedBox(height: 12),
         CutButton(
-          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar cierre a Jime'),
+          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar a Jimena'),
+          icon: Icons.send_outlined,
+          fontSize: 17,
           onPressed: blocked == null ? _send : null,
           busy: _busy,
         ),

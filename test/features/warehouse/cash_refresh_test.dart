@@ -8,6 +8,7 @@ import 'package:traigo/core/providers.dart';
 import 'package:traigo/features/warehouse/domain/warehouse.dart';
 
 import '../../support/sales_helpers.dart';
+import '../../support/test_app.dart' show findTextContaining;
 
 /// La caja de la demo, a la que después de un rato le llega un cobro con
 /// tarjeta de la tienda web.
@@ -92,13 +93,14 @@ void main() {
       await tester.enterText(inputOf(method), amount);
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enviar cierre a Jime'));
+    await tester.tap(find.text('Enviar a Jimena'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
 
     expect(find.text('La caja no cuadra: explica la diferencia.'), findsOneWidget);
-    expect(find.text('923'), findsOneWidget, reason: 'lo esperado ya trae el cobro nuevo');
+    expect(findTextContaining('Según pedidos Bs 923'), findsOneWidget,
+        reason: 'lo esperado ya trae el cobro nuevo');
     expect(tester.widget<TextField>(inputOf('cash')).controller!.text, '836',
         reason: 'lo escrito se conserva');
     expect(find.text('Explica la diferencia'), findsWidgets);

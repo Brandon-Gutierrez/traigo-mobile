@@ -207,7 +207,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
           SideNote('Tu nota: ${d.reviewNote}', alert: true),
         ],
         const SizedBox(height: 12),
-        const SectionHeader('Evidencia'),
+        const SectionHeader('Evidencia', icon: Icons.attach_file),
         if (url == null)
           Text(
             'Todavía no la envió.',

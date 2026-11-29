@@ -7,6 +7,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -42,7 +44,7 @@ class DispatchesScreen extends ConsumerWidget {
       },
       children: [
         BackLink('Inicio', onTap: () => context.go(AppRoutes.home)),
-        Text('Despachos', style: AppText.display(30, height: 1.1)),
+        const PageTitle('Despachos'),
         const SizedBox(height: 4),
         ...queue.when(
           skipLoadingOnRefresh: true,
@@ -73,15 +75,38 @@ class DispatchesScreen extends ConsumerWidget {
         dispatchSummary(queue),
         style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
       ),
-      for (final (title, items) in [
-        ('Por preparar', toPrepare),
-        ('Listos para entregar', ready),
+      for (final (title, items, icon, surface) in [
+        (
+          'Por preparar',
+          toPrepare,
+          Icons.inventory_2_outlined,
+          AppColors.weekSurface,
+        ),
+        (
+          'Listos para entregar',
+          ready,
+          Icons.local_shipping_outlined,
+          AppColors.receiptSurface,
+        ),
       ])
         if (items.isNotEmpty) ...[
           const SizedBox(height: 14),
-          SectionHeader('$title (${items.length})'),
+          ChamferBox(
+            color: surface,
+            cut: 10,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
+            child: SectionHeader(
+              '$title (${items.length})',
+              icon: icon,
+              iconColor: AppColors.ink,
+              showRule: false,
+            ),
+          ),
           for (final dispatch in items)
-            _DispatchCard(dispatch, key: ValueKey('dispatch-${dispatch.orderId}')),
+            _DispatchCard(
+              dispatch,
+              key: ValueKey('dispatch-${dispatch.orderId}'),
+            ),
         ],
     ];
   }
@@ -108,10 +133,18 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
       builder: (context) => AlertDialog(
         title: Text('¿Entregaste el $number?'),
         scrollable: true,
-        content: const Text('Los productos salen del stock. No se puede deshacer.'),
+        content: const Text(
+          'Los productos salen del stock. No se puede deshacer.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Todavía no')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sí, entregado')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Todavía no'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sí, entregado'),
+          ),
         ],
       ),
     );
@@ -130,13 +163,15 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
       delivering
           ? await repository.markDelivered(dispatch.orderId)
           : await repository.markReady(dispatch.orderId);
-      messenger.showSnackBar(SnackBar(
-        content: Text(
-          delivering
-              ? '${dispatch.number} entregado: salió del stock.'
-              : '${dispatch.number} listo para entregar.',
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            delivering
+                ? '${dispatch.number} entregado: salió del stock.'
+                : '${dispatch.number} listo para entregar.',
+          ),
         ),
-      ));
+      );
     } on ApiException catch (e) {
       HapticFeedback.heavyImpact();
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -153,7 +188,12 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
     final promised = dispatch.promisedAt;
     final phone = dispatch.customerPhone;
     final address = dispatch.shippingAddress;
-    final muted = AppText.body(13.5, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final muted = AppText.body(
+      13.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -169,7 +209,7 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
             spacing: 8,
             children: [
               Text(
-                '${dispatch.number} · ${dispatch.deliveryType.label}'.toUpperCase(),
+                '${dispatch.number} · ${dispatch.deliveryType.label}',
                 style: AppText.mono(12, color: AppColors.muted),
               ),
               if (dispatch.isLate) const StatusMark(MarkKind.bad, 'Atrasado'),
@@ -186,8 +226,10 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
                 children: [
                   SizedBox(
                     width: 52,
-                    child: Text('${line.quantity} ×',
-                        style: AppText.mono(14, weight: FontWeight.w700)),
+                    child: Text(
+                      '${line.quantity} ×',
+                      style: AppText.mono(14, weight: FontWeight.w700),
+                    ),
                   ),
                   Expanded(
                     child: Text.rich(
@@ -214,28 +256,47 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
                 Expanded(child: Text('WhatsApp $phone', style: muted)),
                 IconButton(
                   tooltip: 'Copiar WhatsApp',
-                  icon: const Icon(Icons.copy, size: 18, color: AppColors.violet),
+                  icon: const Icon(
+                    Icons.copy,
+                    size: 18,
+                    color: AppColors.violet,
+                  ),
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     await Clipboard.setData(ClipboardData(text: phone));
-                    messenger.showSnackBar(const SnackBar(content: Text('Número copiado.')));
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Número copiado.')),
+                    );
                   },
                 ),
               ],
             ),
-          Text(
-            promised == null
-                ? 'Sin hora acordada'
-                : 'Acordado: ${longDate(promised, today)}',
-            style: AppText.body(
-              14,
-              FontWeight.w600,
-              color: dispatch.isLate ? AppColors.alert : AppColors.ink,
-            ),
+          Row(
+            children: [
+              Icon(
+                Icons.schedule,
+                size: 16,
+                color: dispatch.isLate ? AppColors.alert : AppColors.ink,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  promised == null
+                      ? 'Sin hora acordada'
+                      : longDate(promised, today),
+                  style: AppText.body(
+                    14,
+                    FontWeight.w600,
+                    color: dispatch.isLate ? AppColors.alert : AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           CutButton(
             label: _isReady ? 'Marcar entregado' : 'Marcar listo',
+            icon: _isReady ? Icons.task_alt : Icons.inventory_2_outlined,
             height: 46,
             fontSize: 16,
             color: _isReady ? AppColors.violet : AppColors.ink,

@@ -172,7 +172,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
         _Control(title: 'Aprueba Dirección', check: closing.direction),
         if (editable && closing.pendingMembers.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const SectionHeader('Siguen pendientes'),
+          const SectionHeader('Siguen pendientes', icon: Icons.pending_actions),
           const HintText(
             'Carga o valida lo que les falta en Cumplimiento. Si no, ciérralos como '
             '«no cumple» con un motivo.',

@@ -1,111 +1,263 @@
-/// La tabla de la caja (Método · Pedidos · Recibido), que ven Isaí al enviar
-/// y Jime al validar.
+/// El desglose de caja que ven Almacén y Control.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
-import '../../team/presentation/week_widgets.dart' show SideNote;
+import '../../orders/presentation/order_widgets.dart' show paymentIcon;
 import '../domain/warehouse.dart';
 
-/// Método · Pedidos (según el sistema) · Recibido.
-class CashLineRow extends StatelessWidget {
-  const CashLineRow({super.key, required this.method, required this.expected, required this.received, this.mark});
+class CashSummary extends StatelessWidget {
+  const CashSummary(this.day, {super.key, required this.title});
 
-  final String method;
-  final Widget expected;
-  final Widget received;
-  final Widget? mark;
+  final CashDay day;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    final mark = this.mark;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Row(
+    final paid = day.paidOrders == 1
+        ? '1 pedido cobrado'
+        : '${day.paidOrders} pedidos cobrados';
+    return ChamferBox(
+      color: AppColors.cyan,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            flex: 11,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(method, style: AppText.body(15, FontWeight.w600)),
-                if (mark != null) ...[const SizedBox(height: 2), mark],
-              ],
-            ),
+          SectionHeader(
+            title,
+            icon: Icons.account_balance_wallet_outlined,
+            iconColor: AppColors.ink,
+            showRule: false,
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 7,
+          Align(
+            alignment: Alignment.centerLeft,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: expected,
+              child: Text(
+                day.collected.format(),
+                style: AppText.display(
+                  40,
+                  weight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(flex: 9, child: received),
+          Text(
+            day.pendingOrders == 0
+                ? paid
+                : '$paid · ${day.pendingOrders} por cobrar',
+            style: AppText.body(13.5, FontWeight.w400),
+          ),
         ],
       ),
     );
   }
 }
 
-Widget cashTableHeader() => Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 4),
-      child: Row(
-        children: [
-          Expanded(flex: 11, child: Text('MÉTODO', style: AppText.label())),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 7,
-            child: Text('PEDIDOS', textAlign: TextAlign.right, style: AppText.label()),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 9,
-            child: Text('RECIBIDO', textAlign: TextAlign.right, style: AppText.label()),
-          ),
-        ],
-      ),
-    );
+class CashLineRow extends StatelessWidget {
+  const CashLineRow({
+    super.key,
+    required this.line,
+    required this.received,
+    required this.difference,
+  });
 
-Widget cashMark(Money difference) => StatusMark(
-      difference.isZero ? MarkKind.ok : MarkKind.bad,
-      difference.isZero ? 'Cuadra' : 'Diferencia',
-    );
+  final CashLine line;
+  final Widget received;
+  final Money? difference;
 
-/// `+Bs 20`, `−Bs 50` o `Bs 0`.
-String _signed(Money difference) =>
-    '${difference > Money.zero ? '+' : ''}${difference.format()}';
-
-/// `null` mientras falte algún monto.
-Widget cashDifferenceRow(Money? difference) => Container(
-      padding: const EdgeInsets.only(top: 8),
+  @override
+  Widget build(BuildContext context) {
+    final difference = this.difference;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
+        border: Border(top: BorderSide(color: AppColors.rule)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text('Diferencia del día', style: AppText.body(15, FontWeight.w700)),
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      paymentIcon(line.method),
+                      size: 17,
+                      color: AppColors.violet,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        line.method.label,
+                        style: AppText.body(15, FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Según pedidos ${line.expected.formatInline()}',
+                  style: AppText.body(
+                    13,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
+                ),
+                if (difference != null) ...[
+                  const SizedBox(height: 3),
+                  StatusMark(
+                    difference.isZero ? MarkKind.ok : MarkKind.bad,
+                    difference.isZero ? 'Cuadra' : _signed(difference),
+                  ),
+                ],
+                if (line.note case final note? when note.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    note,
+                    style: AppText.body(
+                      13,
+                      FontWeight.w400,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          Text(
-            difference == null ? '—' : _signed(difference),
-            style: AppText.mono(
-              15,
-              weight: FontWeight.w700,
-              color: difference == null || difference.isZero ? AppColors.ink : AppColors.alert,
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Recibido (Bs)',
+                  textAlign: TextAlign.right,
+                  style: AppText.body(13, FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                received,
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// `+Bs 20`, `−Bs 50` o `Bs 0`.
+String _signed(Money difference) =>
+    '${difference > Money.zero ? '+' : ''}${difference.format()}';
+
+/// Las diferencias por método siguen visibles aunque se compensen en el total.
+class CashDifference extends StatelessWidget {
+  const CashDifference({
+    super.key,
+    required this.total,
+    required this.hasDifference,
+  });
+
+  final Money? total;
+  final bool hasDifference;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = this.total;
+    final (kind, label, surface) = switch ((total, hasDifference)) {
+      (null, _) => (
+        MarkKind.pending,
+        'Completa lo recibido',
+        AppColors.receiptSurface,
+      ),
+      (final total?, true) when total.isZero => (
+        MarkKind.bad,
+        'Hay diferencias por método',
+        AppColors.alt,
+      ),
+      (_, true) => (MarkKind.bad, 'Diferencia neta', AppColors.alt),
+      (_, false) => (
+        MarkKind.ok,
+        'Todos los métodos cuadran',
+        AppColors.commissionSurface,
+      ),
+    };
+    return ChamferBox(
+      color: surface,
+      accent: kind == MarkKind.bad ? AppColors.alert : null,
+      cut: 10,
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 10,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          StatusMark(kind, label),
+          if (total != null && hasDifference)
+            Text(
+              _signed(total),
+              style: AppText.mono(
+                14,
+                weight: FontWeight.w700,
+                color: AppColors.alert,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class CashDetails extends StatelessWidget {
+  const CashDetails({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.children,
+    this.subtitle,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    return ExpansionTile(
+      title: Text(title, style: AppText.body(14, FontWeight.w600)),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: AppText.body(
+                12.5,
+                FontWeight.w400,
+                color: AppColors.muted,
+              ),
+            ),
+      leading: Icon(icon, size: 19),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+      childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      backgroundColor: AppColors.receiptSurface,
+      collapsedBackgroundColor: AppColors.receiptSurface,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+}
 
 class SentCashLines extends StatelessWidget {
   const SentCashLines(this.day, {super.key});
@@ -115,26 +267,34 @@ class SentCashLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final note = day.note;
-    final difference = day.lines.fold(Money.zero, (sum, l) => sum + (l.difference ?? Money.zero));
+    final incomplete = day.lines.any((line) => line.difference == null);
+    final hasDifference = day.lines.any(
+      (line) => line.difference?.isZero == false,
+    );
+    final difference = incomplete
+        ? null
+        : day.lines.fold(Money.zero, (sum, line) => sum + line.difference!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        cashTableHeader(),
         for (final line in day.lines)
           CashLineRow(
-            method: line.method.label,
-            mark: line.difference == null ? null : cashMark(line.difference!),
-            expected: Text(line.expected.format(symbol: false), style: AppText.mono(13.5)),
+            line: line,
+            difference: line.difference,
             received: Text(
               line.counted?.format(symbol: false) ?? '—',
               textAlign: TextAlign.right,
               style: AppText.mono(13.5, weight: FontWeight.w700),
             ),
           ),
-        cashDifferenceRow(difference),
+        CashDifference(total: difference, hasDifference: hasDifference),
         if (note != null) ...[
           const SizedBox(height: 8),
-          SideNote('Explicación: $note'),
+          CashDetails(
+            title: 'Ver nota del cierre',
+            icon: Icons.notes,
+            children: [Text(note, style: AppText.body(14, FontWeight.w400))],
+          ),
         ],
       ],
     );
@@ -150,29 +310,49 @@ class PendingCollectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final seller = pending.sellerName;
     final detail = pending.detail;
-    return Padding(
+    return Container(
       padding: const EdgeInsets.symmetric(vertical: 7),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.rule)),
+      ),
       child: Row(
         children: [
           Expanded(
+            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  (seller == null ? pending.number : '${pending.number} · $seller')
-                      .toUpperCase(),
+                  seller == null
+                      ? pending.number
+                      : '${pending.number} · $seller',
                   style: AppText.mono(11.5, color: AppColors.muted),
                 ),
-                Text(pending.customerName, style: AppText.body(15, FontWeight.w600)),
                 Text(
-                  detail == null ? pending.method.label : '${pending.method.label} · $detail',
-                  style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+                  pending.customerName,
+                  style: AppText.body(15, FontWeight.w600),
+                ),
+                Text(
+                  detail == null
+                      ? pending.method.label
+                      : '${pending.method.label} · $detail',
+                  style: AppText.body(
+                    13,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Text(pending.total.format(), style: AppText.display(17)),
+          Expanded(
+            child: Text(
+              pending.total.format(),
+              textAlign: TextAlign.right,
+              style: AppText.display(17),
+            ),
+          ),
         ],
       ),
     );
@@ -181,9 +361,9 @@ class PendingCollectionRow extends StatelessWidget {
 
 /// Lo que todavía no se cobró ese día.
 List<Widget> pendingCollections(CashDay day) => [
-      if (day.pending.isNotEmpty) ...[
-        const SizedBox(height: 14),
-        const SectionHeader('Pendiente de cobro'),
-        for (final pending in day.pending) PendingCollectionRow(pending),
-      ],
-    ];
+  if (day.pending.isNotEmpty) ...[
+    const SizedBox(height: 14),
+    const SectionHeader('Pendiente de cobro', icon: Icons.schedule),
+    for (final pending in day.pending) PendingCollectionRow(pending),
+  ],
+];

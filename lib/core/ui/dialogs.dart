@@ -131,6 +131,7 @@ class ActionButton extends StatefulWidget {
     this.color = AppColors.violet,
     this.height = 58,
     this.fontSize = 20,
+    this.icon,
   });
 
   final String label;
@@ -144,6 +145,7 @@ class ActionButton extends StatefulWidget {
   final Color color;
   final double height;
   final double fontSize;
+  final IconData? icon;
 
   @override
   State<ActionButton> createState() => _ActionButtonState();
@@ -179,6 +181,7 @@ class _ActionButtonState extends State<ActionButton> {
       color: widget.color,
       height: widget.height,
       fontSize: widget.fontSize,
+      icon: widget.icon,
       busy: _busy,
       onPressed: widget.onPressed == null ? null : _run,
     );

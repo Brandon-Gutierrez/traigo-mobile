@@ -8,8 +8,8 @@ import '../support/test_app.dart';
 
 /// Barra inferior y acceso a pantallas según el rol.
 void main() {
-  Future<void> openAs(WidgetTester tester, String code) async {
-    useMobileScreen(tester);
+  Future<void> openAs(WidgetTester tester, String code, {double width = 390}) async {
+    useMobileScreen(tester, width: width);
     await tester.pumpWidget(testApp(tokens: signedInTokens(code)));
     await tester.pumpAndSettle();
   }
@@ -45,14 +45,19 @@ void main() {
     });
 
     testWidgets('todas las pestañas de $code abren sin errores', (tester) async {
-      await openAs(tester, code);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openAs(tester, code, width: 320);
+      final router = containerOf(tester).read(routerProvider);
+      final items = tester.widget<AppBottomBar>(find.byType(AppBottomBar)).items;
 
-      for (final label in labels.reversed) {
+      for (final item in items.reversed) {
         await tester.tap(
-          find.descendant(of: find.byType(AppBottomBar), matching: find.text(label)),
+          find.descendant(of: find.byType(AppBottomBar), matching: find.text(item.label)),
         );
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: label);
+        expect(router.routerDelegate.currentConfiguration.uri.path, item.route);
+        expect(tester.takeException(), isNull, reason: item.label);
       }
     });
   }
