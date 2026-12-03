@@ -324,6 +324,34 @@ class TickRuler extends StatelessWidget {
 
 enum MarkKind { ok, pending, bad }
 
+class IconStatus extends StatelessWidget {
+  const IconStatus(this.kind, this.text, {super.key, this.icon});
+
+  final MarkKind kind;
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final (symbol, color) = switch (kind) {
+      MarkKind.ok => (Icons.check_circle_outline, AppColors.commissionInk),
+      MarkKind.pending => (Icons.schedule_outlined, AppColors.ink),
+      MarkKind.bad => (Icons.error_outline, AppColors.alert),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon ?? symbol, size: 17, color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(text, style: AppText.body(13, FontWeight.w600, color: color)),
+        ),
+      ],
+    );
+  }
+}
+
 /// Estado con forma y texto (no depende solo del color): lleno = bien, borde =
 /// pendiente, rojo = no cumple.
 class StatusMark extends StatelessWidget {

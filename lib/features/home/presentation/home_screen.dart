@@ -17,7 +17,7 @@ import '../../auth/presentation/account_header.dart';
 import '../../team/domain/bonus.dart';
 import '../../team/domain/kpi.dart';
 import '../../team/presentation/week_block.dart';
-import '../../team/presentation/week_widgets.dart' show OpenRow;
+import '../../team/presentation/week_widgets.dart' show OpenRow, WeekSection;
 import '../../warehouse/application/warehouse_providers.dart';
 import '../../warehouse/presentation/dispatches_screen.dart'
     show dispatchSummary;
@@ -48,22 +48,20 @@ class HomeScreen extends ConsumerWidget {
           compact: true,
         ),
         const SizedBox(height: 12),
+        _HomeActions(member.role),
+        const SizedBox(height: 12),
         ...home.when(
           data: (data) => _content(context, member, data),
-          loading: () => [
-            const SkeletonBlock(height: 126),
-            const SizedBox(height: 11),
-            _HomeActions(member.role),
-            const SizedBox(height: 12),
-            const SkeletonBlock(height: 120),
+          loading: () => const [
+            SkeletonBlock(height: 126),
+            SizedBox(height: 12),
+            SkeletonBlock(height: 120),
           ],
           error: (error, _) => [
             ErrorPanel(
               message: errorMessage(error),
               onRetry: () => ref.invalidate(teamHomeProvider),
             ),
-            const SizedBox(height: 11),
-            _HomeActions(member.role),
           ],
         ),
       ],
@@ -84,15 +82,21 @@ class HomeScreen extends ConsumerWidget {
           percent: home.percent,
           collected: home.collected,
           target: home.week.target,
+          showRing: true,
+          onOpen: () => context.go(AppRoutes.team),
         ),
       ),
-      const SizedBox(height: 11),
-      _HomeActions(member.role),
       const SizedBox(height: 12),
       RiseIn(
         delay: const Duration(milliseconds: 90),
         child: _MyWeek(home: home),
       ),
+      if (cash != null) ...[
+        const SizedBox(height: 12),
+        _CashSection(cash),
+        const SizedBox(height: 10),
+        const _WarehouseSection(),
+      ],
       if (member.role.canSell) ...[
         if (commission != null) ...[
           const SizedBox(height: 12),
@@ -100,12 +104,6 @@ class HomeScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 12),
         _TodaySales(home.todaySales),
-      ],
-      if (cash != null) ...[
-        const SizedBox(height: 14),
-        const _WarehouseSection(),
-        const SizedBox(height: 14),
-        _CashSection(cash),
       ],
       if (deliverables != null) ...[
         const SizedBox(height: 14),
@@ -143,15 +141,10 @@ class _HomeActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, icon, route) = switch (role) {
-      MemberRole.seller || MemberRole.wholesale => (
+      MemberRole.seller || MemberRole.wholesale || MemberRole.warehouse => (
         'Nueva venta',
         Icons.shopping_bag_outlined,
         AppRoutes.sell,
-      ),
-      MemberRole.warehouse => (
-        'Cierre de caja',
-        Icons.payments_outlined,
-        AppRoutes.cash,
       ),
       _ => ('Subir evidencia', Icons.add_a_photo_outlined, AppRoutes.evidence),
     };
@@ -225,9 +218,9 @@ class _MyWeek extends StatelessWidget {
       // Cerrada por Jime ya no es «todavía»: quedó así.
       Compliance.fails when closedReason != null => (
         MarkKind.bad,
-        'Jime cerró tu semana: no cumple',
+        'Semana cerrada · No cumple',
       ),
-      Compliance.fails => (MarkKind.bad, 'Todavía no llegas a tu mínimo'),
+      Compliance.fails => (MarkKind.bad, 'Aún no llegas al mínimo'),
       Compliance.pending => (MarkKind.pending, _pendingReason(kpi)),
     };
 
@@ -237,7 +230,7 @@ class _MyWeek extends StatelessWidget {
         _WeekFigure(
           'Tu avance',
           '${kpi.scorePercent} %',
-          semanticsLabel: 'Tu KPI, ${kpi.scorePercent} por ciento',
+          semanticsLabel: 'Tu avance, ${kpi.scorePercent} por ciento',
         ),
         const SizedBox(height: 2),
         ProgressTrack(
@@ -282,7 +275,6 @@ class _MyWeek extends StatelessWidget {
 
     return ChamferBox(
       color: AppColors.weekSurface,
-      accent: AppColors.violet,
       padding: const EdgeInsets.fromLTRB(13, 5, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,18 +301,7 @@ class _MyWeek extends StatelessWidget {
                     children: [
                       Expanded(flex: 2, child: progress),
                       const SizedBox(width: 11),
-                      Flexible(
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 60),
-                          padding: const EdgeInsetsDirectional.only(start: 11),
-                          decoration: const BoxDecoration(
-                            border: BorderDirectional(
-                              start: BorderSide(color: AppColors.weekRule),
-                            ),
-                          ),
-                          child: bonus,
-                        ),
-                      ),
+                      Flexible(child: bonus),
                     ],
                   ),
           ),
@@ -328,13 +309,13 @@ class _MyWeek extends StatelessWidget {
             const SizedBox(height: 5),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: StatusMark(kind, text),
+              child: IconStatus(kind, text),
             ),
           ],
           if (closedReason != null) ...[
             const SizedBox(height: 2),
             Text(
-              'Motivo: $closedReason',
+              closedReason,
               style: AppText.body(
                 12.5,
                 FontWeight.w400,
@@ -350,9 +331,9 @@ class _MyWeek extends StatelessWidget {
   static String _pendingReason(MyKpi kpi) {
     final deliverables = kpi.deliverables;
     if (deliverables != null && !deliverables.complete) {
-      return 'Pendiente: faltan entregas por validar';
+      return 'Faltan entregas por validar';
     }
-    return 'Pendiente: faltan valores por cargar';
+    return 'Avance por confirmar';
   }
 }
 
@@ -440,13 +421,11 @@ class _MonthSection extends StatelessWidget {
       children: [
         if (amount == null)
           Text(
-            'Porcentaje por definir.',
+            'Falta definir el porcentaje.',
             style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
           ),
         Text(
-          payNote == null
-              ? 'Fecha de pago por definir.'
-              : 'Fecha de pago: $payNote',
+          payNote == null ? 'Pago por confirmar' : 'Pago: $payNote',
           style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
         ),
       ],
@@ -461,22 +440,18 @@ class _TodaySales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Ventas de hoy',
+      icon: Icons.receipt_long_outlined,
+      trailing: TextLink(
+        'Ver todas',
+        icon: Icons.chevron_right,
+        onTap: () => context.go(AppRoutes.orders),
+      ),
       children: [
-        SectionHeader(
-          'Ventas de hoy',
-          icon: Icons.receipt_long_outlined,
-          iconColor: AppColors.ink,
-          trailing: TextLink(
-            'Ver todas',
-            icon: Icons.chevron_right,
-            onTap: () => context.go(AppRoutes.orders),
-          ),
-        ),
         if (sales.isEmpty)
           Text(
-            'Todavía no registraste ventas hoy.',
+            'Sin ventas hoy',
             style: AppText.body(
               15,
               FontWeight.w400,
@@ -485,10 +460,13 @@ class _TodaySales extends StatelessWidget {
             ),
           )
         else
-          for (final (index, sale) in sales.indexed)
-            InkWell(
-              onTap: () => context.go(AppRoutes.order(sale.id)),
-              child: _SaleRow(sale, divided: index > 0),
+          for (final sale in sales)
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => context.go(AppRoutes.order(sale.id)),
+                child: _SaleRow(sale),
+              ),
             ),
       ],
     );
@@ -496,10 +474,9 @@ class _TodaySales extends StatelessWidget {
 }
 
 class _SaleRow extends StatelessWidget {
-  const _SaleRow(this.sale, {required this.divided});
+  const _SaleRow(this.sale);
 
   final TodaySale sale;
-  final bool divided;
 
   static String _time(DateTime at) {
     final local = at.toLocal();
@@ -518,11 +495,6 @@ class _SaleRow extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: divided
-          ? const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-            )
-          : null,
       child: Row(
         children: [
           Tooltip(
@@ -589,35 +561,57 @@ class _CashSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = switch (cash.status) {
-      CashStatus.validated => MarkKind.ok,
-      CashStatus.observed => MarkKind.bad,
-      CashStatus.open || CashStatus.sent => MarkKind.pending,
+    final (kind, status, icon) = switch (cash.status) {
+      CashStatus.validated => (
+        MarkKind.ok,
+        'Validado',
+        Icons.check_circle_outline,
+      ),
+      CashStatus.observed => (
+        MarkKind.bad,
+        'Por corregir',
+        Icons.error_outline,
+      ),
+      CashStatus.open => (
+        MarkKind.pending,
+        'Falta enviar',
+        Icons.send_outlined,
+      ),
+      CashStatus.sent => (
+        MarkKind.pending,
+        'En revisión',
+        Icons.schedule_outlined,
+      ),
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Caja de hoy',
+      icon: Icons.payments_outlined,
+      color: AppColors.receiptSurface,
+      trailing: TextLink(
+        'Cierre de caja',
+        icon: Icons.chevron_right,
+        onTap: () => context.go(AppRoutes.cash),
+      ),
       children: [
-        const SectionHeader('Caja de hoy'),
-        LeaderRow(
+        DetailRow(
           'Cobrado hoy',
           cash.collected.format(),
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: AppText.mono(16, weight: FontWeight.w700, color: AppColors.violet),
+          valueStyle: AppText.display(22),
         ),
-        LeaderRow('Pedidos pagados', '${cash.paidOrders}'),
-        LeaderRow('Pedidos por cobrar', '${cash.pendingOrders}'),
-        const SizedBox(height: 6),
-        Align(alignment: Alignment.centerLeft, child: StatusMark(kind, cash.status.label)),
+        Text(
+          '${cash.paidOrders} ${cash.paidOrders == 1 ? 'pedido pagado' : 'pedidos pagados'} · '
+          '${cash.pendingOrders} por cobrar',
+          style: AppText.body(13, FontWeight.w500, color: AppColors.muted),
+        ),
+        const SizedBox(height: 8),
+        IconStatus(kind, status, icon: icon),
         if (cash.pendingDays > 0) ...[
           const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusMark(
-              MarkKind.bad,
-              cash.pendingDays == 1
-                  ? 'Falta cerrar 1 día anterior'
-                  : 'Faltan cerrar ${cash.pendingDays} días anteriores',
-            ),
+          IconStatus(
+            MarkKind.bad,
+            cash.pendingDays == 1
+                ? '1 día por cerrar'
+                : '${cash.pendingDays} días por cerrar',
           ),
         ],
       ],
@@ -634,24 +628,40 @@ class _WarehouseSection extends ConsumerWidget {
     final queue = ref.watch(dispatchQueueProvider);
     final dispatches = queue.value;
     final anyLate = dispatches?.any((d) => d.isLate) ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Almacén'),
-        _OpenLine(
-          title: 'Despachos',
-          detail: dispatches != null
-              ? dispatchSummary(dispatches)
-              : (queue.hasError ? 'No se pudieron cargar' : 'Cargando…'),
-          alert: anyLate,
-          onTap: () => context.go(AppRoutes.dispatches),
-        ),
-        _OpenLine(
-          title: 'Stock y conteos',
-          detail: 'Ingresos, ajustes y conteo físico',
-          onTap: () => context.go(AppRoutes.stock),
-        ),
-      ],
+    final shortcuts = [
+      _OpenLine(
+        title: 'Despachos',
+        icon: Icons.local_shipping_outlined,
+        detail: dispatches != null
+            ? dispatchSummary(dispatches)
+            : (queue.hasError ? 'No se pudieron cargar' : 'Cargando…'),
+        alert: anyLate,
+        onTap: () => context.go(AppRoutes.dispatches),
+      ),
+      _OpenLine(
+        title: 'Stock y conteos',
+        icon: Icons.inventory_2_outlined,
+        onTap: () => context.go(AppRoutes.stock),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+        if (constraints.maxWidth < 320 * scale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: shortcuts,
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            for (final shortcut in shortcuts) Expanded(child: shortcut),
+          ],
+        );
+      },
     );
   }
 }
@@ -659,13 +669,15 @@ class _WarehouseSection extends ConsumerWidget {
 class _OpenLine extends StatelessWidget {
   const _OpenLine({
     required this.title,
-    required this.detail,
+    required this.icon,
+    this.detail,
     required this.onTap,
     this.alert = false,
   });
 
   final String title;
-  final String detail;
+  final IconData icon;
+  final String? detail;
   final VoidCallback onTap;
   final bool alert;
 
@@ -673,16 +685,19 @@ class _OpenLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return OpenRow(
       onTap: onTap,
+      icon: icon,
+      surface: AppColors.alt,
       children: [
         Text(title, style: AppText.body(16, FontWeight.w700)),
-        Text(
-          detail,
-          style: AppText.body(
-            13,
-            alert ? FontWeight.w600 : FontWeight.w400,
-            color: alert ? AppColors.alert : AppColors.muted,
+        if (detail case final detail?)
+          Text(
+            detail,
+            style: AppText.body(
+              13,
+              alert ? FontWeight.w600 : FontWeight.w400,
+              color: alert ? AppColors.alert : AppColors.muted,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -696,17 +711,15 @@ class _DeliverablesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Entregas técnicas',
+      icon: Icons.fact_check_outlined,
+      color: AppColors.receiptSurface,
+      trailing: TextLink('Ver entregas', onTap: onOpen),
       children: [
-        SectionHeader('Entregas técnicas', trailing: TextLink('Ver entregas', onTap: onOpen)),
-        LeaderRow('Validadas', '${deliverables.approved} de ${deliverables.total}'),
-        const SizedBox(height: 2),
-        Text(
-          deliverables.complete
-              ? 'Tus entregas están completas.'
-              : 'Hasta que estén todas validadas, tu bono queda pendiente.',
-          style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+        DetailRow(
+          'Validadas',
+          '${deliverables.approved} de ${deliverables.total}',
         ),
       ],
     );
@@ -721,38 +734,35 @@ class _PendingEvidence extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Evidencia',
+      icon: Icons.attach_file,
+      color: AppColors.weekSurface,
       children: [
-        const SectionHeader('Evidencia pendiente'),
         if (indicators.isEmpty)
-          Text(
-            'Toda tu evidencia está validada.',
-            style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
-          )
+          const IconStatus(MarkKind.ok, 'Evidencia al día')
         else
           for (final indicator in indicators)
-            InkWell(
+            OpenRow(
+              icon: Icons.attach_file_outlined,
+              showRule: false,
               onTap: () => context.go(
                 AppRoutes.indicator(AppRoutes.evidence, indicator.id),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(indicator.name, style: AppText.body(15, FontWeight.w400)),
-                    ),
-                    const SizedBox(width: 10),
-                    StatusMark(
-                      indicator.evidence == EvidenceStatus.observed
-                          ? MarkKind.bad
-                          : MarkKind.pending,
-                      indicator.evidence.label,
-                    ),
-                  ],
+              children: [
+                Text(indicator.name, style: AppText.body(15, FontWeight.w600)),
+                const SizedBox(height: 3),
+                IconStatus(
+                  indicator.evidence == EvidenceStatus.observed
+                      ? MarkKind.bad
+                      : MarkKind.pending,
+                  switch (indicator.evidence) {
+                    EvidenceStatus.missing => 'Por enviar',
+                    EvidenceStatus.observed => 'Por corregir',
+                    _ => indicator.evidence.label,
+                  },
                 ),
-              ),
+              ],
             ),
       ],
     );

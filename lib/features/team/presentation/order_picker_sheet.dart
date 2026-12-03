@@ -7,6 +7,7 @@ import '../../../core/ui/ficha.dart';
 import '../../../core/ui/skeleton_block.dart';
 import '../../orders/application/orders_providers.dart';
 import '../../orders/domain/orders.dart';
+import 'week_widgets.dart';
 
 /// Elegir uno de mis pedidos como evidencia (los anulados no sirven).
 Future<OrderSummary?> chooseOrderEvidence(BuildContext context) {
@@ -112,42 +113,24 @@ class _OrderChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    order.number,
-                    style: AppText.mono(11.5, color: AppColors.muted),
-                  ),
-                  Text(
-                    order.customerName,
-                    style: AppText.body(15, FontWeight.w600),
-                  ),
-                  Text(
-                    '${order.itemsLabel} · ${order.status.label}',
-                    style: AppText.body(
-                      13,
-                      FontWeight.w400,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(order.total.format(), style: AppText.display(16)),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OpenRow(
+        onTap: onTap,
+        icon: Icons.receipt_long_outlined,
+        surface: AppColors.alt,
+        children: [
+          DetailRow(
+            order.number,
+            order.total.format(),
+            labelStyle: AppText.mono(11.5, color: AppColors.muted),
+          ),
+          Text(order.customerName, style: AppText.body(15, FontWeight.w600)),
+          Text(
+            '${order.itemsLabel} · ${order.status.label}',
+            style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+          ),
+        ],
       ),
     );
   }

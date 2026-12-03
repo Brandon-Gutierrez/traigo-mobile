@@ -243,7 +243,7 @@ class _Submitted extends StatelessWidget {
         Text('Enviada ${longDate(evidence.submittedAt, today)}', style: muted),
         if (evidence.note != null) Text('«${evidence.note}»', style: muted),
         const SizedBox(height: 3),
-        StatusMark(kind, text),
+        IconStatus(kind, text),
         if (evidence.reviewNote != null)
           Text(
             'Tu nota: ${evidence.reviewNote}',

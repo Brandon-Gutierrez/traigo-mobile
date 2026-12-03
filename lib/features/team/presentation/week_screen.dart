@@ -13,6 +13,7 @@ import '../../../core/ui/skeleton_block.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/auth.dart';
 import '../application/team_providers.dart';
+import '../domain/bonus.dart';
 import '../domain/kpi.dart';
 import '../domain/my_week.dart';
 import 'week_widgets.dart';
@@ -105,7 +106,8 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
           children: [
             if (week.weekNumber > 1)
               TextLink(
-                '‹ Semana anterior',
+                'Semana anterior',
+                icon: Icons.chevron_left,
                 onTap: () => _show(week.weekNumber - 1),
               ),
             if (_weekNumber != null)
@@ -114,54 +116,65 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
         ),
       const SizedBox(height: 12),
       _ScoreCard(week),
-      const SizedBox(height: 8),
-      Text(
-        week.deliverables.isEmpty
-            ? 'Para cobrar tu parte, alcanza el mínimo. Cada indicador cuenta hasta el 100 %.'
-            : 'Para cobrar tu parte, alcanza el mínimo. Jime debe validar tus '
-                  '${week.deliverables.length} entregas hechas a tiempo.',
-        style: muted,
-      ),
       if (closedReason != null) ...[
         const SizedBox(height: 8),
-        SideNote(
-          'Jime cerró tu semana: no cumple. Motivo: $closedReason',
-          alert: true,
-        ),
+        SideNote('Semana cerrada · $closedReason', alert: true),
       ] else if (!week.acceptsEvidence) ...[
         const SizedBox(height: 8),
-        const SideNote(
-          'Esta semana ya se cerró: no se puede subir más evidencia.',
-        ),
+        const SideNote('Semana cerrada'),
       ],
       const SizedBox(height: 14),
       const SectionHeader(
-        'Indicadores',
+        'Tus metas',
         icon: Icons.checklist_rounded,
-        iconColor: AppColors.ink,
+        showRule: false,
       ),
-      for (final item in week.indicators)
+      for (final item in week.indicators) ...[
+        const SizedBox(height: 8),
         _IndicatorBlock(
           item,
           key: ValueKey('indicator-${item.indicator.name}'),
           canUpload: week.acceptsEvidence && !item.isValidated,
           onOpen: () => openIndicator(item),
         ),
+      ],
       if (week.deliverables.isNotEmpty) ...[
         const SizedBox(height: 14),
-        const SectionHeader('Entregas técnicas', icon: Icons.task_alt_outlined),
-        for (final deliverable in week.deliverables)
-          DeliverableRow(
-            deliverable,
-            onTap: () => context.go(
-              AppRoutes.deliverable(
-                AppRoutes.week,
-                deliverable.id,
-                weekNumber: _weekNumber,
+        WeekSection(
+          title: 'Entregas técnicas',
+          icon: Icons.task_alt_outlined,
+          color: AppColors.receiptSurface,
+          children: [
+            for (final deliverable in week.deliverables)
+              DeliverableRow(
+                deliverable,
+                onTap: () => context.go(
+                  AppRoutes.deliverable(
+                    AppRoutes.week,
+                    deliverable.id,
+                    weekNumber: _weekNumber,
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
+        ),
       ],
+      const SizedBox(height: 10),
+      ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 12),
+        leading: const Icon(Icons.info_outline),
+        title: const Text('Cómo se calcula tu bono'),
+        children: [
+          Text(
+            'Para cobrar tu parte, alcanza el mínimo. Cada indicador cuenta hasta el 100 %.'
+            '${week.deliverables.isEmpty ? '' : ' Tus entregas deben estar validadas y a tiempo.'}',
+            style: muted,
+          ),
+        ],
+      ),
     ];
   }
 }
@@ -175,59 +188,43 @@ class _ScoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final score = week.scorePercent ?? week.partialScorePercent;
     final (kind, text) = complianceMark(week.compliance);
-    return ChamferBox(
+    final missingDeliverables = week.deliverables
+        .where((d) => !d.isValidated)
+        .length;
+    final status = week.compliance != Compliance.pending
+        ? text
+        : missingDeliverables > 0
+        ? (missingDeliverables == 1
+              ? '1 entrega por validar'
+              : '$missingDeliverables entregas por validar')
+        : 'Avance por confirmar';
+    return WeekSection(
+      title: 'Tu avance',
+      icon: Icons.insights_outlined,
       color: AppColors.weekSurface,
-      accent: AppColors.violet,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // El estado va a la derecha y baja si la letra es muy grande.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.insights_outlined,
-                    size: 16,
-                    color: AppColors.violet,
-                  ),
-                  const SizedBox(width: 7),
-                  Text('Tu puntaje', style: AppText.display(16)),
-                ],
-              ),
-              StatusMark(kind, text),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '$score %',
-            textScaler: MediaQuery.textScalerOf(context)
-                .clamp(maxScaleFactor: 1.1),
-            style: AppText.display(48, weight: FontWeight.w800, height: 1.05),
-          ),
-          if (week.scorePercent == null)
-            Text(
-              'Avance parcial',
-              style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
-            ),
-          const SizedBox(height: 8),
-          ProgressTrack(
-            value: score / 100,
-            threshold: week.minimumPercent / 100,
-            label:
-                '$score por ciento de puntaje, mínimo ${week.minimumPercent} por ciento',
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Mínimo ${week.minimumPercent} %',
-            style: AppText.mono(11.5, color: AppColors.muted),
-          ),
-        ],
-      ),
+      children: [
+        const SizedBox(height: 2),
+        Text(
+          '$score %',
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.1),
+          style: AppText.display(48, weight: FontWeight.w800, height: 1.05),
+        ),
+        const SizedBox(height: 8),
+        ProgressTrack(
+          value: score / 100,
+          threshold: week.minimumPercent / 100,
+          label:
+              '$score por ciento de puntaje, mínimo ${week.minimumPercent} por ciento',
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Mínimo ${week.minimumPercent} %',
+          style: AppText.mono(11.5, color: AppColors.muted),
+        ),
+        const SizedBox(height: 5),
+        IconStatus(kind, status),
+      ],
     );
   }
 }
@@ -250,18 +247,12 @@ class _IndicatorBlock extends StatelessWidget {
     final indicator = item.indicator;
     final progress = (indicator.progress * 100 + 1e-9).floor();
     final weight = (indicator.weight * 100).round();
-    final muted = AppText.body(
-      12.5,
-      FontWeight.w400,
-      color: AppColors.muted,
-      height: 1.3,
-    );
     final (kind, text) = evidenceMark(item);
     final observation = indicator.evidence == EvidenceStatus.observed
         ? item.evidence.firstOrNull?.reviewNote
         : null;
 
-    final Widget? action;
+    final Widget action;
     if (canUpload && indicator.evidence == EvidenceStatus.missing) {
       action = _SmallButton(
         'Subir evidencia',
@@ -274,21 +265,18 @@ class _IndicatorBlock extends StatelessWidget {
         icon: Icons.edit_outlined,
         onTap: onOpen,
       );
-    } else if (item.evidence.isNotEmpty) {
+    } else {
       action = TextLink(
-        'Ver evidencia',
+        item.evidence.isNotEmpty ? 'Ver evidencia' : 'Ver detalle',
         icon: Icons.chevron_right,
         onTap: onOpen,
       );
-    } else {
-      action = null;
     }
 
-    return Container(
-      padding: const EdgeInsets.only(top: 9, bottom: 2),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule)),
-      ),
+    return ChamferBox(
+      color: AppColors.alt,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      cut: 9,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -335,8 +323,6 @@ class _IndicatorBlock extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(item.howVerified, style: muted),
           if (observation != null) ...[
             const SizedBox(height: 4),
             Text(
@@ -355,7 +341,7 @@ class _IndicatorBlock extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
-              children: [StatusMark(kind, text), ?action],
+              children: [IconStatus(kind, text), action],
             ),
           ),
         ],

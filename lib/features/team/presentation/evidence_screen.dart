@@ -61,54 +61,61 @@ class EvidenceScreen extends ConsumerWidget {
     final indicators = week.awaitingEvidence;
     final deliverables = week.openDeliverables;
 
-    return [
-      Text('Pendientes · ${week.week.label}', style: muted),
-      const SizedBox(height: 14),
-      if (!week.acceptsEvidence) ...[
-        const SideNote(
-          'Esta semana ya se cerró: no se puede subir más evidencia.',
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (indicators.isEmpty && deliverables.isEmpty)
-        const ChamferBox(
-          color: AppColors.commissionSurface,
-          child: StatusMark(MarkKind.ok, 'Toda tu evidencia está validada.'),
-        ),
-      if (indicators.isNotEmpty) ...[
-        const SectionHeader('Indicadores', icon: Icons.checklist_rounded),
-        for (final item in indicators)
+    List<Widget> rows({required bool inReview}) => [
+      for (final item in indicators)
+        if ((item.indicator.evidence == EvidenceStatus.inReview) == inReview)
           _PendingIndicator(
             item,
             onTap: () => context.go(
               AppRoutes.indicator(AppRoutes.evidence, item.indicator.id),
             ),
           ),
-      ],
-      if (deliverables.isNotEmpty) ...[
-        const SizedBox(height: 14),
-        const SectionHeader(
-          'Entregas técnicas',
-          icon: Icons.fact_check_outlined,
-          iconColor: AppColors.ink,
-        ),
-        for (final deliverable in deliverables)
+      for (final deliverable in deliverables)
+        if ((deliverable.status == DeliverableStatus.inReview) == inReview)
           DeliverableRow(
             deliverable,
             onTap: () => context.go(
               AppRoutes.deliverable(AppRoutes.evidence, deliverable.id),
             ),
           ),
-      ],
-      if (week.weekNumber > 1) ...[
+    ];
+
+    final toSend = rows(inReview: false);
+    final reviewing = rows(inReview: true);
+
+    return [
+      Text(week.week.label, style: muted),
+      const SizedBox(height: 14),
+      if (!week.acceptsEvidence) ...[
+        const SideNote('Semana cerrada'),
         const SizedBox(height: 12),
-        Text('Las evidencias anteriores están en Mi semana.', style: muted),
+      ],
+      if (toSend.isEmpty && reviewing.isEmpty)
+        const ChamferBox(
+          color: AppColors.commissionSurface,
+          child: IconStatus(MarkKind.ok, 'Evidencia al día'),
+        ),
+      if (toSend.isNotEmpty)
+        WeekSection(
+          title: 'Por enviar o corregir',
+          icon: Icons.attach_file,
+          color: AppColors.weekSurface,
+          children: toSend,
+        ),
+      if (reviewing.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        WeekSection(
+          title: 'En revisión',
+          icon: Icons.schedule_outlined,
+          color: AppColors.receiptSurface,
+          children: reviewing,
+        ),
       ],
       const SizedBox(height: 4),
       Align(
         alignment: Alignment.centerLeft,
         child: TextLink(
-          'Ver mi semana',
+          week.weekNumber > 1 ? 'Ver historial en Mi semana' : 'Ver mi semana',
           icon: Icons.calendar_today_outlined,
           onTap: () => context.go(AppRoutes.week),
         ),
@@ -131,13 +138,15 @@ class _PendingIndicator extends StatelessWidget {
         : null;
     return OpenRow(
       onTap: onTap,
+      icon: Icons.checklist_rounded,
+      showRule: false,
       children: [
         Text(
           item.indicator.name,
           style: AppText.body(15, FontWeight.w600, height: 1.2),
         ),
         const SizedBox(height: 3),
-        StatusMark(kind, text),
+        IconStatus(kind, text),
         if (observation != null) ...[
           const SizedBox(height: 2),
           Text(

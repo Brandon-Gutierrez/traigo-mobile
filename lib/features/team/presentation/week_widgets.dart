@@ -42,9 +42,9 @@ String dayMonth(DateTime date) =>
 (MarkKind, String) evidenceMark(WeekIndicator item) {
   final status = item.indicator.evidence;
   return switch (status) {
-    EvidenceStatus.missing => (MarkKind.pending, 'Sin evidencia'),
-    EvidenceStatus.validated => (MarkKind.ok, 'Validada por Jime'),
-    EvidenceStatus.observed => (MarkKind.bad, 'Observada por Jime'),
+    EvidenceStatus.missing => (MarkKind.pending, 'Por enviar'),
+    EvidenceStatus.validated => (MarkKind.ok, 'Validada'),
+    EvidenceStatus.observed => (MarkKind.bad, 'Por corregir'),
     EvidenceStatus.inReview => (
       MarkKind.pending,
       '${_countInReview(item)} · En revisión',
@@ -90,35 +90,101 @@ MarkKind deliverableMark(DeliverableStatus status) => switch (status) {
   DeliverableStatus.pending || DeliverableStatus.inReview => MarkKind.pending,
 };
 
-/// Una fila que abre su detalle: texto a la izquierda y flecha a la derecha.
-class OpenRow extends StatelessWidget {
-  const OpenRow({super.key, required this.onTap, required this.children});
+class WeekSection extends StatelessWidget {
+  const WeekSection({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.children,
+    this.color = AppColors.alt,
+    this.trailing,
+  });
 
-  final VoidCallback onTap;
+  final String title;
+  final IconData icon;
+  final Color color;
+  final Widget? trailing;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-        ),
-        child: Row(
+    return ChamferBox(
+      color: color,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
+            SectionHeader(title, icon: icon, trailing: trailing, showRule: false),
+            const SizedBox(height: 4),
+            ...children,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Una fila que abre su detalle: texto a la izquierda y flecha a la derecha.
+class OpenRow extends StatelessWidget {
+  const OpenRow({
+    super.key,
+    required this.onTap,
+    required this.children,
+    this.icon,
+    this.surface,
+    this.showRule = true,
+  });
+
+  final VoidCallback onTap;
+  final List<Widget> children;
+  final IconData? icon;
+  final Color? surface;
+  final bool showRule;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = this.surface;
+    final icon = this.icon;
+    final row = InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: showRule && surface == null ? 0 : 46),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: 9,
+            horizontal: surface == null ? 0 : 11,
+          ),
+          decoration: showRule && surface == null
+              ? const BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: AppColors.rule, width: 2),
+                  ),
+                )
+              : null,
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: AppColors.violet, size: 21),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (surface == null) return row;
+    return ClipPath(
+      clipper: const ChamferClipper(cut: 9),
+      child: Material(color: surface, child: row),
     );
   }
 }
@@ -134,6 +200,8 @@ class DeliverableRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return OpenRow(
       onTap: onTap,
+      icon: Icons.fact_check_outlined,
+      showRule: false,
       children: [
         Text(
           deliverable.title,
@@ -141,13 +209,17 @@ class DeliverableRow extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'VENCE ${dayMonth(deliverable.dueOn)}',
+          'Vence ${dayMonth(deliverable.dueOn)}',
           style: AppText.mono(11.5, color: AppColors.muted),
         ),
         const SizedBox(height: 3),
-        StatusMark(
+        IconStatus(
           deliverableMark(deliverable.status),
-          deliverable.status.label,
+          switch (deliverable.status) {
+            DeliverableStatus.pending => 'Por enviar',
+            DeliverableStatus.notValidated => 'Por corregir',
+            _ => deliverable.status.label,
+          },
         ),
       ],
     );
@@ -215,11 +287,29 @@ class AttachmentRow extends StatelessWidget {
     required this.title,
     this.url,
     this.children = const [],
+    this.allowPhotoLink = false,
   });
+
+  factory AttachmentRow.technical({
+    required String url,
+    List<Widget> children = const [],
+  }) {
+    final photo = attachmentImage(url) != null;
+    return AttachmentRow(
+      kind: photo ? EvidenceKind.photo : EvidenceKind.link,
+      title: photo
+          ? attachmentName(url)
+          : url.replaceFirst(RegExp(r'^https?://'), ''),
+      url: url,
+      allowPhotoLink: true,
+      children: children,
+    );
+  }
 
   final EvidenceKind kind;
   final String title;
   final String? url;
+  final bool allowPhotoLink;
 
   /// Fecha, estado y notas, debajo del título.
   final List<Widget> children;
@@ -227,7 +317,7 @@ class AttachmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = this.url;
-    final link = kind == EvidenceKind.link && url != null
+    final link = (kind == EvidenceKind.link || allowPhotoLink) && url != null
         ? Uri.tryParse(url)
         : null;
     final canOpen =
@@ -265,7 +355,7 @@ class AttachmentRow extends StatelessWidget {
         ),
       );
     }
-    if (canOpen) {
+    if (canOpen && image == null) {
       thumbnail = Tooltip(
         message: 'Abrir enlace',
         child: InkWell(onTap: () => _open(context, link), child: thumbnail),
@@ -284,11 +374,8 @@ class AttachmentRow extends StatelessWidget {
       ),
     );
 
-    return Container(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -299,14 +386,28 @@ class AttachmentRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (canOpen)
-                  InkWell(onTap: () => _open(context, link), child: titleText)
+                  InkWell(
+                    onTap: () => _open(context, link),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: titleText),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.open_in_new,
+                          size: 14,
+                          color: AppColors.violet,
+                        ),
+                      ],
+                    ),
+                  )
                 else
                   titleText,
                 ...children,
               ],
             ),
           ),
-          if (kind == EvidenceKind.link && url != null)
+          if (canOpen && url != null)
             IconButton(
               tooltip: 'Copiar enlace',
               icon: const Icon(Icons.copy, size: 20, color: AppColors.violet),
@@ -333,6 +434,7 @@ class AttachmentRow extends StatelessWidget {
   Future<void> _copy(BuildContext context, String url) async {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: url));
+    if (!context.mounted) return;
     messenger.showSnackBar(const SnackBar(content: Text('Enlace copiado.')));
   }
 
@@ -345,7 +447,15 @@ class AttachmentRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: InteractiveViewer(child: Image(image: image)),
+              child: InteractiveViewer(
+                child: Image(
+                  image: image,
+                  errorBuilder: (_, _, _) => const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('No se pudo cargar la foto.'),
+                  ),
+                ),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -353,58 +463,6 @@ class AttachmentRow extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Pasos que sigue una evidencia después de adjuntarla.
-class ReviewSteps extends StatelessWidget {
-  const ReviewSteps({super.key});
-
-  static const _steps = [
-    (Icons.send_outlined, 'Envío'),
-    (Icons.rate_review_outlined, 'Revisión de Jime'),
-    (Icons.fact_check_outlined, 'Validada u observada'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Envías, Jime revisa y queda validada u observada',
-      excludeSemantics: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (index, (icon, label)) in _steps.indexed) ...[
-            if (index > 0)
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(
-                  Icons.chevron_right,
-                  size: 15,
-                  color: AppColors.muted,
-                ),
-              ),
-            Expanded(
-              child: Column(
-                children: [
-                  Icon(icon, size: 19, color: AppColors.violet),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: AppText.body(
-                      12,
-                      FontWeight.w500,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

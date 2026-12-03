@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Bs 300'), findsOneWidget);
     expect(find.text('Comisión del mes'), findsOneWidget);
     expect(find.text('Por definir'), findsOneWidget);
-    expect(find.text('Fecha de pago por definir.'), findsNothing);
+    expect(find.text('Pago por confirmar'), findsNothing);
 
     expect(find.text('Ventas de hoy'), findsOneWidget);
     expect(find.text('Tomatodos de Messi × 2'), findsOneWidget);
@@ -98,11 +98,11 @@ void main() {
     expect(find.byTooltip('Pago por QR'), findsNWidgets(2));
 
     await scrollAndTap(tester, find.text('Comisión del mes'));
-    expect(find.text('Porcentaje por definir.'), findsOneWidget);
-    expect(find.text('Fecha de pago por definir.'), findsOneWidget);
+    expect(find.text('Falta definir el porcentaje.'), findsOneWidget);
+    expect(find.text('Pago por confirmar'), findsOneWidget);
 
-    expect(find.text('CAJA DE HOY'), findsNothing);
-    expect(find.text('EVIDENCIA PENDIENTE'), findsNothing);
+    expect(find.text('Caja de hoy'), findsNothing);
+    expect(find.text('Evidencia'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -110,7 +110,7 @@ void main() {
     await openAs(tester, 'KIM-05');
 
     expect(find.text('85 %'), findsOneWidget);
-    expect(find.text('Todavía no llegas a tu mínimo'), findsOneWidget);
+    expect(find.text('Aún no llegas al mínimo'), findsOneWidget);
     expect(find.text('Comisión del mes'), findsOneWidget);
   });
 
@@ -120,14 +120,17 @@ void main() {
     await openAs(tester, 'ISA-03');
 
     expect(find.text('Cierre de caja'), findsOneWidget);
-    expect(find.text('CAJA DE HOY'), findsOneWidget);
+    expect(find.text('Caja de hoy'), findsOneWidget);
     expect(find.text('Bs 3.241'), findsOneWidget);
-    expect(find.text('Sin enviar a Jimena'), findsOneWidget);
-    expect(find.text('Faltan cerrar 2 días anteriores'), findsOneWidget);
-    expect(find.text('ALMACÉN'), findsOneWidget);
+    expect(find.text('Falta enviar'), findsOneWidget);
+    expect(find.text('2 días por cerrar'), findsOneWidget);
+    expect(find.text('Stock y conteos'), findsOneWidget);
     expect(find.textContaining('4 por entregar'), findsOneWidget);
     expect(find.text('Comisión del mes'), findsOneWidget);
     expect(find.text('Ventas de hoy'), findsOneWidget);
+
+    await scrollAndTap(tester, find.text('Cierre de caja'));
+    expect(find.text('Por método de pago'), findsOneWidget);
   });
 
   testWidgets('Ailén sube evidencia y ve la que está en revisión', (
@@ -136,10 +139,10 @@ void main() {
     await openAs(tester, 'AIL-02');
 
     expect(find.text('Subir evidencia'), findsOneWidget);
-    expect(find.text('EVIDENCIA PENDIENTE'), findsOneWidget);
+    expect(find.text('Evidencia'), findsWidgets);
     expect(find.text('LIVES realizados'), findsOneWidget);
     expect(find.text('En revisión'), findsOneWidget);
-    expect(find.text('ENTREGAS TÉCNICAS'), findsNothing);
+    expect(find.text('Entregas técnicas'), findsNothing);
   });
 
   testWidgets('Dana queda pendiente hasta que se validen sus entregas', (
@@ -148,9 +151,9 @@ void main() {
     await openAs(tester, 'SIS-06');
 
     expect(find.text('Hola, Dana'), findsOneWidget);
-    expect(find.text('ENTREGAS TÉCNICAS'), findsOneWidget);
+    expect(find.text('Entregas técnicas'), findsOneWidget);
     expect(find.text('2 de 4'), findsOneWidget);
-    expect(find.text('Pendiente: faltan entregas por validar'), findsOneWidget);
+    expect(find.text('Faltan entregas por validar'), findsOneWidget);
     expect(find.text('Bs 150'), findsOneWidget);
   });
 
@@ -170,26 +173,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Jime cerró tu semana: no cumple'), findsOneWidget);
+    expect(find.text('Semana cerrada · No cumple'), findsOneWidget);
     expect(
-      find.text('Motivo: Solo 2 de 4 entregas validadas.'),
+      find.text('Solo 2 de 4 entregas validadas.'),
       findsOneWidget,
     );
-    expect(find.text('Todavía no llegas a tu mínimo'), findsNothing);
+    expect(find.text('Aún no llegas al mínimo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('con todo validado, Brandon no tiene pendientes', (tester) async {
     await openAs(tester, 'SIS-07');
 
-    expect(find.text('Tus entregas están completas.'), findsOneWidget);
-    expect(find.text('Toda tu evidencia está validada.'), findsOneWidget);
+    expect(find.text('4 de 4'), findsOneWidget);
+    expect(find.text('Evidencia al día'), findsOneWidget);
   });
 
   const actions = {
     'ALI-04': ('Nueva venta', 'Paso 1 de 2'),
-    'ISA-03': ('Cierre de caja', 'Por método de pago'),
-    'AIL-02': ('Subir evidencia', 'Pendientes · 1–6 dic'),
+    'ISA-03': ('Nueva venta', 'Paso 1 de 2'),
+    'AIL-02': ('Subir evidencia', 'Por enviar o corregir'),
   };
   for (final MapEntry(key: code, value: (action, arrival)) in actions.entries) {
     testWidgets('la acción principal de $code lleva a su pantalla', (
@@ -210,7 +213,15 @@ void main() {
     await tester.tap(find.text('Ver semana'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tu puntaje'), findsOneWidget);
+    expect(find.text('Tu avance'), findsOneWidget);
+  });
+
+  testWidgets('la tarjeta del bono abre los niveles y la parte individual', (tester) async {
+    await openAs(tester, 'ALI-04');
+
+    await scrollAndTap(tester, find.text('Bono del equipo'));
+    expect(find.text('Niveles del bono'), findsOneWidget);
+    expect(find.text('Tu parte estimada'), findsOneWidget);
   });
 
   testWidgets('una evidencia pendiente del Inicio abre su detalle', (tester) async {

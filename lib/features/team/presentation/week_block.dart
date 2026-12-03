@@ -19,6 +19,8 @@ class WeekBlock extends StatelessWidget {
     required this.target,
     this.period,
     this.note,
+    this.showRing = false,
+    this.onOpen,
   });
 
   final String title;
@@ -27,6 +29,8 @@ class WeekBlock extends StatelessWidget {
   final Money target;
   final String? period;
   final String? note;
+  final bool showRing;
+  final VoidCallback? onOpen;
 
   /// Debajo de este ancho el detalle pasa bajo la cifra grande.
   static const _sideBySideWidth = 270.0;
@@ -94,14 +98,42 @@ class WeekBlock extends StatelessWidget {
   Widget _withPeriod(BuildContext context, String period) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final maximum = BonusLevel.superior.fromPercent;
-    final figure = FittedBox(
+    final figureText = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
       child: Text(
         '$percent %',
-        style: AppText.display(49, weight: FontWeight.w800, height: 1),
+        style: AppText.display(
+          showRing ? 27 : 49,
+          weight: FontWeight.w800,
+          height: 1,
+        ),
       ),
     );
+    final figure = showRing
+        ? Semantics(
+            label: '$percent por ciento de la meta del equipo',
+            excludeSemantics: true,
+            child: SizedBox.square(
+              dimension: 92,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CircularProgressIndicator(
+                      value: (percent / 100).clamp(0.0, 1.0),
+                      backgroundColor: const Color(0x85FFFFFF),
+                      color: AppColors.ink,
+                      strokeWidth: 6,
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                  Padding(padding: const EdgeInsets.all(10), child: figureText),
+                ],
+              ),
+            ),
+          )
+        : figureText;
 
     Widget amounts(TextAlign align) => Column(
       crossAxisAlignment: align == TextAlign.end
@@ -121,44 +153,48 @@ class WeekBlock extends StatelessWidget {
       ],
     );
 
-    return ChamferBox(
-      color: AppColors.cyan,
-      cut: 17,
-      padding: const EdgeInsets.fromLTRB(13, 10, 13, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            title,
-            icon: Icons.card_giftcard_rounded,
-            iconColor: AppColors.ink,
-            showRule: false,
-            trailing: Text(
-              period,
-              textAlign: TextAlign.end,
-              style: AppText.mono(11),
-            ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title,
+          icon: Icons.card_giftcard_rounded,
+          iconColor: AppColors.ink,
+          showRule: false,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  period,
+                  textAlign: TextAlign.end,
+                  style: AppText.mono(11),
+                ),
+              ),
+              if (onOpen != null) const Icon(Icons.chevron_right, size: 16),
+            ],
           ),
-          const SizedBox(height: 5),
-          LayoutBuilder(
-            builder: (context, constraints) =>
-                constraints.maxWidth < 218 * scale
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      figure,
-                      const SizedBox(height: 3),
-                      amounts(TextAlign.start),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Flexible(flex: 9, child: figure),
-                      const SizedBox(width: 8),
-                      Expanded(flex: 10, child: amounts(TextAlign.end)),
-                    ],
-                  ),
-          ),
+        ),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth < 218 * scale
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    figure,
+                    const SizedBox(height: 3),
+                    amounts(TextAlign.start),
+                  ],
+                )
+              : Row(
+                  children: [
+                    if (showRing) figure else Flexible(flex: 9, child: figure),
+                    const SizedBox(width: 8),
+                    Expanded(flex: 10, child: amounts(TextAlign.end)),
+                  ],
+                ),
+        ),
+        if (!showRing) ...[
           const SizedBox(height: 7),
           ProgressTrack(
             value: target.isZero
@@ -172,19 +208,32 @@ class WeekBlock extends StatelessWidget {
             markerColor: AppColors.bg,
             height: 7,
           ),
-          if (note case final note?) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.north_east, size: 14),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(note, style: AppText.body(12, FontWeight.w500)),
-                ),
-              ],
-            ),
-          ],
         ],
+        if (note case final note?) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.north_east, size: 14),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(note, style: AppText.body(12, FontWeight.w500)),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+    return ClipPath(
+      clipper: const ChamferClipper(cut: 17),
+      child: Material(
+        color: AppColors.cyan,
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 10, 13, 12),
+            child: content,
+          ),
+        ),
       ),
     );
   }

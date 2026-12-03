@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/refreshable_page.dart';
@@ -13,8 +16,6 @@ import '../domain/team_week.dart';
 import 'week_block.dart';
 import 'week_widgets.dart';
 
-/// «Equipo»: lo cobrado en la semana, los escalones del premio con mi parte y
-/// todas las semanas de la campaña.
 class TeamScreen extends ConsumerWidget {
   const TeamScreen({super.key});
 
@@ -31,7 +32,7 @@ class TeamScreen extends ConsumerWidget {
         const PageTitle('Bono del equipo'),
         const SizedBox(height: 12),
         ...team.when(
-          data: _content,
+          data: (data) => _content(context, data),
           loading: () => const [
             SkeletonBlock(height: 120),
             SizedBox(height: 14),
@@ -48,146 +49,124 @@ class TeamScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _content(TeamWeek team) {
+  List<Widget> _content(BuildContext context, TeamWeek team) {
     final reached = BonusRules.levelFor(team.collected, team.week.target);
-    // Se resalta el escalón alcanzado; si no hay ninguno, la meta (100 %).
-    final highlighted = reached == BonusLevel.none
-        ? BonusLevel.complete
-        : reached;
+    final estimateAt = team.percent >= 100 ? reached : BonusLevel.complete;
     final share = (team.myShareRate * 100).round();
-    final (mark, status) = complianceMark(team.myCompliance);
+    final (kind, status) = complianceMark(team.myCompliance);
+    final estimate = team.tiers
+        .where((tier) => tier.tier == estimateAt)
+        .firstOrNull;
 
     return [
       WeekBlock(
-        title: 'Cobrado',
+        title: 'Cobrado esta semana',
         period: team.week.label,
         percent: team.percent,
         collected: team.collected,
         target: team.week.target,
+        showRing: true,
+        note: reached == BonusLevel.none
+            ? null
+            : 'Bono ${reached.label.toLowerCase()} alcanzado',
       ),
-      const SizedBox(height: 14),
-      const SectionHeader(
-        'Escalones de premio',
-        icon: Icons.emoji_events_outlined,
-      ),
-      _TierTable(
-        header: ['NIVEL', 'VENTAS', 'EQUIPO', 'TU $share %'],
-        rows: [
-          for (final tier in team.tiers)
-            (
-              cells: [
-                '${tier.thresholdPercent} % · ${tier.tier.label.toLowerCase()}',
-                tier.salesNeeded.format(symbol: false),
-                tier.fund.format(symbol: false),
-                tier.myShare.format(symbol: false),
-              ],
-              highlighted: tier.tier == highlighted,
-            ),
+      const SizedBox(height: 12),
+      WeekSection(
+        title: 'Tu avance',
+        icon: Icons.calendar_today_outlined,
+        color: AppColors.weekSurface,
+        trailing: TextLink(
+          'Mi semana',
+          icon: Icons.chevron_right,
+          onTap: () => context.go(AppRoutes.week),
+        ),
+        children: [
+          DetailRow(
+            'Avance ${team.myPartialScorePercent} %',
+            'Mínimo ${team.myMinimumPercent} %',
+          ),
+          if (estimate != null)
+            DetailRow('Tu parte estimada', estimate.myShare.format()),
+          const SizedBox(height: 4),
+          IconStatus(kind, status),
         ],
       ),
-      const SizedBox(height: 6),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 3,
+      const SizedBox(height: 12),
+      WeekSection(
+        title: 'Niveles del bono',
+        icon: Icons.emoji_events_outlined,
         children: [
           Text(
-            'Tu KPI ${team.myPartialScorePercent} % · Mínimo ${team.myMinimumPercent} %',
-            style: AppText.body(13, FontWeight.w600),
+            'Tu parte es el $share % si cumples tu mínimo.',
+            style: AppText.body(13, FontWeight.w500, color: AppColors.muted),
           ),
-          StatusMark(mark, status),
+          for (final tier in team.tiers) ...[
+            const SizedBox(height: 8),
+            _BonusTier(tier, reached: tier.tier == reached),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            'La parte de quien no cumple queda sin repartir.',
+            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
+          ),
         ],
       ),
-      const SizedBox(height: 3),
-      Text(
-        'Montos en Bs. Para cobrar tu parte debes cumplir tu KPI. La parte no ganada no se reparte.',
-        style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
-      ),
-      const SizedBox(height: 14),
-      const SectionHeader(
-        'Todas las semanas',
+      const SizedBox(height: 12),
+      WeekSection(
+        title: 'Semanas de la campaña',
         icon: Icons.calendar_month_outlined,
-        iconColor: AppColors.ink,
+        color: AppColors.receiptSurface,
+        children: [for (final week in team.weeks) _WeekRow(week)],
       ),
-      for (final week in team.weeks) _WeekRow(week),
     ];
   }
 }
 
-typedef _TierCells = ({List<String> cells, bool highlighted});
+class _BonusTier extends StatelessWidget {
+  const _BonusTier(this.tier, {required this.reached});
 
-/// Cuatro columnas que se achican juntas si la letra no entra.
-class _TierTable extends StatelessWidget {
-  const _TierTable({required this.header, required this.rows});
-
-  final List<String> header;
-  final List<_TierCells> rows;
-
-  static const _flex = [16, 9, 9, 8];
-
-  Widget _row(List<Widget> cells) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      for (final (index, cell) in cells.indexed) ...[
-        if (index > 0) const SizedBox(width: 6),
-        Expanded(
-          flex: _flex[index],
-          child: index == 0
-              ? cell
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: cell,
-                ),
-        ),
-      ],
-    ],
-  );
+  final TierRow tier;
+  final bool reached;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 4),
-          child: _row([
-            for (final title in header) Text(title, style: AppText.label()),
-          ]),
-        ),
-        for (final row in rows)
-          Semantics(
-            label:
-                '${row.cells[0]}: ventas ${row.cells[1]}, equipo ${row.cells[2]}, '
-                'tu parte ${row.cells[3]}${row.highlighted ? ' (resaltado)' : ''}',
-            excludeSemantics: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              decoration: BoxDecoration(
-                color: row.highlighted ? AppColors.weekSurface : null,
-                border: const Border(
-                  top: BorderSide(color: AppColors.rule, width: 2),
-                ),
+    final title = '${tier.thresholdPercent} % · ${tier.tier.label}';
+    return ChamferBox(
+      color: reached ? AppColors.commissionSurface : AppColors.bg,
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 8),
+      cut: 9,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (reached)
+            IconStatus(MarkKind.ok, title)
+          else
+            Text(title, style: AppText.body(14, FontWeight.w700)),
+          const SizedBox(height: 2),
+          Wrap(
+            spacing: 12,
+            runSpacing: 2,
+            children: [
+              Text(
+                'Meta ${tier.salesNeeded.formatInline()}',
+                style: AppText.body(12, FontWeight.w500),
               ),
-              child: _row([
-                Text(
-                  row.cells[0],
-                  style: AppText.body(13, FontWeight.w600, height: 1.2),
-                ),
-                Text(row.cells[1], style: AppText.mono(12.5)),
-                Text(row.cells[2], style: AppText.mono(12.5)),
-                Text(
-                  row.cells[3],
-                  style: AppText.mono(
-                    12.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.violet,
-                  ),
-                ),
-              ]),
+              Text(
+                'Equipo ${tier.fund.formatInline()}',
+                style: AppText.body(12, FontWeight.w500),
+              ),
+            ],
+          ),
+          DetailRow(
+            'Tu parte',
+            tier.myShare.format(),
+            valueStyle: AppText.display(
+              17,
+              color: reached ? AppColors.commissionInk : AppColors.ink,
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -200,36 +179,27 @@ class _WeekRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final week = item.week;
-    final weight = item.isCurrent ? FontWeight.w700 : FontWeight.w400;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-      decoration: BoxDecoration(
-        color: item.isCurrent ? AppColors.receiptSurface : null,
-        border: const Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(week.label, style: AppText.body(14, weight)),
-              ),
-              if (item.isCurrent)
-                Text('Actual', style: AppText.body(12, FontWeight.w600)),
-            ],
-          ),
+          if (item.isCurrent)
+            DetailRow(week.label, 'Esta semana')
+          else
+            Text(week.label, style: AppText.body(14, FontWeight.w700)),
           const SizedBox(height: 2),
           Wrap(
-            spacing: 16,
+            spacing: 12,
+            runSpacing: 2,
             children: [
               Text(
-                'meta ${week.target.formatInline()}',
-                style: AppText.mono(12.5),
+                'Meta ${week.target.formatInline()}',
+                style: AppText.body(12.5, FontWeight.w500),
               ),
               Text(
-                'premio ${week.basePrize.formatInline()}',
-                style: AppText.mono(12.5),
+                'Premio ${week.basePrize.formatInline()}',
+                style: AppText.body(12.5, FontWeight.w500),
               ),
             ],
           ),

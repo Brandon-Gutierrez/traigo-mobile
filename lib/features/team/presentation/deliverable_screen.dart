@@ -113,11 +113,10 @@ class _DeliverableBody extends StatelessWidget {
                 deliverable.title,
                 style: AppText.body(16, FontWeight.w600, height: 1.2),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const SectionHeader(
-                'Prueba de aceptación',
+                'Qué se revisa',
                 icon: Icons.fact_check_outlined,
-                iconColor: AppColors.ink,
                 showRule: false,
               ),
               Text(
@@ -125,46 +124,43 @@ class _DeliverableBody extends StatelessWidget {
                 style: AppText.body(14, FontWeight.w400, height: 1.3),
               ),
               const SizedBox(height: 6),
-              Text(
-                'Vence el ${dayMonth(deliverable.dueOn)}',
-                style: AppText.mono(12),
+              DetailRow('Vence', dayMonth(deliverable.dueOn)),
+              const SizedBox(height: 4),
+              IconStatus(
+                deliverableMark(deliverable.status),
+                switch (deliverable.status) {
+                  DeliverableStatus.pending => 'Por enviar',
+                  DeliverableStatus.notValidated => 'Por corregir',
+                  _ => deliverable.status.label,
+                },
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: StatusMark(
-            deliverableMark(deliverable.status),
-            deliverable.status.label,
-          ),
-        ),
         if (deliverable.reviewNote != null) ...[
           const SizedBox(height: 8),
-          SideNote('Jime: ${deliverable.reviewNote}', alert: true),
+          SideNote('Jimena: ${deliverable.reviewNote}', alert: true),
         ],
         if (evidenceUrl != null) ...[
           const SizedBox(height: 14),
-          const SectionHeader('Lo que enviaste', icon: Icons.attach_file),
-          AttachmentRow(
-            kind: attachmentImage(evidenceUrl) == null
-                ? EvidenceKind.link
-                : EvidenceKind.photo,
-            url: evidenceUrl,
-            title: attachmentImage(evidenceUrl) == null
-                ? evidenceUrl.replaceFirst(RegExp(r'^https?://'), '')
-                : attachmentName(evidenceUrl),
+          WeekSection(
+            title: 'Lo que enviaste',
+            icon: Icons.attach_file,
             children: [
-              if (deliveredOn != null)
-                Text(
-                  'Fecha de entrega: ${dayMonth(deliveredOn)}',
-                  style: AppText.body(
-                    12.5,
-                    FontWeight.w400,
-                    color: AppColors.muted,
-                  ),
-                ),
+              AttachmentRow.technical(
+                url: evidenceUrl,
+                children: [
+                  if (deliveredOn != null)
+                    Text(
+                      'Entregada el ${dayMonth(deliveredOn)}',
+                      style: AppText.body(
+                        12.5,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ],
@@ -175,12 +171,8 @@ class _DeliverableBody extends StatelessWidget {
             deliverable: deliverable,
             onSent: () => context.go(tab),
           )
-        else
-          SideNote(switch (deliverable.status) {
-            DeliverableStatus.onTime => 'Jime ya la validó: llegó a tiempo.',
-            DeliverableStatus.late => 'Jime la validó, pero fuera de plazo.',
-            _ => 'Esta semana ya se cerró: no se puede enviar.',
-          }, alert: deliverable.status == DeliverableStatus.late),
+        else if (!deliverable.isValidated)
+          const SideNote('Semana cerrada'),
       ],
     );
   }
@@ -251,6 +243,7 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
   }
 
   Future<void> _send() async {
+    if (_busy || _blockedReason != null) return;
     FocusScope.of(context).unfocus();
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
@@ -269,7 +262,7 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
           );
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Entrega enviada. Jime la va a revisar.')),
+        const SnackBar(content: Text('Entrega enviada para revisión.')),
       );
       refreshTeamData(ref);
       widget.onSent();
@@ -291,8 +284,9 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
     final isLate = _deliveredOn.isAfter(due);
     final date = '${dayMonth(_deliveredOn)}/${_deliveredOn.year}';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Tu entrega',
+      icon: Icons.attach_file,
       children: [
         if (widget.deliverable.status == DeliverableStatus.inReview) ...[
           Text(
@@ -310,31 +304,26 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
             onTap: _busy ? null : _pickDate,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          isLate
-              ? 'Con esta fecha queda fuera de plazo: vencía el ${dayMonth(due)}.'
-              : 'Jime comprueba la fecha al validar.',
-          style: AppText.body(
-            13,
-            isLate ? FontWeight.w600 : FontWeight.w400,
-            color: isLate ? AppColors.alert : AppColors.muted,
+        if (isLate) ...[
+          const SizedBox(height: 6),
+          IconStatus(
+            MarkKind.bad,
+            'Fuera de plazo · Vencía el ${dayMonth(due)}',
           ),
-        ),
+        ],
         const SizedBox(height: 12),
-        Labeled(
-          '¿Qué adjuntas?',
-          child: ChoiceBlocks<_Attach>(
-            options: const [(_Attach.photo, 'Foto'), (_Attach.link, 'Enlace')],
-            selected: _attach,
-            iconFor: (value) => evidenceIcon(
-              value == _Attach.photo ? EvidenceKind.photo : EvidenceKind.link,
-            ),
-            wrapLabels: true,
-            onSelected: (value) {
-              if (!_busy && value != _attach) _edit(() => _attach = value);
-            },
+        ChoiceBlocks<_Attach>(
+          options: const [(_Attach.photo, 'Foto'), (_Attach.link, 'Enlace')],
+          selected: _attach,
+          iconFor: (value) => evidenceIcon(
+            value == _Attach.photo ? EvidenceKind.photo : EvidenceKind.link,
           ),
+          wrapLabels: true,
+          onSelected: _busy
+              ? null
+              : (value) {
+                  if (value != _attach) _edit(() => _attach = value);
+                },
         ),
         const SizedBox(height: 12),
         switch (_attach) {
@@ -353,12 +342,10 @@ class _DeliverableFormState extends ConsumerState<_DeliverableForm> {
             onChanged: (_) => _edit(),
           ),
         },
-        const SizedBox(height: 14),
-        const ReviewSteps(),
         if (error != null) ...[const SizedBox(height: 12), FormError(error)],
         const SizedBox(height: 14),
         CutButton(
-          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar a Jime'),
+          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar'),
           icon: Icons.send_outlined,
           fontSize: 17,
           onPressed: blocked == null ? _send : null,

@@ -214,13 +214,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
             style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
           )
         else
-          AttachmentRow(
-            kind: attachmentImage(url) == null ? EvidenceKind.link : EvidenceKind.photo,
-            url: url,
-            title: attachmentImage(url) == null
-                ? url.replaceFirst(RegExp(r'^https?://'), '')
-                : attachmentName(url),
-          ),
+          AttachmentRow.technical(url: url),
         if (waiting) ...[
           const SizedBox(height: 12),
           Labeled(
