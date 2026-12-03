@@ -37,11 +37,15 @@ class WeekNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final links = [
-      if (shown > 1) TextLink('‹ Semana anterior', onTap: () => onShow(shown - 1)),
-      if (shown < current) TextLink('Semana siguiente ›', onTap: () => onShow(shown + 1)),
+      if (shown > 1)
+        TextLink('‹ Semana anterior', onTap: () => onShow(shown - 1)),
+      if (shown < current)
+        TextLink('Semana siguiente ›', onTap: () => onShow(shown + 1)),
       if (chosen != null) TextLink(pendingLabel, onTap: () => onShow(null)),
     ];
-    return links.isEmpty ? const SizedBox.shrink() : Wrap(spacing: 20, children: links);
+    return links.isEmpty
+        ? const SizedBox.shrink()
+        : Wrap(spacing: 20, children: links);
   }
 }
 
@@ -59,43 +63,14 @@ String timeAgo(DateTime at, DateTime now) {
   return dayLabel(local, now);
 }
 
-/// Una línea de revisión: qué se mira, su valor y si está bien.
-class CheckRow extends StatelessWidget {
-  const CheckRow({super.key, required this.label, required this.value, required this.mark});
-
-  final String label;
-  final String value;
-  final Widget mark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppText.body(13, FontWeight.w400, color: AppColors.muted)),
-                Text(value, style: AppText.mono(15, weight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Flexible(child: mark),
-        ],
-      ),
-    );
-  }
-}
-
-/// Una casilla del diseño. [onChanged] nulo = la marca el sistema.
+/// Control de selección. [onChanged] nulo = la marca el sistema.
 class SquareCheck extends StatelessWidget {
-  const SquareCheck({super.key, required this.checked, this.onChanged, required this.label});
+  const SquareCheck({
+    super.key,
+    required this.checked,
+    this.onChanged,
+    required this.label,
+  });
 
   final bool checked;
   final ValueChanged<bool>? onChanged;
@@ -109,9 +84,12 @@ class SquareCheck extends StatelessWidget {
       height: 28,
       decoration: BoxDecoration(
         color: checked ? AppColors.violet : AppColors.alt,
-        border: const Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+        shape: BoxShape.circle,
+        border: Border.all(color: checked ? AppColors.violet : AppColors.muted),
       ),
-      child: checked ? const Icon(Icons.check, size: 20, color: AppColors.bg) : null,
+      child: checked
+          ? const Icon(Icons.check, size: 20, color: AppColors.bg)
+          : null,
     );
     return Semantics(
       checked: checked,
@@ -133,30 +111,28 @@ class MenuRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
 
   /// `null` = solo informa.
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
             ChamferBox(
-              color: AppColors.receiptSurface,
+              color: AppColors.bg,
               cut: 8,
               padding: EdgeInsets.zero,
               child: SizedBox.square(
@@ -170,14 +146,20 @@ class MenuRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppText.body(15.5, FontWeight.w600)),
-                  Text(
-                    subtitle,
-                    style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
-                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: AppText.body(
+                        12.5,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
+                    ),
                 ],
               ),
             ),
-            if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
+            if (onTap != null)
+              const Icon(Icons.chevron_right, color: AppColors.muted),
           ],
         ),
       ),
@@ -193,7 +175,12 @@ class HintText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.35),
-      );
+    text,
+    style: AppText.body(
+      12.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.35,
+    ),
+  );
 }

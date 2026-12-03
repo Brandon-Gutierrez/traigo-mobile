@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
-import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -37,40 +36,76 @@ class DeliverablesScreen extends StatelessWidget {
         BackLink(backLabel, onTap: () => context.go(backRoute)),
         const PageTitle('Entregas de Sistemas', size: 28),
         const SizedBox(height: 4),
-        Text(
-          'El primer bono pide las 4 de cada uno, validadas y a tiempo.',
-          style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
+        const HintText(
+          'Para el primer bono, cada persona necesita sus 4 entregas validadas a tiempo.',
         ),
       ],
       builder: (context, ref, deliverables) {
-        final members = {for (final d in deliverables) d.memberName ?? ''};
+        final reviewing = <Deliverable>[];
+        final awaiting = <Deliverable>[];
+        final validated = <Deliverable>[];
+        for (final delivery in deliverables) {
+          switch (delivery.status) {
+            case DeliverableStatus.inReview:
+              reviewing.add(delivery);
+            case DeliverableStatus.pending || DeliverableStatus.notValidated:
+              awaiting.add(delivery);
+            case DeliverableStatus.onTime || DeliverableStatus.late:
+              validated.add(delivery);
+          }
+        }
         return [
-          for (final member in members) ...[
-            const SizedBox(height: 14),
-            SectionHeader(
-              '$member · ${deliverables.where((d) => d.memberName == member && d.status == DeliverableStatus.onTime).length} '
-              'de ${deliverables.where((d) => d.memberName == member).length}',
+          if (deliverables.isEmpty) const HintText('Todavía no hay entregas.'),
+          for (final (title, icon, color, items) in [
+            (
+              'Por revisar',
+              Icons.rate_review_outlined,
+              AppColors.weekSurface,
+              reviewing,
             ),
-            for (final d in deliverables.where((d) => d.memberName == member))
-              OpenRow(
-                onTap: () => context.go(routeFor(d.id)),
+            (
+              'Por enviar o corregir',
+              Icons.schedule_outlined,
+              AppColors.alt,
+              awaiting,
+            ),
+            ('Validadas', Icons.task_alt, AppColors.receiptSurface, validated),
+          ])
+            if (items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              WeekSection(
+                title: title,
+                icon: icon,
+                color: color,
                 children: [
-                  Text(d.title, style: AppText.body(14.5, FontWeight.w600, height: 1.2)),
-                  Text(
-                    'VENCE ${dayMonth(d.dueOn)}'
-                    '${d.deliveredOn == null ? '' : ' · REAL ${dayMonth(d.deliveredOn!)}'}',
-                    style: AppText.mono(11.5, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 3),
-                  StatusMark(deliverableMark(d.status), d.status.label),
+                  for (final d in items)
+                    OpenRow(
+                      showRule: false,
+                      onTap: () => context.go(routeFor(d.id)),
+                      children: [
+                        Text(
+                          d.title,
+                          style: AppText.body(
+                            14.5,
+                            FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                        HintText(
+                          [
+                            d.memberName,
+                            'Vence ${dayMonth(d.dueOn)}',
+                            if (d.deliveredOn case final date?)
+                              'Entregada ${dayMonth(date)}',
+                          ].nonNulls.join(' · '),
+                        ),
+                        const SizedBox(height: 4),
+                        IconStatus(deliverableMark(d.status), d.status.label),
+                      ],
+                    ),
                 ],
               ),
-          ],
-          const SizedBox(height: 10),
-          const HintText(
-            'El avance parcial no habilita el bono. Valida solo con la prueba de '
-            'aceptación y su evidencia.',
-          ),
+            ],
         ];
       },
     );
@@ -93,7 +128,9 @@ class DeliverableReviewScreen extends StatelessWidget {
       provider: controlDeliverablesProvider,
       header: [BackLink('Entregas', onTap: () => context.go(listRoute))],
       builder: (context, ref, deliverables) {
-        final deliverable = deliverables.where((d) => d.id == deliverableId).firstOrNull;
+        final deliverable = deliverables
+            .where((d) => d.id == deliverableId)
+            .firstOrNull;
         if (deliverable == null) {
           return [
             Text(
@@ -103,7 +140,11 @@ class DeliverableReviewScreen extends StatelessWidget {
           ];
         }
         return [
-          _ReviewBody(deliverable, listRoute: listRoute, key: ValueKey(deliverable.id)),
+          _ReviewBody(
+            deliverable,
+            listRoute: listRoute,
+            key: ValueKey(deliverable.id),
+          ),
         ];
       },
     );
@@ -143,7 +184,9 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     final date = _deliveredOn!;
     final ok = await runPanelAction(
       context,
-      () => ref.read(reviewRepositoryProvider).validateDeliverable(_d.id, deliveredOn: date),
+      () => ref
+          .read(reviewRepositoryProvider)
+          .validateDeliverable(_d.id, deliveredOn: date),
       success: 'Entrega validada.',
     );
     if (ok && mounted) context.go(widget.listRoute);
@@ -161,7 +204,9 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     if (reason == null || !mounted) return;
     final ok = await runPanelAction(
       context,
-      () => ref.read(reviewRepositoryProvider).rejectDeliverable(_d.id, note: reason),
+      () => ref
+          .read(reviewRepositoryProvider)
+          .rejectDeliverable(_d.id, note: reason),
       success: 'Entrega no validada.',
     );
     if (ok && mounted) context.go(widget.listRoute);
@@ -172,7 +217,9 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     final d = _d;
     final url = d.evidenceUrl;
     final date = _deliveredOn;
-    final dateText = date == null ? 'Sin fecha' : '${dayMonth(date)}/${date.year}';
+    final dateText = date == null
+        ? 'Sin fecha'
+        : '${dayMonth(date)}/${date.year}';
     final late = date != null && date.isAfter(d.dueOn);
     final waiting = d.status == DeliverableStatus.inReview;
 
@@ -181,40 +228,50 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
       children: [
         Text('Revisar entrega', style: AppText.display(26, height: 1.15)),
         const SizedBox(height: 10),
-        ChamferBox(
-          color: AppColors.alt,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text((d.memberName ?? '').toUpperCase(),
-                  style: AppText.mono(11.5, color: AppColors.muted)),
-              Text(d.title, style: AppText.body(16, FontWeight.w600, height: 1.2)),
-              const SizedBox(height: 8),
-              Text('PRUEBA DE ACEPTACIÓN', style: AppText.label()),
-              Text(d.acceptanceTest, style: AppText.body(14, FontWeight.w400, height: 1.3)),
+        WeekSection(
+          title: d.title,
+          icon: Icons.fact_check_outlined,
+          color: AppColors.weekSurface,
+          children: [
+            HintText(
+              [d.memberName, 'Vence ${dayMonth(d.dueOn)}'].nonNulls.join(' · '),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Prueba de aceptación',
+              style: AppText.body(14, FontWeight.w600),
+            ),
+            Text(
+              d.acceptanceTest,
+              style: AppText.body(14, FontWeight.w400, height: 1.3),
+            ),
+            const SizedBox(height: 8),
+            IconStatus(deliverableMark(d.status), d.status.label),
+            if (d.reviewNote != null) ...[
               const SizedBox(height: 6),
-              Text('VENCE ${dayMonth(d.dueOn)}', style: AppText.mono(12)),
+              Text(
+                'Tu nota: ${d.reviewNote}',
+                style: AppText.body(
+                  13,
+                  FontWeight.w600,
+                  color: AppColors.alert,
+                ),
+              ),
             ],
-          ),
+          ],
         ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: StatusMark(deliverableMark(d.status), d.status.label),
-        ),
-        if (d.reviewNote != null) ...[
-          const SizedBox(height: 8),
-          SideNote('Tu nota: ${d.reviewNote}', alert: true),
-        ],
         const SizedBox(height: 12),
-        const SectionHeader('Evidencia', icon: Icons.attach_file),
-        if (url == null)
-          Text(
-            'Todavía no la envió.',
-            style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
-          )
-        else
-          AttachmentRow.technical(url: url),
+        WeekSection(
+          title: 'Evidencia',
+          icon: Icons.attach_file,
+          color: AppColors.receiptSurface,
+          children: [
+            if (url == null)
+              const HintText('Todavía no la envió.')
+            else
+              AttachmentRow.technical(url: url),
+          ],
+        ),
         if (waiting) ...[
           const SizedBox(height: 12),
           Labeled(
@@ -227,14 +284,23 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            late ? 'Quedará fuera de plazo: vencía el ${dayMonth(d.dueOn)}.' : 'Quedará a tiempo.',
-            style: AppText.body(13, FontWeight.w600,
-                color: late ? AppColors.alert : AppColors.violet),
-          ),
+          if (date != null)
+            IconStatus(
+              late ? MarkKind.bad : MarkKind.ok,
+              late ? 'Fuera de plazo' : 'A tiempo',
+            ),
           const SizedBox(height: 12),
-          ActionButton(label: 'Validar', onPressed: date == null ? null : _validate),
-          Center(child: TextLink('No validar…', color: AppColors.ink, onTap: _reject)),
+          ActionButton(
+            label: 'Validar',
+            onPressed: date == null ? null : _validate,
+          ),
+          Center(
+            child: TextLink(
+              'No validar…',
+              color: AppColors.ink,
+              onTap: _reject,
+            ),
+          ),
         ],
       ],
     );

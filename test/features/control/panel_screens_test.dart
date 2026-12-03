@@ -142,7 +142,7 @@ void main() {
       await scrollAndTap(
           tester, find.text('Compra en línea probada de principio a fin'));
 
-      expect(find.text('Quedará a tiempo.'), findsOneWidget);
+      expect(find.text('A tiempo'), findsOneWidget);
       await scrollAndTap(tester, find.text('Validar'));
 
       expect(find.text('Entrega validada.'), findsOneWidget);
@@ -155,14 +155,14 @@ void main() {
       await scrollAndTap(tester, find.text('Ver cumplimiento'));
       await scrollAndTap(tester, find.text('Kim'));
 
-      expect(find.text('Indicadores'), findsOneWidget);
+      expect(find.text('Sus metas'), findsOneWidget);
       final first = backendOf(tester).team.weekOf('5').indicators.first.indicator;
       await scrollAndTap(tester, find.text(first.name));
 
       expect(find.text('Revisar evidencia'), findsOneWidget);
       await tester.tap(backTo('Indicadores'));
       await tester.pumpAndSettle();
-      expect(find.text('Indicadores'), findsOneWidget);
+      expect(find.text('Sus metas'), findsOneWidget);
     });
   });
 
@@ -314,7 +314,7 @@ void main() {
       await scrollAndTap(tester, find.text('Enviar a Dirección'));
 
       expect(find.text('Enviado a Dirección.'), findsOneWidget);
-      expect(find.text('ESPERANDO A DIRECCIÓN'), findsOneWidget);
+      expect(find.text('Esperando a Dirección'), findsOneWidget);
       expect(find.text('Por definir → 5 %'), findsOneWidget);
     });
 

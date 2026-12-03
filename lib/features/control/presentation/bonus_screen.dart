@@ -14,7 +14,8 @@ import '../../auth/application/session_controller.dart';
 import '../../auth/domain/auth.dart';
 import '../../orders/presentation/order_widgets.dart';
 import '../../team/domain/bonus.dart';
-import '../../team/presentation/week_widgets.dart' show complianceMark;
+import '../../team/presentation/week_widgets.dart'
+    show WeekSection, complianceMark;
 import '../application/control_providers.dart';
 import '../domain/payouts.dart';
 import 'panel_widgets.dart';
@@ -28,12 +29,12 @@ class BonusScreen extends StatelessWidget {
   final int? weekNumber;
 
   static String _statusLine(WeekClosingStatus status) => switch (status) {
-        WeekClosingStatus.open => 'calculados, sin enviar',
-        WeekClosingStatus.sent => 'pendiente de autorización',
-        WeekClosingStatus.returned => 'devuelto a Jime',
-        WeekClosingStatus.authorized => 'autorizado',
-        WeekClosingStatus.paid => 'pagado',
-      };
+    WeekClosingStatus.open => 'Por enviar',
+    WeekClosingStatus.sent => 'Por autorizar',
+    WeekClosingStatus.returned => 'Por corregir',
+    WeekClosingStatus.authorized => 'Autorizado',
+    WeekClosingStatus.paid => 'Pagado',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -46,8 +47,10 @@ class BonusScreen extends StatelessWidget {
             ? 'Sin premio · $percent %'
             : '${bonus.level.label} · $percent %';
         return [
-          PageTitle('Bonos de la semana',
-              subtitle: '${bonus.week.label} · ${_statusLine(bonus.status)}'),
+          PageTitle(
+            'Bonos de la semana',
+            subtitle: '${bonus.week.label} · ${_statusLine(bonus.status)}',
+          ),
           WeekNav(
             shown: bonus.weekNumber,
             current: bonus.currentWeek,
@@ -56,54 +59,45 @@ class BonusScreen extends StatelessWidget {
             onShow: (week) => context.go(AppRoutes.bonusesWeek(week)),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ChamferBox(
-              color: AppColors.cyan,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('NIVEL ALCANZADO', style: AppText.label(color: AppColors.ink)),
-                  Text(level, style: AppText.display(28, weight: FontWeight.w800, height: 1.15)),
-                  Text(
-                    'Premio base ${bonus.week.basePrize.formatInline()} × factor '
-                    '${bonus.releaseFactor.toStringAsFixed(2).replaceFirst('.', ',')}',
-                    style: AppText.body(13.5, FontWeight.w400),
-                  ),
-                ],
+          WeekSection(
+            title: 'Pago del equipo',
+            icon: Icons.emoji_events_outlined,
+            color: AppColors.commissionSurface,
+            children: [
+              DetailRow(
+                'Total a pagar',
+                bonus.payable.format(),
+                valueStyle: AppText.display(24, color: AppColors.commissionInk),
               ),
-            ),
+              DetailRow('No distribuido', bonus.unpaid.format()),
+              const SizedBox(height: 4),
+              Text(level, style: AppText.body(14, FontWeight.w600)),
+              HintText(
+                'Premio base ${bonus.week.basePrize.formatInline()} · '
+                '${(bonus.releaseFactor * 100).round()} % del premio',
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          const SectionHeader('Reparto', icon: Icons.groups_outlined),
-          for (final row in bonus.members)
+          const SectionHeader(
+            'Reparto',
+            icon: Icons.groups_outlined,
+            showRule: false,
+          ),
+          for (final row in bonus.members) ...[
+            const SizedBox(height: 8),
             _BonusRowView(
               bonus,
               row,
-              canPay: role == MemberRole.control &&
+              canPay:
+                  role == MemberRole.control &&
                   (bonus.status == WeekClosingStatus.authorized ||
                       bonus.status == WeekClosingStatus.paid),
               key: ValueKey('bonus-${row.id}'),
             ),
-          const ColoredBox(color: AppColors.ink, child: SizedBox(height: 3)),
-          const SizedBox(height: 4),
-          LeaderRow(
-            'Total a pagar',
-            bonus.payable.format(),
-            labelStyle: AppText.body(17, FontWeight.w700),
-            valueStyle: AppText.mono(17, weight: FontWeight.w700, color: AppColors.violet),
-          ),
-          LeaderRow(
-            'No distribuido',
-            bonus.unpaid.format(),
-            labelStyle: AppText.body(15, FontWeight.w400, color: AppColors.muted),
-          ),
-          const SizedBox(height: 8),
-          const HintText(
-            'Se paga solo con la autorización de Dirección. Lo que alguien no gana no '
-            'se reparte a los demás.',
-          ),
-          if (role == MemberRole.management && bonus.status == WeekClosingStatus.sent) ...[
+          ],
+          if (role == MemberRole.management &&
+              bonus.status == WeekClosingStatus.sent) ...[
             const SizedBox(height: 12),
             CutButton(
               label: 'Revisar y autorizar',
@@ -147,16 +141,16 @@ class _BonusRowView extends ConsumerWidget {
       if (!ok || !context.mounted) return;
       await runPanelAction(
         context,
-        () => ref.read(payoutsRepositoryProvider).markBonusPaid(bonus.weekNumber, row.id),
+        () => ref
+            .read(payoutsRepositoryProvider)
+            .markBonusPaid(bonus.weekNumber, row.id),
         success: 'Pago de ${row.name} registrado.',
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
+    return ChamferBox(
+      color: AppColors.alt,
+      cut: 9,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -167,21 +161,27 @@ class _BonusRowView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${row.name} · ${(row.shareRate * 100).round()} %',
-                        style: AppText.body(14.5, FontWeight.w600)),
-                    StatusMark(kind, text),
+                    Text(
+                      '${row.name} · ${(row.shareRate * 100).round()} %',
+                      style: AppText.body(14.5, FontWeight.w600),
+                    ),
+                    IconStatus(kind, text),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                row.amount?.format() ?? '—',
-                style: AppText.mono(15, weight: FontWeight.w700),
+              Flexible(
+                child: Text(
+                  row.amount?.format() ?? 'Sin pago',
+                  style: AppText.mono(15, weight: FontWeight.w700),
+                ),
               ),
             ],
           ),
-          if (aside != null) Text(aside, textAlign: TextAlign.right, style: muted),
-          if (row.closedReason != null) Text('Cerrado por Jime: ${row.closedReason}', style: muted),
+          if (aside != null)
+            Text(aside, textAlign: TextAlign.right, style: muted),
+          if (row.closedReason != null)
+            Text('Jimena: ${row.closedReason}', style: muted),
           if (paidAt != null)
             Text('Pagado ${longDate(paidAt, today)}', style: muted)
           else if (canPay && row.compliance == Compliance.passes)

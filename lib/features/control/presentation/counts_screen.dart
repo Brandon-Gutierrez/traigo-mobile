@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
-import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
+import '../../team/presentation/week_widgets.dart';
 import '../../warehouse/application/warehouse_providers.dart';
 import '../../warehouse/presentation/stock_screen.dart';
 import 'panel_widgets.dart';
@@ -23,18 +23,23 @@ class ControlCountsScreen extends StatelessWidget {
         BackLink('Más', onTap: () => context.go(AppRoutes.more)),
         const PageTitle('Inventario y conteos', size: 28),
         const SizedBox(height: 4),
-        const HintText('Compara el conteo físico con el sistema. Almacén hace los ajustes.'),
-        const SizedBox(height: 10),
-        const SectionHeader('Conteos', icon: Icons.inventory_2_outlined),
+        const HintText('Almacén hace los ajustes de stock.'),
+        const SizedBox(height: 12),
       ],
       builder: (context, ref, counts) => [
-        if (counts.isEmpty)
-          Text(
-            'Todavía no hay conteos.',
-            style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
-          ),
-        for (final count in counts)
-          CountRow(count, onTap: () => context.go(AppRoutes.moreCount(count.id))),
+        WeekSection(
+          title: 'Conteos',
+          icon: Icons.inventory_2_outlined,
+          color: AppColors.receiptSurface,
+          children: [
+            if (counts.isEmpty) const HintText('Todavía no hay conteos.'),
+            for (final count in counts)
+              CountRow(
+                count,
+                onTap: () => context.go(AppRoutes.moreCount(count.id)),
+              ),
+          ],
+        ),
       ],
     );
   }

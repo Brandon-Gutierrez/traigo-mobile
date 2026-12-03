@@ -4,9 +4,13 @@ import 'package:traigo/core/demo/demo_backend.dart';
 import 'package:traigo/core/money/money.dart';
 import 'package:traigo/core/network/api_exception.dart';
 import 'package:traigo/core/providers.dart';
+import 'package:traigo/core/theme/app_theme.dart';
+import 'package:traigo/core/ui/ficha.dart';
 import 'package:traigo/features/auth/domain/auth.dart';
 import 'package:traigo/features/control/domain/control_summary.dart';
 import 'package:traigo/features/team/domain/bonus.dart';
+import 'package:traigo/features/team/presentation/week_block.dart';
+import 'package:traigo/features/team/presentation/week_widgets.dart';
 
 import '../../support/test_app.dart';
 
@@ -62,11 +66,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  void expectCard(WidgetTester tester, String title, Color color) {
+    final card = tester.widget<WeekSection>(
+      find.byWidgetPredicate((widget) => widget is WeekSection && widget.title == title),
+    );
+    expect(card.color, color);
+  }
+
   testWidgets('Jime ve la semana, lo pendiente, el equipo y el bono', (tester) async {
     await openAs(tester, 'JIM-01');
 
     expect(find.text('Hola, Jimena'), findsOneWidget);
-    expect(find.text('CONTROL · JIM-01'), findsOneWidget);
+    expect(find.text('Control · JIM-01'), findsOneWidget);
     expect(find.text('1–6 dic'), findsOneWidget);
     expect(find.text('Al domingo 6'), findsOneWidget);
     expect(find.text('104 %'), findsOneWidget);
@@ -82,7 +93,11 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
-    expect(find.text('Equipo esta semana'), findsOneWidget);
+    expectCard(tester, 'Por revisar hoy', AppColors.receiptSurface);
+    expectCard(tester, 'Avance del equipo', AppColors.weekSurface);
+    expectCard(tester, 'Bono por autorizar', AppColors.commissionSurface);
+    expect(tester.widget<WeekBlock>(find.byType(WeekBlock)).showRing, isTrue);
+    expect(find.byType(LeaderRow), findsNothing);
     expect(find.text('Cumple'), findsNWidgets(4));
     expect(find.text('No cumple'), findsOneWidget);
     expect(find.text('Pendiente'), findsOneWidget);
@@ -132,8 +147,11 @@ void main() {
     await openAs(tester, 'DIR-08');
 
     expect(find.text('Hola, Miguel'), findsOneWidget);
-    expect(find.text('DIRECCIÓN · DIR-08'), findsOneWidget);
-    expect(find.text('Por validar de Jimena'), findsOneWidget);
+    expect(find.text('Dirección · DIR-08'), findsOneWidget);
+    expectCard(tester, 'Por validar de Jimena', AppColors.receiptSurface);
+    expectCard(tester, 'Avance del equipo', AppColors.weekSurface);
+    expectCard(tester, 'Bono por autorizar', AppColors.commissionSurface);
+    expect(find.text('Revisar cobros QR'), findsOneWidget);
     expect(find.text('Ver pendientes'), findsNothing);
     expect(find.text('A pagar si autorizas'), findsOneWidget);
 

@@ -13,6 +13,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/error_panel.dart';
@@ -22,6 +23,8 @@ import '../../../core/ui/refreshable_page.dart';
 import '../../../core/ui/skeleton_block.dart';
 import '../../orders/domain/orders.dart';
 import '../../orders/presentation/order_widgets.dart';
+import '../../catalog/presentation/product_art.dart';
+import '../../team/presentation/week_widgets.dart' show WeekSection;
 import '../application/control_providers.dart';
 import '../domain/control_orders.dart';
 import 'panel_widgets.dart';
@@ -30,7 +33,8 @@ class ControlOrdersScreen extends ConsumerStatefulWidget {
   const ControlOrdersScreen({super.key});
 
   @override
-  ConsumerState<ControlOrdersScreen> createState() => _ControlOrdersScreenState();
+  ConsumerState<ControlOrdersScreen> createState() =>
+      _ControlOrdersScreenState();
 }
 
 class _ControlOrdersScreenState extends ConsumerState<ControlOrdersScreen> {
@@ -71,13 +75,13 @@ class _ControlOrdersScreenState extends ConsumerState<ControlOrdersScreen> {
     return RefreshablePage(
       onRefresh: () {
         ref.invalidate(controlOrdersProvider);
-        return ref.read(controlOrdersProvider((search: _query, page: 1)).future);
+        return ref.read(
+          controlOrdersProvider((search: _query, page: 1)).future,
+        );
       },
       children: [
         BackLink('Más', onTap: () => context.go(AppRoutes.more)),
         const PageTitle('Pedidos'),
-        const SizedBox(height: 4),
-        const HintText('Abre un pedido para registrar una devolución o anular un duplicado.'),
         const SizedBox(height: 10),
         LabeledField(
           label: 'Buscar por número o cliente',
@@ -88,7 +92,10 @@ class _ControlOrdersScreenState extends ConsumerState<ControlOrdersScreen> {
         ),
         const SizedBox(height: 8),
         if (orders.isEmpty && first.isLoading)
-          for (var i = 0; i < 3; i++) ...const [SizedBox(height: 8), SkeletonBlock(height: 70)]
+          for (var i = 0; i < 3; i++) ...const [
+            SizedBox(height: 8),
+            SkeletonBlock(height: 70),
+          ]
         else if (orders.isEmpty && first.hasError)
           ErrorPanel(
             message: errorMessage(first.error!),
@@ -98,7 +105,9 @@ class _ControlOrdersScreenState extends ConsumerState<ControlOrdersScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              _query.isEmpty ? 'Todavía no hay pedidos.' : 'Ningún pedido con «$_query».',
+              _query.isEmpty
+                  ? 'Todavía no hay pedidos.'
+                  : 'Ningún pedido con «$_query».',
               style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
             ),
           )
@@ -138,43 +147,63 @@ class _ControlOrderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final order = row.order;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ClipPath(
+        clipper: const ChamferClipper(cut: 9),
+        child: Material(
+          color: AppColors.alt,
+          child: MergeSemantics(
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(11),
+                child: Row(
                   children: [
-                    Text(
-                      '${order.number}  ${shortDate(order.createdAt, today)} · ${_soldBy(row)}',
-                      style: AppText.mono(11.5, color: AppColors.muted),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${order.number}  ${shortDate(order.createdAt, today)} · ${_soldBy(row)}',
+                            style: AppText.mono(11.5, color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            order.customerName,
+                            style: AppText.body(
+                              15.5,
+                              FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            order.itemsLabel,
+                            style: AppText.body(
+                              13,
+                              FontWeight.w400,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          OrderStatusMark(order.status),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      order.customerName,
-                      style: AppText.body(15.5, FontWeight.w600, height: 1.2),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        order.total.format(),
+                        textAlign: TextAlign.end,
+                        style: AppText.display(17),
+                      ),
                     ),
-                    Text(
-                      order.itemsLabel,
-                      style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 3),
-                    OrderStatusMark(order.status),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right, color: AppColors.muted),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Text(order.total.format(), style: AppText.display(17)),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
-            ],
+            ),
           ),
         ),
       ),
@@ -191,7 +220,9 @@ class ControlOrderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AsyncPage(
       provider: controlOrderProvider(orderId),
-      header: [BackLink('Pedidos', onTap: () => context.go(AppRoutes.moreOrders))],
+      header: [
+        BackLink('Pedidos', onTap: () => context.go(AppRoutes.moreOrders)),
+      ],
       builder: (context, ref, order) => [_ControlOrderBody(order)],
     );
   }
@@ -212,67 +243,116 @@ class _ControlOrderBody extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '${summary.number} · ${longDate(summary.createdAt, today)}'.toUpperCase(),
-          style: AppText.mono(12, color: AppColors.muted),
-        ),
-        const SizedBox(height: 2),
-        Text(summary.customerName, style: AppText.display(26, height: 1.15)),
-        const SizedBox(height: 6),
-        Align(alignment: Alignment.centerLeft, child: OrderStatusMark(summary.status)),
-        if (order.voidReason != null) ...[
-          const SizedBox(height: 8),
-          HintText('Motivo: ${order.voidReason}'),
-        ],
-        if (order.duplicateOfNumber != null) ...[
-          const SizedBox(height: 8),
-          HintText('Anulado porque duplica el pedido ${order.duplicateOfNumber}.'),
-        ],
-        const SizedBox(height: 12),
-        const SectionHeader('Productos', icon: Icons.inventory_2_outlined),
-        for (final line in detail.lines)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(line.itemCode, style: AppText.mono(11, color: AppColors.muted)),
-                      Text(line.name, style: AppText.body(15, FontWeight.w600, height: 1.2)),
-                      Text(
-                        '${line.quantity} × ${line.unitPrice.formatInline()} · '
-                        '${line.priceType.label}',
-                        style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(line.total.format(), style: AppText.display(16)),
-              ],
+        WeekSection(
+          title: summary.customerName,
+          icon: Icons.receipt_long_outlined,
+          color: AppColors.receiptSurface,
+          children: [
+            Text(
+              '${summary.number} · ${longDate(summary.createdAt, today)}',
+              style: AppText.mono(12, color: AppColors.muted),
             ),
-          ),
-        LeaderRow(
-          'Total',
-          summary.total.format(),
-          labelStyle: AppText.body(17, FontWeight.w700),
-          valueStyle: AppText.mono(17, weight: FontWeight.w700),
+            const SizedBox(height: 4),
+            Text(summary.total.format(), style: AppText.display(26)),
+            const SizedBox(height: 4),
+            OrderStatusMark(summary.status),
+            if (order.voidReason != null) ...[
+              const SizedBox(height: 8),
+              HintText('Motivo: ${order.voidReason}'),
+            ],
+            if (order.duplicateOfNumber != null) ...[
+              const SizedBox(height: 8),
+              HintText(
+                'Anulado porque duplica el pedido ${order.duplicateOfNumber}.',
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 12),
-        const SectionHeader('Pago'),
-        LeaderRow('Método', summary.paymentMethod.label),
-        if (payment != null) LeaderRow('Cobro', _paymentStatus(payment.status)),
-        if (payment?.reference != null) LeaderRow('Referencia', payment!.reference!),
+        WeekSection(
+          title: 'Productos',
+          icon: Icons.inventory_2_outlined,
+          children: [
+            for (final line in detail.lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    ProductTile(
+                      category: line.category,
+                      imageUrl: line.imageUrl,
+                      size: 36,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            line.itemCode,
+                            style: AppText.mono(11, color: AppColors.muted),
+                          ),
+                          Text(
+                            line.name,
+                            style: AppText.body(
+                              15,
+                              FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            '${line.quantity} × ${line.unitPrice.formatInline()} · '
+                            '${line.priceType.label}',
+                            style: AppText.body(
+                              13,
+                              FontWeight.w400,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        line.total.format(),
+                        textAlign: TextAlign.end,
+                        style: AppText.display(16),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
-        const SectionHeader('Venta y entrega', icon: Icons.local_shipping_outlined),
-        LeaderRow('La registró', order.sellerName ?? 'Tienda web'),
-        LeaderRow('Llegó por', detail.origin.label),
-        LeaderRow('Entrega', detail.deliveryType.label),
-        if (detail.promisedAt != null)
-          LeaderRow('Acordada', longDate(detail.promisedAt!, today)),
-        if (detail.customerPhone != null) LeaderRow('WhatsApp', detail.customerPhone!),
+        WeekSection(
+          title: 'Pago',
+          icon: paymentIcon(summary.paymentMethod),
+          color: AppColors.receiptSurface,
+          children: [
+            DetailRow('Método', summary.paymentMethod.label),
+            if (payment != null)
+              DetailRow('Cobro', _paymentStatus(payment.status)),
+            if (payment?.reference != null)
+              DetailRow('Referencia', payment!.reference!),
+          ],
+        ),
+        const SizedBox(height: 12),
+        WeekSection(
+          title: 'Venta y entrega',
+          icon: Icons.local_shipping_outlined,
+          color: AppColors.weekSurface,
+          children: [
+            DetailRow('La registró', order.sellerName ?? 'Tienda web'),
+            DetailRow('Llegó por', detail.origin.label),
+            DetailRow('Entrega', detail.deliveryType.label),
+            if (detail.promisedAt != null)
+              DetailRow('Acordada', longDate(detail.promisedAt!, today)),
+            if (detail.customerPhone != null)
+              DetailRow('WhatsApp', detail.customerPhone!),
+          ],
+        ),
         if (order.canReturn) ...[
           const SizedBox(height: 14),
           CutButton(
@@ -300,12 +380,12 @@ class _ControlOrderBody extends ConsumerWidget {
   }
 
   static String _paymentStatus(PaymentStatus status) => switch (status) {
-        PaymentStatus.pending => 'Sin pagar',
-        PaymentStatus.submitted => 'Por confirmar',
-        PaymentStatus.confirmed => 'Confirmado',
-        PaymentStatus.rejected => 'Rechazado',
-        PaymentStatus.reversed => 'Revertido',
-      };
+    PaymentStatus.pending => 'Sin pagar',
+    PaymentStatus.submitted => 'Por confirmar',
+    PaymentStatus.confirmed => 'Confirmado',
+    PaymentStatus.rejected => 'Rechazado',
+    PaymentStatus.reversed => 'Revertido',
+  };
 
   Future<void> _return(BuildContext context, WidgetRef ref) async {
     final delivered = order.detail.summary.status == OrderStatus.delivered;
@@ -345,13 +425,15 @@ class _ControlOrderBody extends ConsumerWidget {
       useRootNavigator: true,
       backgroundColor: AppColors.bg,
       shape: const RoundedRectangleBorder(),
-      builder: (_) => _OriginalPicker(exclude: summary.id, customer: summary.customerName),
+      builder: (_) =>
+          _OriginalPicker(exclude: summary.id, customer: summary.customerName),
     );
     if (original == null || !context.mounted) return;
     final ok = await confirmAction(
       context,
       title: '¿Anular ${summary.number}?',
-      body: 'Queda anulado como duplicado de ${original.order.number} '
+      body:
+          'Queda anulado como duplicado de ${original.order.number} '
           '(${original.order.customerName}, ${original.order.total.formatInline()}). '
           'No se puede deshacer.',
       action: 'Anular',
@@ -399,8 +481,11 @@ class _OriginalPickerState extends ConsumerState<_OriginalPicker> {
     final candidates = [
       for (final row in page.value?.items ?? const <ControlOrderSummary>[])
         if (row.order.id != widget.exclude &&
-            !const {OrderStatus.cancelled, OrderStatus.expired, OrderStatus.returned}
-                .contains(row.order.status))
+            !const {
+              OrderStatus.cancelled,
+              OrderStatus.expired,
+              OrderStatus.returned,
+            }.contains(row.order.status))
           row,
     ];
     return Padding(
@@ -434,7 +519,11 @@ class _OriginalPickerState extends ConsumerState<_OriginalPicker> {
             else if (candidates.isEmpty)
               const HintText('No hay otro pedido con esa búsqueda.'),
             for (final row in candidates)
-              _ControlOrderRow(row, today: today, onTap: () => Navigator.pop(context, row)),
+              _ControlOrderRow(
+                row,
+                today: today,
+                onTap: () => Navigator.pop(context, row),
+              ),
           ],
         ),
       ),

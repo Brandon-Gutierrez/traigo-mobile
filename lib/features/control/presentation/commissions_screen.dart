@@ -7,27 +7,40 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
+import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/auth.dart';
-import '../../team/presentation/week_widgets.dart' show SideNote;
+import '../../management/domain/authorizations.dart';
+import '../../team/presentation/week_widgets.dart' show SideNote, WeekSection;
 import '../application/control_providers.dart';
 import '../domain/payouts.dart';
-import 'panel_widgets.dart';
 
 const _months = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 String monthName(String key) => _months[int.parse(key.split('-')[1]) - 1];
 
 /// `31 dic`.
-String _shortDay(DateTime date) => '${date.day} ${_months[date.month - 1].substring(0, 3)}';
+String _shortDay(DateTime date) =>
+    '${date.day} ${_months[date.month - 1].substring(0, 3)}';
 
-String _capitalized(String text) => '${text[0].toUpperCase()}${text.substring(1)}';
+String _capitalized(String text) =>
+    '${text[0].toUpperCase()}${text.substring(1)}';
 
 /// La comisión del mes de quienes venden. Jime la envía cuando el mes termina.
 class CommissionsScreen extends ConsumerStatefulWidget {
@@ -56,7 +69,7 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
         final previous = view.previous;
         return [
           if (previous != null)
-            UnderlineTabs<String>(
+            FilterPills<String>(
               options: [
                 for (final key in [previous, view.current])
                   (key, _capitalized(monthName(key))),
@@ -70,19 +83,26 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
     );
   }
 
-  List<Widget> _content(BuildContext context, WidgetRef ref, MonthCommissions data) {
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    MonthCommissions data,
+  ) {
     final role = ref.watch(sessionControllerProvider).value?.member.role;
     final today = ref.watch(todayProvider)();
     final settlesOn = data.settlesOn;
     final sendFrom = settlesOn?.add(const Duration(days: 1));
     final monthEnded = sendFrom != null && !today.isBefore(sendFrom);
     final total = data.total;
-    final canSend = data.status == SettlementStatus.open ||
+    final canSend =
+        data.status == SettlementStatus.open ||
         data.status == SettlementStatus.returned;
 
     final String? blocked;
     if (!monthEnded) {
-      blocked = sendFrom == null ? 'El mes no terminó' : 'Se envía desde el ${_shortDay(sendFrom)}';
+      blocked = sendFrom == null
+          ? 'El mes no terminó'
+          : 'Se envía desde el ${_shortDay(sendFrom)}';
     } else if (data.ratesPending) {
       blocked = 'Falta definir el %';
     } else {
@@ -90,18 +110,23 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
     }
 
     return [
-      PageTitle('Comisiones',
-          subtitle: '${monthName(data.month)} · ${monthEnded ? 'mes terminado' : 'en curso'}'),
+      PageTitle(
+        'Comisiones',
+        subtitle:
+            '${monthName(data.month)} · ${monthEnded ? 'mes terminado' : 'en curso'}',
+      ),
       const SizedBox(height: 10),
       if (data.ratesPending) ...[
         const SideNote(
-          'Hay ventas cobradas sin % de comisión, así que faltan montos. El % de cada '
-          'producto se propone en Precios y lo autoriza Dirección.',
+          'Falta definir la comisión de algunos productos vendidos.',
         ),
         if (role == MemberRole.control)
           Align(
             alignment: Alignment.centerLeft,
-            child: TextLink('Ir a Precios', onTap: () => context.go(AppRoutes.morePrices)),
+            child: TextLink(
+              'Ir a Precios',
+              onTap: () => context.go(AppRoutes.morePrices),
+            ),
           )
         else
           const SizedBox(height: 10),
@@ -110,56 +135,56 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
         SideNote('Dirección la devolvió: ${data.returnReason}', alert: true),
         const SizedBox(height: 10),
       ],
-      SizedBox(
-        width: double.infinity,
-        child: ChamferBox(
-          color: AppColors.cyan,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('POR LIQUIDAR', style: AppText.label(color: AppColors.ink)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  total?.formatFixed() ?? '[% por definir]',
-                  style: total == null
-                      ? AppText.mono(18, weight: FontWeight.w700)
-                      : AppText.display(40, weight: FontWeight.w800, height: 1.1),
-                ),
-              ),
-              if (settlesOn != null)
-                Text(
-                  'Se liquida el ${_shortDay(settlesOn)} · cobros y devoluciones descontados',
-                  style: AppText.body(13.5, FontWeight.w400),
-                ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      const SectionHeader('Por persona', icon: Icons.people_outline),
-      for (final row in data.members) _Person(row),
-      const SizedBox(height: 8),
-      const HintText(
-        'Una persona por venta. Se paga una vez al mes y es independiente del bono '
-        'semanal. Nadie puede cambiar la suya.',
-      ),
-      const SizedBox(height: 10),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
+      WeekSection(
+        title: 'Comisión del mes',
+        icon: Icons.payments_outlined,
+        color: AppColors.commissionSurface,
         children: [
-          Text('Liquidación', style: AppText.body(14, FontWeight.w400)),
-          StatusMark(
-            data.status == SettlementStatus.authorized || data.status == SettlementStatus.paid
+          Text(
+            total?.formatFixed() ?? 'Monto por definir',
+            style: total == null
+                ? AppText.mono(18, weight: FontWeight.w700)
+                : AppText.display(29, color: AppColors.commissionInk),
+          ),
+          if (settlesOn != null)
+            Text(
+              'Se liquida el ${_shortDay(settlesOn)}',
+              style: AppText.body(13.5, FontWeight.w400),
+            ),
+          const SizedBox(height: 5),
+          IconStatus(
+            data.status == SettlementStatus.authorized ||
+                    data.status == SettlementStatus.paid
                 ? MarkKind.ok
                 : MarkKind.pending,
             data.status.label,
           ),
         ],
       ),
+      const SizedBox(height: 12),
+      const SectionHeader(
+        'Por persona',
+        icon: Icons.people_outline,
+        showRule: false,
+      ),
+      for (final row in data.members) ...[
+        const SizedBox(height: 8),
+        _Person(row),
+      ],
+      if (role == MemberRole.management &&
+          data.status == SettlementStatus.sent) ...[
+        const SizedBox(height: 12),
+        CutButton(
+          label: 'Revisar y autorizar',
+          icon: Icons.verified_user_outlined,
+          onPressed: () => context.go(
+            AppRoutes.authorization(
+              AuthorizationType.commissions.apiValue,
+              data.month,
+            ),
+          ),
+        ),
+      ],
       if (role == MemberRole.control && canSend) ...[
         const SizedBox(height: 10),
         ActionButton(
@@ -167,7 +192,8 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
           confirm: () => confirmAction(
             context,
             title: '¿Enviar la liquidación?',
-            body: 'Dirección revisa y autoriza las comisiones de '
+            body:
+                'Dirección revisa y autoriza las comisiones de '
                 '${monthName(data.month)}.',
             action: 'Enviar',
           ),
@@ -177,13 +203,16 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
                   if (!context.mounted) return;
                   await runPanelAction(
                     context,
-                    () => ref.read(payoutsRepositoryProvider).sendCommissions(data.month),
+                    () => ref
+                        .read(payoutsRepositoryProvider)
+                        .sendCommissions(data.month),
                     success: 'Liquidación enviada a Dirección.',
                   );
                 },
         ),
       ],
-      if (role == MemberRole.control && data.status == SettlementStatus.authorized) ...[
+      if (role == MemberRole.control &&
+          data.status == SettlementStatus.authorized) ...[
         const SizedBox(height: 10),
         ActionButton(
           label: 'Marcar como pagada',
@@ -197,7 +226,9 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
             if (!context.mounted) return;
             await runPanelAction(
               context,
-              () => ref.read(payoutsRepositoryProvider).markCommissionsPaid(data.month),
+              () => ref
+                  .read(payoutsRepositoryProvider)
+                  .markCommissionsPaid(data.month),
               success: 'Comisiones marcadas como pagadas.',
             );
           },
@@ -215,13 +246,13 @@ class _Person extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amount = row.amount;
-    final sales = row.paidSales == 1 ? '1 venta cobrada' : '${row.paidSales} ventas cobradas';
-    return Container(
+    final sales = row.paidSales == 1
+        ? '1 venta cobrada'
+        : '${row.paidSales} ventas cobradas';
+    return ChamferBox(
       key: ValueKey('commission-${row.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
+      color: AppColors.alt,
+      cut: 9,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -232,18 +263,25 @@ class _Person extends StatelessWidget {
             children: [
               Text(row.name, style: AppText.display(18)),
               Text(
-                amount?.formatFixed() ?? '[% por definir]',
+                amount?.formatFixed() ?? 'Monto por definir',
                 style: amount == null
                     ? AppText.mono(11.5, color: AppColors.muted)
                     : AppText.mono(15, weight: FontWeight.w700),
               ),
             ],
           ),
-          Text(sales, style: AppText.body(13, FontWeight.w400, color: AppColors.muted)),
+          Text(
+            sales,
+            style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+          ),
           if (!row.adjustments.isZero)
             Text(
               'Incluye devoluciones: ${row.adjustments.formatFixed()}',
-              style: AppText.body(12.5, FontWeight.w400, color: AppColors.alert),
+              style: AppText.body(
+                12.5,
+                FontWeight.w400,
+                color: AppColors.alert,
+              ),
             ),
         ],
       ),

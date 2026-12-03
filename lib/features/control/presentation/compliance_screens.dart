@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../auth/application/session_controller.dart';
@@ -25,21 +26,24 @@ class ComplianceScreen extends StatelessWidget {
   final int? weekNumber;
 
   static String _explanation(ComplianceRow row) {
-    final registered = '${row.indicatorsLoaded} de ${row.indicatorsTotal} KPI cargados';
-    if (row.closedReason != null) return 'Cerrado por Jime: ${row.closedReason}';
+    final registered =
+        '${row.indicatorsLoaded} de ${row.indicatorsTotal} metas registradas';
+    if (row.closedReason != null) {
+      return 'Cerrado por Jimena: ${row.closedReason}';
+    }
     final deliverables = row.deliverablesTotal;
+    final onTime = row.deliverablesOnTime;
     if (row.compliance != Compliance.passes &&
         deliverables != null &&
-        row.deliverablesOnTime! < deliverables) {
-      return '${row.deliverablesOnTime} de $deliverables entregas a tiempo · sin todas '
-          'no hay primer bono';
+        onTime != null &&
+        onTime < deliverables) {
+      return '$onTime de $deliverables entregas a tiempo';
     }
     final missing = row.missingPoints;
     if (missing != null && missing > 0) {
-      return '$registered · le ${missing == 1 ? 'falta 1 punto' : 'faltan $missing puntos'}';
+      return missing == 1 ? 'Falta 1 punto' : 'Faltan $missing puntos';
     }
-    final right = row.compliance == Compliance.passes ? 'Sí' : 'No';
-    return '$registered · derecho a bono: $right';
+    return registered;
   }
 
   @override
@@ -49,9 +53,10 @@ class ComplianceScreen extends StatelessWidget {
       header: [BackLink('Resumen', onTap: () => context.go(AppRoutes.summary))],
       builder: (context, ref, data) {
         final canLoad =
-            ref.watch(sessionControllerProvider).value?.member.role == MemberRole.control;
+            ref.watch(sessionControllerProvider).value?.member.role ==
+            MemberRole.control;
         return [
-          PageTitle('Cumplimiento', subtitle: data.week.label),
+          PageTitle('Avance del equipo', subtitle: data.week.label),
           WeekNav(
             shown: data.weekNumber,
             current: data.currentWeek,
@@ -59,21 +64,31 @@ class ComplianceScreen extends StatelessWidget {
             onShow: (week) => context.go(AppRoutes.complianceWeek(week)),
           ),
           const SizedBox(height: 8),
-          for (final row in data.rows)
-            InkWell(
+          WeekSection(
+            title: 'Cumplimiento',
+            icon: Icons.groups_outlined,
+            color: AppColors.weekSurface,
+            children: [
+              DetailRow(
+                'Cumplen',
+                '${data.rows.where((row) => row.compliance == Compliance.passes).length} de ${data.rows.length}',
+              ),
+            ],
+          ),
+          for (final row in data.rows) ...[
+            const SizedBox(height: 8),
+            _MemberRow(
+              row,
               onTap: canLoad
                   ? () => context.go(
-                        AppRoutes.complianceMember(row.id, weekNumber: data.weekNumber),
-                      )
+                      AppRoutes.complianceMember(
+                        row.id,
+                        weekNumber: data.weekNumber,
+                      ),
+                    )
                   : null,
-              child: _MemberRow(row, open: canLoad),
             ),
-          const SizedBox(height: 8),
-          HintText(
-            'Cumple, No cumple o Pendiente (si falta cargar un KPI o validar una '
-            'entrega). Los excesos de un indicador no compensan otro.'
-            '${canLoad ? ' Toca a alguien para cargar sus valores.' : ''}',
-          ),
+          ],
         ];
       },
     );
@@ -81,58 +96,79 @@ class ComplianceScreen extends StatelessWidget {
 }
 
 class _MemberRow extends StatelessWidget {
-  const _MemberRow(this.row, {required this.open});
+  const _MemberRow(this.row, {this.onTap});
 
   final ComplianceRow row;
-  final bool open;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final (kind, text) = complianceMark(row.compliance);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+    return ClipPath(
+      clipper: const ChamferClipper(cut: 10),
+      child: Material(
+        color: AppColors.alt,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(row.name, style: AppText.display(18)),
-                    Text(row.title.toUpperCase(),
-                        style: AppText.mono(11, color: AppColors.muted)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(row.name, style: AppText.display(18)),
+                          Text(
+                            row.title,
+                            style: AppText.mono(11, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${row.scorePercent ?? row.partialScorePercent} %',
+                            style: AppText.display(
+                              22,
+                              weight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
+                          Text(
+                            'mín. ${row.minimumPercent} %',
+                            style: AppText.mono(11, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (onTap != null)
+                      const Icon(Icons.chevron_right, color: AppColors.muted),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${row.scorePercent ?? row.partialScorePercent} %',
-                    style: AppText.display(22, weight: FontWeight.w800, height: 1),
+                const SizedBox(height: 3),
+                IconStatus(kind, text),
+                const SizedBox(height: 2),
+                Text(
+                  ComplianceScreen._explanation(row),
+                  style: AppText.body(
+                    12.5,
+                    FontWeight.w400,
+                    color: AppColors.muted,
                   ),
-                  Text('mín. ${row.minimumPercent} %',
-                      style: AppText.mono(11, color: AppColors.muted)),
-                ],
-              ),
-              if (open) const Icon(Icons.chevron_right, color: AppColors.muted),
-            ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 3),
-          Align(alignment: Alignment.centerLeft, child: StatusMark(kind, text)),
-          const SizedBox(height: 2),
-          Text(
-            ComplianceScreen._explanation(row),
-            style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -156,7 +192,9 @@ class MemberWeekScreen extends StatelessWidget {
         ),
       ],
       builder: (context, ref, week) {
-        final name = ref
+        final (kind, status) = complianceMark(week.compliance);
+        final name =
+            ref
                 .watch(complianceProvider(weekNumber))
                 .value
                 ?.rows
@@ -167,9 +205,29 @@ class MemberWeekScreen extends StatelessWidget {
         return [
           PageTitle(name, size: 28, subtitle: week.week.label),
           const SizedBox(height: 10),
-          const SectionHeader('Indicadores', icon: Icons.checklist_rounded),
-          for (final item in week.indicators)
+          WeekSection(
+            title: 'Su avance',
+            icon: Icons.calendar_today_outlined,
+            color: AppColors.weekSurface,
+            children: [
+              DetailRow(
+                '${week.scorePercent ?? week.partialScorePercent} %',
+                'Mínimo ${week.minimumPercent} %',
+              ),
+              IconStatus(kind, status),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const SectionHeader(
+            'Sus metas',
+            icon: Icons.checklist_rounded,
+            showRule: false,
+          ),
+          for (final item in week.indicators) ...[
+            const SizedBox(height: 7),
             OpenRow(
+              surface: AppColors.alt,
+              icon: Icons.insights_outlined,
               onTap: () => context.go(
                 AppRoutes.complianceIndicator(
                   memberId,
@@ -178,24 +236,39 @@ class MemberWeekScreen extends StatelessWidget {
                 ),
               ),
               children: [
-                Text(item.indicator.name,
-                    style: AppText.body(15, FontWeight.w600, height: 1.2)),
-                Text(kpiProgress(item), style: AppText.mono(13, weight: FontWeight.w700)),
+                Text(
+                  item.indicator.name,
+                  style: AppText.body(15, FontWeight.w600, height: 1.2),
+                ),
+                Text(
+                  kpiProgress(item),
+                  style: AppText.mono(13, weight: FontWeight.w700),
+                ),
                 const SizedBox(height: 2),
-                Builder(builder: (context) {
-                  final (kind, text) = evidenceMark(item);
-                  return StatusMark(kind, text);
-                }),
+                Builder(
+                  builder: (context) {
+                    final (kind, text) = evidenceMark(item);
+                    return IconStatus(kind, text);
+                  },
+                ),
               ],
             ),
+          ],
           if (week.deliverables.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const SectionHeader('Entregas técnicas', icon: Icons.fact_check_outlined),
-            for (final deliverable in week.deliverables)
-              DeliverableRow(
-                deliverable,
-                onTap: () => context.go(AppRoutes.moreDeliverable(deliverable.id)),
-              ),
+            WeekSection(
+              title: 'Entregas técnicas',
+              icon: Icons.fact_check_outlined,
+              color: AppColors.receiptSurface,
+              children: [
+                for (final deliverable in week.deliverables)
+                  DeliverableRow(
+                    deliverable,
+                    onTap: () =>
+                        context.go(AppRoutes.moreDeliverable(deliverable.id)),
+                  ),
+              ],
+            ),
           ],
         ];
       },

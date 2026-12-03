@@ -12,7 +12,7 @@ import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../orders/presentation/order_widgets.dart' show weekdayDate;
-import '../../team/presentation/week_widgets.dart' show SideNote;
+import '../../team/presentation/week_widgets.dart' show SideNote, WeekSection;
 import '../application/control_providers.dart';
 import '../domain/payouts.dart';
 import 'panel_widgets.dart';
@@ -41,7 +41,10 @@ class WeeklyClosingScreen extends StatelessWidget {
           onShow: (week) => context.go(AppRoutes.closeWeek(week)),
         ),
         const SizedBox(height: 10),
-        _ClosingBody(closing, key: ValueKey((closing.weekNumber, closing.status))),
+        _ClosingBody(
+          closing,
+          key: ValueKey((closing.weekNumber, closing.status)),
+        ),
       ],
     );
   }
@@ -76,7 +79,8 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
   WeeklyClosing get _data => widget.closing;
 
   bool get _editable =>
-      _data.status == WeekClosingStatus.open || _data.status == WeekClosingStatus.returned;
+      _data.status == WeekClosingStatus.open ||
+      _data.status == WeekClosingStatus.returned;
 
   TextEditingController _reasonOf(String id) =>
       _closures.putIfAbsent(id, TextEditingController.new);
@@ -106,7 +110,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
       body: names.isEmpty
           ? 'Dirección revisa y autoriza el pago.'
           : '${names.join(', ')} ${names.length == 1 ? 'quedará' : 'quedarán'} como '
-              '«no cumple»: su parte no se reparte. Dirección ve el motivo.',
+                '«no cumple»: su parte no se reparte. Dirección ve el motivo.',
       action: 'Enviar',
     );
   }
@@ -116,7 +120,9 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
     final note = _observations.text.trim();
     await runPanelAction(
       context,
-      () => ref.read(payoutsRepositoryProvider).sendWeeklyClosing(
+      () => ref
+          .read(payoutsRepositoryProvider)
+          .sendWeeklyClosing(
             _data.weekNumber,
             duplicatesCleared: _duplicates,
             // Si alguien dejó de estar pendiente, su marca ya no cuenta.
@@ -138,6 +144,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
     final returned = closing.returnReason;
     final duplicatesOk = editable ? _duplicates : closing.duplicates.ok;
     final blocked = editable ? _blockedReason : null;
+    final bonus = ref.watch(weekBonusProvider(closing.weekNumber)).value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,80 +153,89 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
           SideNote('Dirección lo devolvió: $returned', alert: true),
           const SizedBox(height: 8),
         ],
-        _Control(
-          title: 'Cobros conciliados',
-          check: closing.paymentsReconciled,
-          action: closing.paymentsReconciled.ok
-              ? null
-              : TextLink('Ver pendientes', onTap: () => context.go(AppRoutes.pending)),
+        WeekSection(
+          title: 'Antes de enviar',
+          icon: Icons.fact_check_outlined,
+          color: AppColors.weekSurface,
+          children: [
+            _Control(
+              title: 'Cobros conciliados',
+              check: closing.paymentsReconciled,
+              action: closing.paymentsReconciled.ok
+                  ? null
+                  : TextLink(
+                      'Ver pendientes',
+                      onTap: () => context.go(AppRoutes.pending),
+                    ),
+            ),
+            _Control(
+              title: 'Evidencias revisadas',
+              check: closing.kpiEvidence,
+              action: closing.kpiEvidence.ok
+                  ? null
+                  : TextLink(
+                      'Ver evidencias',
+                      onTap: () =>
+                          context.go(AppRoutes.pendingOfType('evidence')),
+                    ),
+            ),
+            _Control(
+              title: 'Duplicados depurados',
+              check: ClosingCheck(
+                ok: duplicatesOk,
+                detail: closing.duplicates.detail,
+              ),
+              onChanged: editable
+                  ? (v) => setState(() => _duplicates = v)
+                  : null,
+              action: editable
+                  ? TextLink(
+                      'Revisar pedidos',
+                      onTap: () => context.go(AppRoutes.moreOrders),
+                    )
+                  : null,
+            ),
+            _Control(title: 'Aprueba Dirección', check: closing.direction),
+          ],
         ),
-        _Control(
-          title: 'KPI con evidencia',
-          check: closing.kpiEvidence,
-          action: closing.kpiEvidence.ok
-              ? null
-              : TextLink('Ver evidencias',
-                  onTap: () => context.go(AppRoutes.pendingOfType('evidence'))),
-        ),
-        _Control(
-          title: 'Duplicados depurados',
-          check: ClosingCheck(ok: duplicatesOk, detail: closing.duplicates.detail),
-          onChanged: editable ? (v) => setState(() => _duplicates = v) : null,
-          action: editable
-              ? TextLink('Revisar pedidos', onTap: () => context.go(AppRoutes.moreOrders))
-              : null,
-        ),
-        _Control(title: 'Aprueba Dirección', check: closing.direction),
         if (editable && closing.pendingMembers.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const SectionHeader('Siguen pendientes', icon: Icons.pending_actions),
-          const HintText(
-            'Carga o valida lo que les falta en Cumplimiento. Si no, ciérralos como '
-            '«no cumple» con un motivo.',
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextLink('Ver cumplimiento',
-                onTap: () => context.go(AppRoutes.complianceWeek(closing.weekNumber))),
-          ),
-          for (final member in closing.pendingMembers) _pendingMember(member),
-        ],
-        const SizedBox(height: 12),
-        ChamferBox(
-          color: AppColors.alt,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          WeekSection(
+            title: 'Siguen pendientes',
+            icon: Icons.pending_actions,
+            trailing: TextLink(
+              'Ver cumplimiento',
+              onTap: () =>
+                  context.go(AppRoutes.complianceWeek(closing.weekNumber)),
+            ),
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Text('RESULTADO', style: AppText.label()),
-                  StatusMark(
-                    switch (closing.status) {
-                      WeekClosingStatus.authorized || WeekClosingStatus.paid => MarkKind.ok,
-                      WeekClosingStatus.returned => MarkKind.bad,
-                      _ => MarkKind.pending,
-                    },
-                    closing.status.label,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                switch (closing.status) {
-                  WeekClosingStatus.open || WeekClosingStatus.returned =>
-                    'Pasa a «Autorizado» cuando Dirección apruebe.',
-                  WeekClosingStatus.sent => 'Esperando a Dirección.',
-                  WeekClosingStatus.authorized =>
-                    'Ya puedes marcar los pagos en Bonos.',
-                  WeekClosingStatus.paid => 'Todos los pagos de la semana están hechos.',
-                },
-                style: AppText.body(13.5, FontWeight.w400, height: 1.35),
-              ),
+              for (final member in closing.pendingMembers)
+                _pendingMember(member),
             ],
           ),
+        ],
+        const SizedBox(height: 12),
+        WeekSection(
+          title: 'Bono a pagar',
+          icon: Icons.emoji_events_outlined,
+          color: AppColors.commissionSurface,
+          trailing: TextLink(
+            'Ver bonos',
+            onTap: () => context.go(AppRoutes.bonusesWeek(closing.weekNumber)),
+          ),
+          children: [
+            if (bonus != null)
+              Text(
+                bonus.payable.format(),
+                style: AppText.display(26, color: AppColors.commissionInk),
+              ),
+            IconStatus(switch (closing.status) {
+              WeekClosingStatus.authorized ||
+              WeekClosingStatus.paid => MarkKind.ok,
+              WeekClosingStatus.returned => MarkKind.bad,
+              _ => MarkKind.pending,
+            }, closing.status.label),
+          ],
         ),
         if (editable) ...[
           const SizedBox(height: 10),
@@ -241,12 +257,6 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
             const SizedBox(height: 10),
             SideNote('Observaciones: ${closing.observations}'),
           ],
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextLink('Ver bonos',
-                onTap: () => context.go(AppRoutes.bonusesWeek(closing.weekNumber))),
-          ),
         ],
       ],
     );
@@ -254,45 +264,52 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
 
   Widget _pendingMember(PendingMember member) {
     final closing = _closing.contains(member.id);
-    return Container(
+    return Padding(
       key: ValueKey('pending-${member.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(member.name, style: AppText.body(15, FontWeight.w600)),
-          Text(member.pendingReason,
-              style: AppText.body(13, FontWeight.w400, color: AppColors.muted)),
-          Row(
-            children: [
-              SquareCheck(
-                checked: closing,
-                label: 'Cerrar a ${member.name} como no cumple',
-                onChanged: (v) => setState(
-                  () => v ? _closing.add(member.id) : _closing.remove(member.id),
-                ),
-              ),
-              Expanded(
-                child: Text('Cerrar como «no cumple»',
-                    style: AppText.body(14, FontWeight.w600)),
-              ),
-            ],
-          ),
-          if (closing) ...[
-            LabeledField(
-              label: 'Motivo para ${member.name}',
-              controller: _reasonOf(member.id),
-              lines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [LengthLimitingTextInputFormatter(300)],
-              onChanged: (_) => setState(() {}),
+      padding: const EdgeInsets.only(top: 8),
+      child: ChamferBox(
+        color: AppColors.bg,
+        cut: 8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(member.name, style: AppText.body(15, FontWeight.w600)),
+            Text(
+              member.pendingReason,
+              style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
             ),
-            const SizedBox(height: 4),
+            Row(
+              children: [
+                SquareCheck(
+                  checked: closing,
+                  label: 'Cerrar a ${member.name} como no cumple',
+                  onChanged: (v) => setState(
+                    () => v
+                        ? _closing.add(member.id)
+                        : _closing.remove(member.id),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    'Cerrar como «no cumple»',
+                    style: AppText.body(14, FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            if (closing) ...[
+              LabeledField(
+                label: 'Motivo para ${member.name}',
+                controller: _reasonOf(member.id),
+                lines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(300)],
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 4),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -300,7 +317,12 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
 
 /// Uno de los 4 controles. [onChanged] = lo confirma Jime.
 class _Control extends StatelessWidget {
-  const _Control({required this.title, required this.check, this.onChanged, this.action});
+  const _Control({
+    required this.title,
+    required this.check,
+    this.onChanged,
+    this.action,
+  });
 
   final String title;
   final ClosingCheck check;
@@ -309,15 +331,23 @@ class _Control extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SquareCheck(checked: check.ok, onChanged: onChanged, label: title),
+          if (onChanged != null)
+            SquareCheck(checked: check.ok, onChanged: onChanged, label: title)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 7, 8, 0),
+              child: Icon(
+                check.ok ? Icons.check_circle_outline : Icons.schedule_outlined,
+                color: check.ok ? AppColors.commissionInk : AppColors.violet,
+                size: 21,
+                semanticLabel: check.ok ? 'Listo' : 'Pendiente',
+              ),
+            ),
           const SizedBox(width: 4),
           Expanded(
             child: Column(
@@ -325,14 +355,16 @@ class _Control extends StatelessWidget {
               children: [
                 const SizedBox(height: 6),
                 Text(title, style: AppText.display(17)),
-                Text(check.detail,
-                    style: AppText.body(13, FontWeight.w400,
-                        color: AppColors.muted, height: 1.3)),
-                const SizedBox(height: 2),
-                StatusMark(
-                  check.ok ? MarkKind.ok : MarkKind.pending,
-                  check.ok ? 'Sí' : 'Pendiente',
+                Text(
+                  check.detail,
+                  style: AppText.body(
+                    13,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                    height: 1.3,
+                  ),
                 ),
+                const SizedBox(height: 2),
                 ?action,
               ],
             ),

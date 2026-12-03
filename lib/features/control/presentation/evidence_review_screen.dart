@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
-import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -37,7 +36,11 @@ class EvidenceReviewScreen extends StatelessWidget {
       provider: evidenceReviewProvider(resultId),
       header: [BackLink(backLabel, onTap: () => context.go(backRoute))],
       builder: (context, ref, review) => [
-        _EvidenceBody(review, backRoute: backRoute, key: ValueKey(review.resultId)),
+        _EvidenceBody(
+          review,
+          backRoute: backRoute,
+          key: ValueKey(review.resultId),
+        ),
       ],
     );
   }
@@ -116,98 +119,101 @@ class _EvidenceBodyState extends ConsumerState<_EvidenceBody> {
       children: [
         Text('Revisar evidencia', style: AppText.display(26, height: 1.15)),
         const SizedBox(height: 10),
-        ChamferBox(
-          color: AppColors.alt,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${review.memberName} · ${review.weekLabel}'.toUpperCase(),
-                style: AppText.mono(11.5, color: AppColors.muted),
-              ),
-              const SizedBox(height: 2),
-              Text(indicator.name, style: AppText.body(16, FontWeight.w600, height: 1.2)),
-              Text(
-                review.howVerified,
-                style: AppText.body(13, FontWeight.w400, color: AppColors.muted, height: 1.3),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 16,
-                children: [
-                  Text(
-                    'META ${kpiNumber(indicator.target)}${percent ? ' %' : ''}',
-                    style: AppText.mono(12),
-                  ),
-                  Text('PESO $points %', style: AppText.mono(12)),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        SectionHeader('Lo que subió ${review.memberName}', icon: Icons.attach_file),
-        if (review.evidence.isEmpty)
-          Text(
-            'No subió evidencia. Igual puedes cargar el valor real.',
-            style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
-          )
-        else
-          for (final evidence in review.evidence) _Submitted(evidence, today),
-        const SizedBox(height: 14),
-        const SectionHeader('Valor real alcanzado', icon: Icons.insights_outlined),
-        const SizedBox(height: 4),
-        Row(
+        WeekSection(
+          title: indicator.name,
+          icon: Icons.flag_outlined,
+          color: AppColors.weekSurface,
           children: [
-            _StepButton(
-              icon: Icons.remove,
-              label: 'Bajar valor real',
-              onTap: actual == null || actual < 1
-                  ? null
-                  : () => setState(() => _actual = actual - 1),
+            HintText('${review.memberName} · ${review.weekLabel}'),
+            const SizedBox(height: 6),
+            DetailRow(
+              'Meta',
+              '${kpiNumber(indicator.target)}${percent ? ' %' : ''}',
             ),
-            const SizedBox(width: 10),
-            Semantics(
-              button: true,
-              label: 'Valor real: ${actual == null ? 'sin cargar' : kpiNumber(actual)}. Escribir',
-              excludeSemantics: true,
-              onTap: _typeValue,
-              child: InkWell(
-                onTap: _typeValue,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      actual == null ? '—' : kpiNumber(actual),
-                      key: const ValueKey('actual-value'),
-                      style: AppText.display(34),
+            DetailRow('Peso', '$points %'),
+            if (review.howVerified.isNotEmpty) HintText(review.howVerified),
+          ],
+        ),
+        const SizedBox(height: 12),
+        WeekSection(
+          title: 'Evidencia',
+          icon: Icons.attach_file,
+          color: AppColors.receiptSurface,
+          children: [
+            if (review.evidence.isEmpty)
+              const HintText('No subió evidencia.')
+            else
+              for (final evidence in review.evidence)
+                _Submitted(evidence, today),
+          ],
+        ),
+        const SizedBox(height: 12),
+        WeekSection(
+          title: 'Valor real alcanzado',
+          icon: Icons.insights_outlined,
+          color: AppColors.commissionSurface,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _StepButton(
+                  icon: Icons.remove,
+                  label: 'Bajar valor real',
+                  onTap: actual == null || actual < 1
+                      ? null
+                      : () => setState(() => _actual = actual - 1),
+                ),
+                Semantics(
+                  button: true,
+                  label:
+                      'Valor real: ${actual == null ? 'sin cargar' : kpiNumber(actual)}. Escribir',
+                  excludeSemantics: true,
+                  onTap: _typeValue,
+                  child: InkWell(
+                    onTap: _typeValue,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 64,
+                        minHeight: 48,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          actual == null ? 'Escribir' : kpiNumber(actual),
+                          key: const ValueKey('actual-value'),
+                          style: actual == null
+                              ? AppText.body(
+                                  14,
+                                  FontWeight.w700,
+                                  color: AppColors.violet,
+                                )
+                              : AppText.display(28),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                _StepButton(
+                  icon: Icons.add,
+                  label: 'Subir valor real',
+                  onTap: () => setState(() => _actual = (actual ?? 0) + 1),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            _StepButton(
-              icon: Icons.add,
-              label: 'Subir valor real',
-              onTap: () => setState(() => _actual = (actual ?? 0) + 1),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Avance ${(progress * 100 + 1e-9).floor()} %\n'
-                '${kpiNumber((earned * 10).floor() / 10)} de $points puntos',
-                textAlign: TextAlign.right,
-                style: AppText.body(13.5, FontWeight.w700, color: AppColors.violet, height: 1.25),
+            if (actual != null) ...[
+              const SizedBox(height: 6),
+              DetailRow('Avance', '${(progress * 100 + 1e-9).floor()} %'),
+              DetailRow(
+                'Puntos',
+                '${kpiNumber((earned * 10).floor() / 10)} de $points',
               ),
+            ],
+            const SizedBox(height: 6),
+            const HintText(
+              'Carga el valor con respaldo. Se guarda en el historial.',
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        const HintText(
-          'El avance no pasa de 100 %. Carga solo valores reales con respaldo; queda '
-          'en el historial con tu nombre y la hora.',
         ),
         const SizedBox(height: 12),
         ActionButton(
@@ -216,8 +222,11 @@ class _EvidenceBodyState extends ConsumerState<_EvidenceBody> {
         ),
         if (waiting)
           Center(
-            child: TextLink('Observar y pedir otra evidencia',
-                color: AppColors.ink, onTap: _observe),
+            child: TextLink(
+              'Observar y pedir otra evidencia',
+              color: AppColors.ink,
+              onTap: _observe,
+            ),
           ),
       ],
     );
@@ -232,7 +241,12 @@ class _Submitted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.3);
+    final muted = AppText.body(
+      12.5,
+      FontWeight.w400,
+      color: AppColors.muted,
+      height: 1.3,
+    );
     final (kind, text) = evidenceStatusMark(evidence.status);
     return AttachmentRow(
       kind: evidence.kind,
@@ -255,7 +269,11 @@ class _Submitted extends StatelessWidget {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.label, required this.onTap});
+  const _StepButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -264,8 +282,8 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.alt,
-      shape: const Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+      color: AppColors.bg,
+      shape: const CircleBorder(),
       child: IconButton(
         tooltip: label,
         onPressed: onTap,
@@ -325,7 +343,10 @@ class _ValueDialogState extends State<_ValueDialog> {
         onChanged: (_) => setState(() {}),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Volver'),
+        ),
         TextButton(
           onPressed: value == null ? null : () => Navigator.pop(context, value),
           child: const Text('Aceptar'),

@@ -6,7 +6,6 @@ import '../../../app/app_routes.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
-import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/form_pieces.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/auth.dart';
@@ -27,6 +26,13 @@ class PendingScreen extends ConsumerWidget {
     PendingType.evidence => 'Evidencia',
     PendingType.cashClosing => 'Caja',
     PendingType.deliverable => 'Entrega',
+  };
+
+  static Color _surface(PendingType type) => switch (type) {
+    PendingType.payment => AppColors.receiptSurface,
+    PendingType.evidence => AppColors.weekSurface,
+    PendingType.cashClosing => AppColors.commissionSurface,
+    PendingType.deliverable => AppColors.alt,
   };
 
   static String _route(PendingItem item) => switch (item.type) {
@@ -81,38 +87,17 @@ class PendingScreen extends ConsumerWidget {
           for (final item in items) ...[
             const SizedBox(height: 8),
             OpenRow(
-              surface: AppColors.alt,
+              surface: _surface(item.type),
+              icon: pendingTypeIcon(item.type),
               onTap: () => context.go(_route(item)),
               children: [
                 Wrap(
                   spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    ChamferBox(
-                      color:
-                          item.type == PendingType.payment ||
-                              item.type == PendingType.cashClosing
-                          ? AppColors.receiptSurface
-                          : AppColors.weekSurface,
-                      cut: 5,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            pendingTypeIcon(item.type),
-                            size: 14,
-                            color: AppColors.ink,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            _tag(item.type),
-                            style: AppText.body(12, FontWeight.w600),
-                          ),
-                        ],
-                      ),
+                    Text(
+                      _tag(item.type),
+                      style: AppText.body(12, FontWeight.w600),
                     ),
                     Text(
                       timeAgo(item.createdAt, now),

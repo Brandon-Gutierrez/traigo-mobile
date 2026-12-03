@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
@@ -16,6 +15,8 @@ import '../../auth/domain/auth.dart';
 import '../../auth/presentation/account_header.dart';
 import '../../team/domain/bonus.dart';
 import '../../team/presentation/week_block.dart';
+import '../../team/presentation/week_widgets.dart'
+    show WeekSection, complianceMark;
 import '../application/control_providers.dart';
 import '../domain/control_summary.dart';
 import '../domain/review.dart';
@@ -44,25 +45,26 @@ class ControlSummaryScreen extends ConsumerWidget {
         AccountHeader(
           greeting: 'Hola, ${member.firstName}',
           detail: '${isManagement ? 'Dirección' : 'Control'} · ${member.code}',
+          compact: true,
         ),
         const SizedBox(height: 12),
-        CutButton(
-          label: 'Asistencia',
-          icon: Icons.location_on_outlined,
-          color: AppColors.receiptSurface,
-          foreground: AppColors.ink,
-          height: 48,
-          fontSize: 16,
-          onPressed: () => context.push(AppRoutes.attendance),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            if (isManagement)
+              FilledButton.icon(
+                onPressed: () => context.go(AppRoutes.pending),
+                icon: const Icon(Icons.qr_code),
+                label: const Text('Revisar cobros QR'),
+              ),
+            FilledButton.tonalIcon(
+              onPressed: () => context.push(AppRoutes.attendance),
+              icon: const Icon(Icons.location_on_outlined),
+              label: const Text('Asistencia'),
+            ),
+          ],
         ),
-        if (isManagement) ...[
-          const SizedBox(height: 8),
-          TextLink(
-            'Revisar cobros QR',
-            icon: Icons.chevron_right,
-            onTap: () => context.go(AppRoutes.pending),
-          ),
-        ],
         const SizedBox(height: 12),
         ...summary.when(
           data: (data) => [
@@ -74,6 +76,8 @@ class ControlSummaryScreen extends ConsumerWidget {
                 percent: data.percent,
                 collected: data.collected,
                 target: data.week.target,
+                showRing: true,
+                onOpen: () => context.go(AppRoutes.bonuses),
               ),
             ),
             const SizedBox(height: 14),
@@ -147,21 +151,18 @@ class _Pending extends StatelessWidget {
       color: AppColors.violet,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: isManagement ? 'Por validar de Jimena' : 'Por revisar hoy',
+      icon: Icons.inbox_outlined,
+      color: AppColors.receiptSurface,
+      trailing: isManagement
+          ? null
+          : TextLink(
+              'Ver pendientes',
+              icon: Icons.chevron_right,
+              onTap: () => context.go(AppRoutes.pending),
+            ),
       children: [
-        // La bandeja es de Jime: Dirección solo ve cuánto falta.
-        SectionHeader(
-          isManagement ? 'Por validar de Jimena' : 'Por revisar hoy',
-          icon: Icons.inbox_outlined,
-          trailing: isManagement
-              ? null
-              : TextLink(
-                  'Ver pendientes',
-                  icon: Icons.chevron_right,
-                  onTap: () => context.go(AppRoutes.pending),
-                ),
-        ),
         if (pending.total == 0)
           Text(
             'No queda nada por revisar.',
@@ -180,8 +181,14 @@ class _Pending extends StatelessWidget {
                     Icon(pendingTypeIcon(type), size: 17, color: AppColors.ink),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: LeaderRow(label, '$value', valueStyle: count),
+                      child: DetailRow(label, '$value', valueStyle: count),
                     ),
+                    if (!isManagement && value > 0)
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 17,
+                        color: AppColors.muted,
+                      ),
                   ],
                 ),
               ),
@@ -198,52 +205,38 @@ class _Members extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Avance del equipo',
+      icon: Icons.groups_outlined,
+      color: AppColors.weekSurface,
+      trailing: TextLink(
+        'Ver cumplimiento',
+        icon: Icons.chevron_right,
+        onTap: () => context.go(AppRoutes.compliance),
+      ),
       children: [
-        SectionHeader(
-          'Equipo esta semana',
-          icon: Icons.groups_outlined,
-          iconColor: AppColors.ink,
-          trailing: TextLink(
-            'Ver cumplimiento',
-            icon: Icons.chevron_right,
-            onTap: () => context.go(AppRoutes.compliance),
-          ),
-        ),
-        for (final (index, member) in members.indexed)
-          _MemberRow(member, divided: index > 0),
+        if (members.isEmpty)
+          const HintText('Sin integrantes para esta semana.'),
+        for (final member in members) _MemberRow(member),
       ],
     );
   }
 }
 
 class _MemberRow extends StatelessWidget {
-  const _MemberRow(this.member, {required this.divided});
+  const _MemberRow(this.member);
 
   final MemberResult member;
-  final bool divided;
 
   @override
   Widget build(BuildContext context) {
-    final (kind, text) = switch (member.compliance) {
-      Compliance.passes => (MarkKind.ok, 'Cumple'),
-      Compliance.fails => (MarkKind.bad, 'No cumple'),
-      Compliance.pending => (MarkKind.pending, 'Pendiente'),
-    };
+    final (kind, text) = complianceMark(member.compliance);
     final note = member.note;
 
     return Semantics(
       container: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: divided
-            ? const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.rule, width: 2),
-                ),
-              )
-            : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
             Expanded(
@@ -251,6 +244,8 @@ class _MemberRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(member.name, style: AppText.body(15, FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  IconStatus(kind, text),
                   if (note != null)
                     Text(
                       note,
@@ -263,15 +258,12 @@ class _MemberRow extends StatelessWidget {
                 ],
               ),
             ),
-            Text('${member.scorePercent} %', style: AppText.mono(13)),
-            const SizedBox(width: 12),
-            // Mismo ancho en todas las filas (crece con la letra) para que las
-            // marcas queden alineadas.
-            SizedBox(
-              width: MediaQuery.textScalerOf(context).scale(100),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: StatusMark(kind, text),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                '${member.scorePercent} %',
+                style: AppText.display(17),
+                textAlign: TextAlign.end,
               ),
             ),
           ],
@@ -290,42 +282,37 @@ class _Bonus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bonus = summary.bonus;
-    return ChamferBox(
+    return WeekSection(
+      title: 'Bono por autorizar',
+      icon: Icons.emoji_events_outlined,
       color: AppColors.commissionSurface,
-      accent: AppColors.commissionInk,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(
-            'Bonos',
-            icon: Icons.emoji_events_outlined,
-            iconColor: AppColors.commissionInk,
-            showRule: false,
-          ),
-          LeaderRow(
-            isManagement
-                ? 'A pagar si autorizas'
-                : 'A pagar si Dirección autoriza',
-            bonus.payable.format(),
-            labelStyle: AppText.body(16, FontWeight.w700),
-            valueStyle: AppText.mono(
-              15,
-              weight: FontWeight.w700,
-              color: AppColors.commissionInk,
+      trailing: isManagement
+          ? null
+          : TextLink(
+              'Ver bonos',
+              icon: Icons.chevron_right,
+              onTap: () => context.go(AppRoutes.bonuses),
             ),
+      children: [
+        DetailRow(
+          isManagement
+              ? 'A pagar si autorizas'
+              : 'A pagar si Dirección autoriza',
+          bonus.payable.format(),
+          labelStyle: AppText.body(16, FontWeight.w700),
+          valueStyle: AppText.display(23, color: AppColors.commissionInk),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _explanation(summary),
+          style: AppText.body(
+            12.5,
+            FontWeight.w400,
+            color: AppColors.muted,
+            height: 1.35,
           ),
-          const SizedBox(height: 2),
-          Text(
-            _explanation(summary),
-            style: AppText.body(
-              12.5,
-              FontWeight.w400,
-              color: AppColors.muted,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

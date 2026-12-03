@@ -74,7 +74,7 @@ void main() {
     await scrollAndTap(tester, find.text('Verificar'));
 
     expect(find.text('Hola, Jimena'), findsOneWidget);
-    expect(find.text('CONTROL · JIM-01'), findsOneWidget);
+    expect(find.text('Control · JIM-01'), findsOneWidget);
     expect(await tokens.read(), isNotNull);
     expect(await lastCode.read(), 'JIM-01');
   });
