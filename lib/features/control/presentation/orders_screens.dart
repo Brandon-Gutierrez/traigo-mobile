@@ -423,8 +423,6 @@ class _ControlOrderBody extends ConsumerWidget {
       isScrollControlled: true,
       useSafeArea: true,
       useRootNavigator: true,
-      backgroundColor: AppColors.bg,
-      shape: const RoundedRectangleBorder(),
       builder: (_) =>
           _OriginalPicker(exclude: summary.id, customer: summary.customerName),
     );

@@ -18,6 +18,7 @@ import '../../../core/ui/refreshable_page.dart';
 import '../../../core/ui/skeleton_block.dart';
 import '../../orders/presentation/order_widgets.dart';
 import '../../team/presentation/submit_errors.dart';
+import '../../team/presentation/week_widgets.dart' show SideNote, WeekSection;
 import '../application/warehouse_providers.dart';
 import '../domain/warehouse.dart';
 import 'stock_screen.dart' show countSummary;
@@ -68,20 +69,13 @@ class CountScreen extends ConsumerWidget {
               ];
             }
             return [
-              ChamferBox(
-                color: AppColors.weekSurface,
-                accent: AppColors.violet,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      weekdayDate(count.countedOn),
-                      style: AppText.mono(12, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(countSummary(count), style: AppText.display(16)),
-                  ],
-                ),
+              WeekSection(
+                title: weekdayDate(count.countedOn),
+                icon: Icons.inventory_2_outlined,
+                color: AppColors.receiptSurface,
+                children: [
+                  Text(countSummary(count), style: AppText.display(17)),
+                ],
               ),
               const SizedBox(height: 12),
               for (final item in count.items)
@@ -92,18 +86,10 @@ class CountScreen extends ConsumerWidget {
                   key: ValueKey('counted-${item.productId}'),
                 ),
               const SizedBox(height: 8),
-              Text(
+              SideNote(
                 readOnly
-                    ? 'El conteo queda tal cual para el KPI «Exactitud del inventario». '
-                          'Los ajustes los hace almacén con su motivo.'
-                    : 'El conteo se guarda tal cual para tu KPI «Exactitud del inventario». '
-                          'Un ajuste corrige el stock y queda en el historial con tu motivo.',
-                style: AppText.body(
-                  12.5,
-                  FontWeight.w400,
-                  color: AppColors.muted,
-                  height: 1.35,
-                ),
+                    ? 'Almacén hace los ajustes. El KPI conserva el conteo original.'
+                    : 'Los ajustes quedan en el historial. El KPI conserva el conteo original.',
               ),
             ];
           },
@@ -276,17 +262,7 @@ class _AdjustDialogState extends ConsumerState<_AdjustDialog> {
               _error = null;
             }),
           ),
-          if (error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              error,
-              style: AppText.body(
-                13.5,
-                FontWeight.w600,
-                color: AppColors.alert,
-              ),
-            ),
-          ],
+          if (error != null) ...[const SizedBox(height: 8), ErrorNotice(error)],
         ],
       ),
       actions: [

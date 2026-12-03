@@ -92,7 +92,7 @@ void main() {
     await search(tester, '8107');
     await scrollAndTap(tester, find.text('Tomatodos de Messi'));
 
-    expect(find.text('8107 · TOMATODOS'), findsOneWidget);
+    expect(find.text('8107 · Tomatodos'), findsOneWidget);
     expect(find.text('Por unidad'), findsOneWidget);
     expect(find.text('Por mayor'), findsOneWidget);
     expect(find.text('Desde 24 unidades'), findsOneWidget);

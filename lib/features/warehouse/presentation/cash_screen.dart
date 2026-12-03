@@ -420,7 +420,7 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
         ...pendingCollections(widget.day),
         const SizedBox(height: 12),
         LabeledField(
-          label: _hasDifference ? 'Explica la diferencia' : 'Nota (opcional)',
+          label: _hasDifference ? 'Motivo de la diferencia' : 'Nota (opcional)',
           controller: _note,
           lines: 2,
           enabled: !_busy,

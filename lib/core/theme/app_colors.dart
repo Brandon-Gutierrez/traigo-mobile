@@ -15,13 +15,13 @@ abstract final class AppColors {
   static const ink = Color(0xFF150A3B);
   static const muted = Color(0xFF5B5478);
   static const rule = Color(0xFFDCD7EA);
-  static const dot = Color(0xFFB3AACD);
 
   static const weekSurface = Color(0xFFF1EAFF);
   static const weekRule = Color(0xFFD8CAF2);
   static const commissionSurface = Color(0xFFE6F9F6);
   static const commissionInk = Color(0xFF06635F);
   static const receiptSurface = Color(0xFFEAF2FC);
+  static const alertSurface = Color(0xFFFFF0F3);
 
   static const violet = Color(0xFF5F11FA);
   static const cyan = Color(0xFF0CE8DC);

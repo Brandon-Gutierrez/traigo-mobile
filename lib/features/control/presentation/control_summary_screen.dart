@@ -45,7 +45,6 @@ class ControlSummaryScreen extends ConsumerWidget {
         AccountHeader(
           greeting: 'Hola, ${member.firstName}',
           detail: '${isManagement ? 'Dirección' : 'Control'} · ${member.code}',
-          compact: true,
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -76,7 +75,6 @@ class ControlSummaryScreen extends ConsumerWidget {
                 percent: data.percent,
                 collected: data.collected,
                 target: data.week.target,
-                showRing: true,
                 onOpen: () => context.go(AppRoutes.bonuses),
               ),
             ),

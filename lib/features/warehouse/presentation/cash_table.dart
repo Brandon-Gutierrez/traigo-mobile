@@ -185,9 +185,9 @@ class CashDifference extends StatelessWidget {
       (final total?, true) when total.isZero => (
         MarkKind.bad,
         'Hay diferencias por método',
-        AppColors.alt,
+        AppColors.alertSurface,
       ),
-      (_, true) => (MarkKind.bad, 'Diferencia neta', AppColors.alt),
+      (_, true) => (MarkKind.bad, 'Diferencia neta', AppColors.alertSurface),
       (_, false) => (
         MarkKind.ok,
         'Todos los métodos cuadran',
@@ -237,6 +237,9 @@ class CashDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
+    const shape = BeveledRectangleBorder(
+      borderRadius: BorderRadius.only(topRight: Radius.circular(9)),
+    );
     return ExpansionTile(
       title: Text(title, style: AppText.body(14, FontWeight.w600)),
       subtitle: subtitle == null
@@ -252,8 +255,9 @@ class CashDetails extends StatelessWidget {
       leading: Icon(icon, size: 19),
       tilePadding: const EdgeInsets.symmetric(horizontal: 10),
       childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-      shape: const Border(),
-      collapsedShape: const Border(),
+      shape: shape,
+      collapsedShape: shape,
+      clipBehavior: Clip.antiAlias,
       backgroundColor: AppColors.receiptSurface,
       collapsedBackgroundColor: AppColors.receiptSurface,
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,

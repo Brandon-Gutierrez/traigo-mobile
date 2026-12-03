@@ -218,6 +218,6 @@ void main() {
     }
     router.go(AppRoutes.product('p-8107'));
     await tester.pumpAndSettle();
-    expect(find.text('8107 · TOMATODOS'), findsOneWidget);
+    expect(find.text('8107 · Tomatodos'), findsOneWidget);
   });
 }

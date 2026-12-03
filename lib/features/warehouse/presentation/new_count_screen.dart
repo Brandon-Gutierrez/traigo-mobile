@@ -16,6 +16,7 @@ import '../../auth/presentation/auth_frame.dart' show FormError;
 import '../../catalog/presentation/catalog_browser.dart';
 import '../../orders/presentation/order_widgets.dart';
 import '../../team/presentation/submit_errors.dart';
+import '../../team/presentation/week_widgets.dart' show SideNote;
 import '../application/count_draft.dart';
 import '../application/warehouse_providers.dart';
 
@@ -76,21 +77,10 @@ class _NewCountScreenState extends ConsumerState<NewCountScreen> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
         children: [
           BackLink('Conteos', onTap: () => context.go(AppRoutes.stockCounts)),
-          const PageTitle('Nuevo conteo', size: 28),
-          const SizedBox(height: 4),
-          Text(
-            weekdayDate(today).toUpperCase(),
-            style: AppText.mono(12, color: AppColors.muted),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Incluye las unidades reservadas. Verás el stock del sistema al guardar.',
-            style: AppText.body(
-              14,
-              FontWeight.w400,
-              color: AppColors.muted,
-              height: 1.35,
-            ),
+          PageTitle('Nuevo conteo', size: 28, subtitle: weekdayDate(today)),
+          const SizedBox(height: 10),
+          const SideNote(
+            'Cuenta también lo reservado. Verás el stock del sistema al guardar.',
           ),
           const SizedBox(height: 12),
           if (draft.items.isNotEmpty)

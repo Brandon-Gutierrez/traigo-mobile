@@ -45,7 +45,6 @@ class HomeScreen extends ConsumerWidget {
         AccountHeader(
           greeting: 'Hola, ${member.firstName}',
           detail: '$title · ${member.code}',
-          compact: true,
         ),
         const SizedBox(height: 12),
         _HomeActions(member.role),
@@ -82,7 +81,6 @@ class HomeScreen extends ConsumerWidget {
           percent: home.percent,
           collected: home.collected,
           target: home.week.target,
-          showRing: true,
           onOpen: () => context.go(AppRoutes.team),
         ),
       ),

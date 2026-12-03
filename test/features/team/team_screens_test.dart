@@ -227,7 +227,7 @@ void main() {
 
     expect(find.text('Validada'), findsOneWidget);
     expect(find.text('Entregada el 29/11'), findsOneWidget);
-    expect(find.text('FECHA REAL DE ENTREGA'), findsNothing);
+    expect(find.text('Fecha real de entrega'), findsNothing);
   });
 
   testWidgets('con todo validado, «Evidencia» lo dice', (tester) async {

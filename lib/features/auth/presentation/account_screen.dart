@@ -166,7 +166,9 @@ class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
                       color: AppColors.commissionInk,
                     ),
                     title: Text('Listo'),
-                    subtitle: Text('Usa tu nuevo PIN la próxima vez que entres.'),
+                    subtitle: Text(
+                      'Usa tu nuevo PIN la próxima vez que entres.',
+                    ),
                   ),
                 ),
               ),
@@ -235,6 +237,7 @@ class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
       decoration: InputDecoration(
         labelText: label,
         floatingLabelBehavior: FloatingLabelBehavior.always,
+        fillColor: AppColors.bg,
       ),
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,

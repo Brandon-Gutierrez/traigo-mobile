@@ -55,7 +55,7 @@ class PriceScreen extends StatelessWidget {
         final pending = sheet.pendingChange;
         return [
           Text(
-            '${sheet.itemCode} · ${sheet.category}'.toUpperCase(),
+            '${sheet.itemCode} · ${sheet.category}',
             style: AppText.mono(12, color: AppColors.muted),
           ),
           Text(sheet.name, style: AppText.display(26, height: 1.15)),

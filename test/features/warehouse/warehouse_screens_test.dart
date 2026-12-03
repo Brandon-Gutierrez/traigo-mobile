@@ -88,7 +88,7 @@ void main() {
     expect(findTextContaining('Faltan Bs 36'), findsOneWidget);
     expect(find.text('Explica la diferencia'), findsOneWidget);
 
-    await type(tester, field('Explica la diferencia'), 'Falta cambio de una venta.');
+    await type(tester, field('Motivo de la diferencia'), 'Falta cambio de una venta.');
     await scrollAndTap(tester, find.text('Enviar'));
     expect(find.text('¿Enviar el cierre del domingo 6 dic?'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));

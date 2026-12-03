@@ -16,18 +16,24 @@ import 'chamfer.dart';
 const maxUploadBytes = 5 * 1024 * 1024;
 
 /// Pide la foto y, si no se puede abrir la cámara o la galería, lo explica.
-Future<UploadFile?> pickPhoto(BuildContext context, WidgetRef ref, PhotoSource source) async {
+Future<UploadFile?> pickPhoto(
+  BuildContext context,
+  WidgetRef ref,
+  PhotoSource source,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     return await ref.read(photoPickerProvider).pick(source);
   } on PlatformException {
-    messenger.showSnackBar(SnackBar(
-      content: Text(
-        source == PhotoSource.camera
-            ? 'No se pudo abrir la cámara. Revisa los permisos de la app.'
-            : 'No se pudo abrir la galería. Revisa los permisos de la app.',
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          source == PhotoSource.camera
+              ? 'No se pudo abrir la cámara. Revisa los permisos de la app.'
+              : 'No se pudo abrir la galería. Revisa los permisos de la app.',
+        ),
       ),
-    ));
+    );
     return null;
   }
 }
@@ -59,14 +65,22 @@ class PhotoField extends ConsumerWidget {
   final ValueChanged<UploadFile?> onChanged;
   final bool enabled;
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, PhotoSource source) async {
+  Future<void> _pick(
+    BuildContext context,
+    WidgetRef ref,
+    PhotoSource source,
+  ) async {
     final photo = await pickPhoto(context, ref, source);
     if (photo == null || !context.mounted) return;
     final size = _sizeOf(photo.path);
     if (size != null && size > maxUploadBytes) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('La foto pesa más de 5 MB. Elige otra o tómala de nuevo.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La foto pesa más de 5 MB. Elige otra o tómala de nuevo.',
+          ),
+        ),
+      );
       return;
     }
     onChanged(photo);
@@ -130,7 +144,9 @@ class PhotoField extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    size == null ? 'Lista para enviar' : '${fileSizeLabel(size)} · lista para enviar',
+                    size == null
+                        ? 'Lista para enviar'
+                        : '${fileSizeLabel(size)} · lista para enviar',
                     style: AppText.mono(12, color: AppColors.muted),
                   ),
                 ],
@@ -155,7 +171,11 @@ class PhotoField extends ConsumerWidget {
 }
 
 class _SourceButton extends StatelessWidget {
-  const _SourceButton({required this.icon, required this.label, required this.onTap});
+  const _SourceButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -165,9 +185,13 @@ class _SourceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: onTap != null,
       child: Material(
-        color: AppColors.alt,
-        shape: const Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+        color: AppColors.receiptSurface,
+        shape: const BeveledRectangleBorder(
+          borderRadius: BorderRadius.only(topRight: Radius.circular(8)),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
@@ -176,9 +200,14 @@ class _SourceButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 children: [
-                  Icon(icon, size: 22, color: AppColors.ink),
+                  Icon(icon, size: 22, color: AppColors.violet),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(label, style: AppText.body(15, FontWeight.w600))),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppText.body(15, FontWeight.w600),
+                    ),
+                  ),
                 ],
               ),
             ),

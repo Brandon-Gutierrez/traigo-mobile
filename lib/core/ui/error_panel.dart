@@ -43,8 +43,7 @@ class ErrorNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChamferBox(
-      color: AppColors.alt,
-      accent: AppColors.alert,
+      color: AppColors.alertSurface,
       cut: 11,
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       child: Column(

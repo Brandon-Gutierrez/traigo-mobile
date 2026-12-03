@@ -64,7 +64,7 @@ class AsyncPage<T> extends ConsumerWidget {
   }
 }
 
-/// El título de una pantalla y, debajo, su línea en letra de máquina.
+/// El título de una pantalla y su contexto opcional.
 class PageTitle extends StatelessWidget {
   const PageTitle(this.title, {super.key, this.subtitle, this.size = 30});
 
@@ -85,8 +85,8 @@ class PageTitle extends StatelessWidget {
         if (subtitle != null) ...[
           const SizedBox(height: 4),
           Text(
-            subtitle.toUpperCase(),
-            style: AppText.mono(12, color: AppColors.muted),
+            subtitle,
+            style: AppText.body(13, FontWeight.w500, color: AppColors.muted),
           ),
         ],
       ],

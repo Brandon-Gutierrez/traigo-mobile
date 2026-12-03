@@ -113,7 +113,7 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
       PageTitle(
         'Comisiones',
         subtitle:
-            '${monthName(data.month)} · ${monthEnded ? 'mes terminado' : 'en curso'}',
+            '${_capitalized(monthName(data.month))} · ${monthEnded ? 'mes terminado' : 'en curso'}',
       ),
       const SizedBox(height: 10),
       if (data.ratesPending) ...[

@@ -10,6 +10,7 @@ import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
+import '../../team/presentation/week_widgets.dart' show WeekSection;
 import '../application/control_providers.dart';
 import '../domain/admin.dart';
 import 'panel_widgets.dart';
@@ -28,7 +29,11 @@ class AccessScreen extends StatelessWidget {
       ],
       builder: (context, ref, accounts) => [
         if (accounts.isEmpty)
-          const HintText('Todavía no hay cuentas del equipo.'),
+          const WeekSection(
+            title: 'Sin cuentas disponibles',
+            icon: Icons.groups_outlined,
+            children: [HintText('Aparecerán aquí al activarlas.')],
+          ),
         for (final account in accounts)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -64,7 +69,7 @@ class _Account extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ChamferBox(
       key: ValueKey('account-${account.id}'),
-      color: AppColors.alt,
+      color: AppColors.receiptSurface,
       cut: 11,
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 4),
       child: Column(

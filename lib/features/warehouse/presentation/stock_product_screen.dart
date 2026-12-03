@@ -20,6 +20,7 @@ import '../../catalog/application/catalog_providers.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../catalog/presentation/product_art.dart';
 import '../../team/presentation/submit_errors.dart';
+import '../../team/presentation/week_widgets.dart' show WeekSection;
 import '../application/warehouse_providers.dart';
 import '../domain/warehouse.dart';
 
@@ -115,12 +116,6 @@ class _StockBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const SectionHeader(
-          'Registrar movimiento',
-          icon: Icons.swap_vert,
-          showRule: false,
-        ),
-        const SizedBox(height: 4),
         _MovementForm(item, key: ValueKey(item.id)),
       ],
     );
@@ -248,8 +243,10 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
   Widget build(BuildContext context) {
     final blocked = _blockedReason;
     final error = _error;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WeekSection(
+      title: 'Registrar movimiento',
+      icon: Icons.swap_vert,
+      color: AppColors.weekSurface,
       children: [
         ChoiceBlocks<StockEntryType>(
           options: [

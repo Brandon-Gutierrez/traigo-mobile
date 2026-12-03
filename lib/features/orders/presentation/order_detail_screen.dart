@@ -407,23 +407,9 @@ class _Payment extends ConsumerWidget {
             DetailRow('Referencia', payment!.reference!),
           if (payment?.status == PaymentStatus.rejected) ...[
             const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(
-                color: AppColors.alt,
-                border: Border(
-                  left: BorderSide(color: AppColors.alert, width: 6),
-                ),
-              ),
-              child: Text(
-                '$reviewer rechazó el comprobante'
-                '${payment!.rejectReason == null ? '.' : ': ${payment.rejectReason}'}',
-                style: AppText.body(
-                  14,
-                  FontWeight.w600,
-                  color: AppColors.alert,
-                ),
-              ),
+            ErrorNotice(
+              '$reviewer rechazó el comprobante'
+              '${payment!.rejectReason == null ? '.' : ': ${payment.rejectReason}'}',
             ),
           ],
           if (proofUrl != null) ...[

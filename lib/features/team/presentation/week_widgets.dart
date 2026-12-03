@@ -115,7 +115,12 @@ class WeekSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SectionHeader(title, icon: icon, trailing: trailing, showRule: false),
+            SectionHeader(
+              title,
+              icon: icon,
+              trailing: trailing,
+              showRule: false,
+            ),
             const SizedBox(height: 4),
             ...children,
           ],
@@ -133,7 +138,7 @@ class OpenRow extends StatelessWidget {
     required this.children,
     this.icon,
     this.surface,
-    this.showRule = true,
+    this.showRule = false,
   });
 
   final VoidCallback onTap;
@@ -149,7 +154,9 @@ class OpenRow extends StatelessWidget {
     final row = InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: showRule && surface == null ? 0 : 46),
+        constraints: BoxConstraints(
+          minHeight: showRule && surface == null ? 0 : 46,
+        ),
         child: Container(
           padding: EdgeInsets.symmetric(
             vertical: 9,
@@ -226,7 +233,7 @@ class DeliverableRow extends StatelessWidget {
   }
 }
 
-/// Aviso con una barra a la izquierda: rojo para lo que Jime observó.
+/// Aviso dentro del flujo, con un ícono y un fondo según el estado.
 class SideNote extends StatelessWidget {
   const SideNote(this.text, {super.key, this.alert = false});
 
@@ -235,17 +242,14 @@ class SideNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = alert ? AppColors.alert : AppColors.ink;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.alt,
-        border: Border(left: BorderSide(color: color, width: 6)),
-      ),
-      child: Text(
+    return ChamferBox(
+      color: alert ? AppColors.alertSurface : AppColors.receiptSurface,
+      cut: 9,
+      padding: const EdgeInsets.all(12),
+      child: IconStatus(
+        alert ? MarkKind.bad : MarkKind.pending,
         text,
-        style: AppText.body(14, FontWeight.w600, color: color, height: 1.3),
+        icon: alert ? null : Icons.info_outline,
       ),
     );
   }

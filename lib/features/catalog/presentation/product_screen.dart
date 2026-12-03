@@ -110,7 +110,7 @@ class _Heading extends StatelessWidget {
         Text(item.name, style: AppText.display(26, height: 1.15)),
         const SizedBox(height: 5),
         Text(
-          '${item.itemCode} · ${item.category.toUpperCase()}',
+          '${item.itemCode} · ${item.category}',
           style: AppText.mono(12, color: AppColors.muted),
         ),
         const SizedBox(height: 12),

@@ -130,20 +130,18 @@ class _ReportOptionsSheetState extends ConsumerState<ReportOptionsSheet> {
           color: AppColors.receiptSurface,
           children: [
             _periodPicker(),
-            CheckboxListTile(
+            SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Solo resumen'),
               value: _summaryOnly,
-              onChanged: (value) =>
-                  setState(() => _summaryOnly = value ?? false),
+              onChanged: (value) => setState(() => _summaryOnly = value),
             ),
             if (!_summaryOnly)
-              CheckboxListTile(
+              SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(label),
                 value: _includeDetail,
-                onChanged: (value) =>
-                    setState(() => _includeDetail = value ?? false),
+                onChanged: (value) => setState(() => _includeDetail = value),
               ),
           ],
         ),

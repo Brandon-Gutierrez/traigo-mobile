@@ -190,7 +190,7 @@ void main() {
 
       expect(find.text('Cierre enviado a Dirección.'), findsOneWidget);
       expect(find.text('Enviado a Dirección'), findsOneWidget);
-      expect(find.text('Observaciones (opcional)'.toUpperCase()), findsNothing);
+      expect(find.text('Observaciones (opcional)'), findsNothing);
     });
 
     testWidgets('quien deja de estar pendiente ya no se cierra a mano',
@@ -234,13 +234,13 @@ void main() {
       ]);
       await scrollAndTap(tester, find.text('Comisiones'));
 
-      expect(find.text('DICIEMBRE · MES TERMINADO'), findsOneWidget);
+      expect(find.text('Diciembre · mes terminado'), findsOneWidget);
       expect(find.text('Falta definir el %'), findsOneWidget);
 
       await scrollAndTap(tester, find.text('Enero'));
-      expect(find.text('ENERO · EN CURSO'), findsOneWidget);
+      expect(find.text('Enero · en curso'), findsOneWidget);
       await scrollAndTap(tester, find.text('Diciembre'));
-      expect(find.text('DICIEMBRE · MES TERMINADO'), findsOneWidget);
+      expect(find.text('Diciembre · mes terminado'), findsOneWidget);
     });
 
     testWidgets('Dirección autoriza el bono', (tester) async {

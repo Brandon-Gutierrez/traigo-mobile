@@ -45,7 +45,6 @@ class AuthFrame extends StatelessWidget {
                   const SizedBox(height: 14),
                   ChamferBox(
                     color: surface,
-                    accent: AppColors.violet,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

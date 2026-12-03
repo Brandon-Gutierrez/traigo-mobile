@@ -19,7 +19,6 @@ class DigitBoxes extends StatelessWidget {
     this.boxWidth = 62,
     this.boxHeight = 66,
     this.gap = 12,
-    this.mainAxisAlignment = MainAxisAlignment.start,
   });
 
   final String value;
@@ -31,7 +30,6 @@ class DigitBoxes extends StatelessWidget {
   final double boxWidth;
   final double boxHeight;
   final double gap;
-  final MainAxisAlignment mainAxisAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +45,7 @@ class DigitBoxes extends StatelessWidget {
               (constraints.maxWidth - spacing * (length - 1)) / length,
             );
             return Row(
-              mainAxisAlignment: mainAxisAlignment,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (var i = 0; i < length; i++) ...[
                   if (i > 0) SizedBox(width: spacing),
@@ -63,22 +61,19 @@ class DigitBoxes extends StatelessWidget {
 
   Widget _box(int index, double width) {
     final active = index == value.length;
-    const side = BorderSide(color: AppColors.violet, width: 2);
     final filled = index < value.length;
     return Container(
       width: width,
       height: boxHeight,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: active ? AppColors.weekSurface : AppColors.alt,
-        border: active
-            ? const Border(
-                top: side,
-                left: side,
-                right: side,
-                bottom: BorderSide(color: AppColors.violet, width: 3),
-              )
-            : const Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+      decoration: ShapeDecoration(
+        color: active ? AppColors.weekSurface : AppColors.bg,
+        shape: BeveledRectangleBorder(
+          borderRadius: const BorderRadius.only(topRight: Radius.circular(9)),
+          side: active
+              ? const BorderSide(color: AppColors.violet, width: 2)
+              : const BorderSide(color: AppColors.rule),
+        ),
       ),
       child: Text(
         filled ? (obscure ? '•' : value[index]) : '',

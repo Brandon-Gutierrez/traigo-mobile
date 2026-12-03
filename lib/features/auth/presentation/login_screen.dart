@@ -8,6 +8,7 @@ import '../../../core/demo/demo_backend.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/ficha.dart';
 import '../application/session_controller.dart';
@@ -106,41 +107,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       icon: Icons.login,
       children: [
         const SizedBox(height: 16),
-        const SectionHeader(
-          'Código de integrante',
-          icon: Icons.badge_outlined,
-          showRule: false,
-        ),
-        const SizedBox(height: 4),
-        Semantics(
-          label: 'Código de integrante',
-          child: TextField(
-            controller: _code,
-            enabled: !_busy,
-            textCapitalization: TextCapitalization.characters,
-            textInputAction: TextInputAction.done,
-            autocorrect: false,
-            enableSuggestions: false,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]')),
-              LengthLimitingTextInputFormatter(16),
+        ChamferBox(
+          color: AppColors.weekSurface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader(
+                'Código de integrante',
+                icon: Icons.badge_outlined,
+                showRule: false,
+              ),
+              const SizedBox(height: 4),
+              Semantics(
+                label: 'Código de integrante',
+                child: TextField(
+                  controller: _code,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\-]')),
+                    LengthLimitingTextInputFormatter(16),
+                  ],
+                  style: AppText.mono(
+                    18,
+                    weight: FontWeight.w700,
+                    letterSpacing: 1,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'ALI-04',
+                    fillColor: AppColors.bg,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const SectionHeader(
+                'PIN de 4 números',
+                icon: Icons.lock_outline,
+                showRule: false,
+              ),
+              const SizedBox(height: 4),
+              DigitBoxes(
+                value: _pin,
+                length: _pinLength,
+                semanticName: 'PIN',
+                boxHeight: 54,
+              ),
             ],
-            style: AppText.mono(18, weight: FontWeight.w700, letterSpacing: 1),
-            decoration: const InputDecoration(hintText: 'ALI-04'),
           ),
-        ),
-        const SizedBox(height: 12),
-        const SectionHeader(
-          'PIN de 4 números',
-          icon: Icons.lock_outline,
-          showRule: false,
-        ),
-        const SizedBox(height: 4),
-        DigitBoxes(
-          value: _pin,
-          length: _pinLength,
-          semanticName: 'PIN',
-          mainAxisAlignment: MainAxisAlignment.center,
         ),
         if (error != null) ...[const SizedBox(height: 14), FormError(error)],
         const SizedBox(height: 14),

@@ -8,6 +8,7 @@ import '../../../core/demo/demo_backend.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/ficha.dart';
 import '../application/session_controller.dart';
@@ -125,37 +126,39 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
         if (!didPop && !_working) ref.read(secondStepProvider.notifier).clear();
       },
       child: AuthFrame(
-        title: 'Verificación en dos pasos',
-        titleSize: 28,
-        description: 'Escribe los $length números del código que recibiste.',
+        title: 'Verifica tu acceso',
+        description: 'Código de $length números',
         icon: Icons.verified_user_outlined,
         surface: AppColors.receiptSurface,
         children: [
           const SizedBox(height: 10),
-          if (expired)
-            Semantics(
-              liveRegion: true,
-              child: const StatusMark(
-                MarkKind.bad,
-                'El código venció. Solicita uno nuevo.',
-              ),
-            )
-          else
-            SectionHeader(
-              'Vence en ${_clockText(expiresIn)}',
-              icon: Icons.timer_outlined,
-              showRule: false,
+          if (expired) ...[
+            const FormError('El código venció. Solicita uno nuevo.'),
+            const SizedBox(height: 8),
+          ],
+          ChamferBox(
+            color: AppColors.receiptSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!expired) ...[
+                  IconStatus(
+                    MarkKind.pending,
+                    'Vence en ${_clockText(expiresIn)}',
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                DigitBoxes(
+                  value: _value,
+                  length: length,
+                  semanticName: 'Código de verificación',
+                  obscure: false,
+                  boxWidth: 50,
+                  boxHeight: 52,
+                  gap: 8,
+                ),
+              ],
             ),
-          const SizedBox(height: 6),
-          DigitBoxes(
-            value: _value,
-            length: length,
-            semanticName: 'Código de verificación',
-            obscure: false,
-            boxWidth: 50,
-            boxHeight: 55,
-            gap: 8,
-            mainAxisAlignment: MainAxisAlignment.center,
           ),
           if (error != null) ...[const SizedBox(height: 14), FormError(error)],
           const SizedBox(height: 14),

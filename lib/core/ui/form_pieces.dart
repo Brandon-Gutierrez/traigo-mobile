@@ -1,5 +1,4 @@
-/// Piezas de navegación y formularios del diseño: «volver», pestañas con
-/// subrayado, opciones en bloques y campos con etiqueta.
+/// Navegación, filtros y campos de los formularios.
 library;
 
 import 'package:flutter/material.dart';
@@ -34,68 +33,19 @@ class BackLink extends StatelessWidget {
               children: [
                 const Icon(Icons.arrow_back, size: 20, color: AppColors.violet),
                 const SizedBox(width: 8),
-                Text(destination ?? 'Volver', style: AppText.body(15, FontWeight.w600, color: AppColors.violet)),
+                Text(
+                  destination ?? 'Volver',
+                  style: AppText.body(
+                    15,
+                    FontWeight.w600,
+                    color: AppColors.violet,
+                  ),
+                ),
                 const SizedBox(width: 8),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Pestañas de filtro: la elegida va en negrita con una barra violeta. Si no
-/// caben, se desplazan de lado.
-class UnderlineTabs<T> extends StatelessWidget {
-  const UnderlineTabs({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<(T, String)> options;
-  final T selected;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final (value, label) in options)
-            Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: Semantics(
-                button: true,
-                selected: value == selected,
-                child: InkWell(
-                  onTap: () => onSelected(value),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: value == selected ? AppColors.violet : Colors.transparent,
-                          width: 4,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      label,
-                      style: AppText.body(
-                        15,
-                        value == selected ? FontWeight.w700 : FontWeight.w500,
-                        color: value == selected ? AppColors.ink : AppColors.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -142,8 +92,7 @@ class FilterPills<T> extends StatelessWidget {
   }
 }
 
-/// Una elección entre pocas opciones, en bloques del mismo ancho. La elegida va
-/// en tinta con la esquina cortada.
+/// Una elección entre pocas opciones, con la selección en violeta.
 class ChoiceBlocks<T> extends StatelessWidget {
   const ChoiceBlocks({
     super.key,
@@ -209,9 +158,7 @@ class ChoiceBlocks<T> extends StatelessWidget {
     );
     final icon = iconFor?.call(value);
     final block = Material(
-      color: on
-          ? (wrapLabels ? AppColors.violet : AppColors.ink)
-          : AppColors.alt,
+      color: on ? AppColors.violet : AppColors.alt,
       child: InkWell(
         onTap: onSelected == null ? null : () => onSelected!(value),
         child: ConstrainedBox(
@@ -243,9 +190,7 @@ class ChoiceBlocks<T> extends StatelessWidget {
       button: true,
       selected: on,
       enabled: onSelected != null,
-      child: on
-          ? ClipPath(clipper: const ChamferClipper(cut: 10), child: block)
-          : block,
+      child: ClipPath(clipper: const ChamferClipper(cut: 8), child: block),
     );
   }
 }
@@ -275,11 +220,15 @@ class PickerField extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
+      enabled: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
         color: AppColors.alt,
-        shape: const Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+        shape: const BeveledRectangleBorder(
+          borderRadius: BorderRadius.only(topRight: Radius.circular(8)),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -287,19 +236,17 @@ class PickerField extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      style: placeholder
-                          ? AppText.body(16, FontWeight.w400, color: AppColors.muted)
-                          : AppText.mono(18, weight: FontWeight.w700),
+                  child: Text(
+                    value,
+                    style: AppText.body(
+                      16,
+                      placeholder ? FontWeight.w400 : FontWeight.w600,
+                      color: placeholder ? AppColors.muted : AppColors.ink,
                     ),
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(icon, size: 20, color: AppColors.ink),
+                Icon(icon, size: 20, color: AppColors.violet),
               ],
             ),
           ),
@@ -309,7 +256,7 @@ class PickerField extends StatelessWidget {
   }
 }
 
-/// Etiqueta en mayúsculas sobre su control.
+/// Etiqueta sobre su control.
 class Labeled extends StatelessWidget {
   const Labeled(this.label, {super.key, required this.child});
 
@@ -321,7 +268,7 @@ class Labeled extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label.toUpperCase(), style: AppText.label()),
+        Text(label, style: AppText.body(13, FontWeight.w600)),
         const SizedBox(height: 5),
         child,
       ],
@@ -386,7 +333,10 @@ class LabeledField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintMaxLines: lines,
-            hintStyle: style.copyWith(color: AppColors.muted, fontWeight: FontWeight.w400),
+            hintStyle: style.copyWith(
+              color: AppColors.muted,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         ),
       ),

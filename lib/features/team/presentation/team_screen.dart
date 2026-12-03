@@ -65,7 +65,6 @@ class TeamScreen extends ConsumerWidget {
         percent: team.percent,
         collected: team.collected,
         target: team.week.target,
-        showRing: true,
         note: reached == BonusLevel.none
             ? null
             : 'Bono ${reached.label.toLowerCase()} alcanzado',

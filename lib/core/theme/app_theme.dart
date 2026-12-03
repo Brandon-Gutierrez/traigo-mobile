@@ -30,9 +30,17 @@ abstract final class AppTheme {
       splashFactory: InkRipple.splashFactory,
     );
 
-    const underline = UnderlineInputBorder(
-      borderRadius: BorderRadius.zero,
-      borderSide: BorderSide(color: AppColors.ink, width: 3),
+    const fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.only(
+        topLeft: Radius.circular(7),
+        topRight: Radius.circular(12),
+        bottomLeft: Radius.circular(7),
+        bottomRight: Radius.circular(7),
+      ),
+      borderSide: BorderSide(color: AppColors.rule),
+    );
+    const panelShape = BeveledRectangleBorder(
+      borderRadius: BorderRadius.only(topRight: Radius.circular(18)),
     );
 
     return base.copyWith(
@@ -43,8 +51,14 @@ abstract final class AppTheme {
         bodyMedium: AppText.body(15, FontWeight.w400),
         bodySmall: AppText.body(13, FontWeight.w400, color: AppColors.muted),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.rule, thickness: 2, space: 2),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.violet),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.rule,
+        thickness: 2,
+        space: 2,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.violet,
+      ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.violet,
         selectionColor: AppColors.rule,
@@ -53,57 +67,59 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.alt,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: underline,
-        enabledBorder: underline,
-        disabledBorder: underline,
-        focusedBorder: underline.copyWith(
-          borderSide: const BorderSide(color: AppColors.violet, width: 3),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        border: fieldBorder,
+        enabledBorder: fieldBorder,
+        disabledBorder: fieldBorder,
+        focusedBorder: fieldBorder.copyWith(
+          borderSide: const BorderSide(color: AppColors.violet, width: 2),
+        ),
+        errorBorder: fieldBorder.copyWith(
+          borderSide: const BorderSide(color: AppColors.alert),
+        ),
+        focusedErrorBorder: fieldBorder.copyWith(
+          borderSide: const BorderSide(color: AppColors.alert, width: 2),
         ),
         hintStyle: AppText.mono(20, color: AppColors.muted),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.bg,
         surfaceTintColor: Colors.transparent,
-        shape: BeveledRectangleBorder(
-          borderRadius: BorderRadius.only(topRight: Radius.circular(18)),
-          side: BorderSide(color: AppColors.ink, width: 3),
-        ),
+        shape: panelShape,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.ink,
-        contentTextStyle: AppText.body(14.5, FontWeight.w600, color: AppColors.bg),
+        contentTextStyle: AppText.body(
+          14.5,
+          FontWeight.w600,
+          color: AppColors.bg,
+        ),
         behavior: SnackBarBehavior.fixed,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.bg,
         surfaceTintColor: Colors.transparent,
-        shape: const BeveledRectangleBorder(
-          borderRadius: BorderRadius.only(topRight: Radius.circular(14)),
-          side: BorderSide(color: AppColors.ink, width: 3),
-        ),
+        shape: panelShape,
         titleTextStyle: AppText.display(22),
         contentTextStyle: AppText.body(15, FontWeight.w400),
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.bg,
         surfaceTintColor: Colors.transparent,
-        shape: const BeveledRectangleBorder(
-          borderRadius: BorderRadius.only(topRight: Radius.circular(14)),
-          side: BorderSide(color: AppColors.ink, width: 3),
-        ),
+        shape: panelShape,
+        headerBackgroundColor: AppColors.weekSurface,
         headerForegroundColor: AppColors.ink,
         headerHelpStyle: AppText.label(),
         headerHeadlineStyle: AppText.display(28),
         dayShape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
-        dividerColor: AppColors.rule,
+        dividerColor: Colors.transparent,
       ),
       timePickerTheme: TimePickerThemeData(
         backgroundColor: AppColors.bg,
-        shape: const BeveledRectangleBorder(
-          borderRadius: BorderRadius.only(topRight: Radius.circular(14)),
-          side: BorderSide(color: AppColors.ink, width: 3),
-        ),
+        shape: panelShape,
         helpTextStyle: AppText.label(),
         hourMinuteShape: const RoundedRectangleBorder(),
         dayPeriodShape: const RoundedRectangleBorder(),

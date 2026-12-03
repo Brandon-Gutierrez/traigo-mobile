@@ -42,7 +42,7 @@ void main() {
   testWidgets('el segundo paso centra los recuadros antes de iniciar sesión', (tester) async {
     await openSecondStep(tester);
 
-    expect(find.text('Verificación en dos pasos'), findsOneWidget);
+    expect(find.text('Verifica tu acceso'), findsOneWidget);
     expect(find.text('Vence en 05:00'), findsOneWidget);
     expect(find.text('Reenviar el código en 00:45'), findsOneWidget);
     expect(find.text('Faltan 6 números'), findsOneWidget);
@@ -132,7 +132,7 @@ void main() {
     }
     await scrollAndTap(tester, find.text('Entrar'));
 
-    expect(find.text('Verificación en dos pasos'), findsOneWidget);
+    expect(find.text('Verifica tu acceso'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

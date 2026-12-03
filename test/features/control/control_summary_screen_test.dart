@@ -96,8 +96,17 @@ void main() {
     expectCard(tester, 'Por revisar hoy', AppColors.receiptSurface);
     expectCard(tester, 'Avance del equipo', AppColors.weekSurface);
     expectCard(tester, 'Bono por autorizar', AppColors.commissionSurface);
-    expect(tester.widget<WeekBlock>(find.byType(WeekBlock)).showRing, isTrue);
-    expect(find.byType(LeaderRow), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(WeekBlock),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((widget) => widget is SectionHeader && widget.showRule),
+      findsNothing,
+    );
     expect(find.text('Cumple'), findsNWidgets(4));
     expect(find.text('No cumple'), findsOneWidget);
     expect(find.text('Pendiente'), findsOneWidget);

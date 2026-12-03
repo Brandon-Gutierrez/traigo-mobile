@@ -5,8 +5,7 @@ import '../core/ui/chamfer.dart';
 import 'role_navigation.dart';
 
 /// Barra inferior del diseño: la acción principal del rol va al centro, en un
-/// bloque violeta elevado; la pestaña activa lleva un bloque cian detrás del
-/// ícono o debajo de la acción central.
+/// bloque violeta elevado. La pestaña activa se reconoce por el cian.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
@@ -30,12 +29,9 @@ class AppBottomBar extends StatelessWidget {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
       padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        color: AppColors.bg,
-        border: Border(top: BorderSide(color: AppColors.rule)),
-      ),
+      color: AppColors.bg,
       child: SizedBox(
-        height: height - 1,
+        height: height,
         // La barra no crece con la letra del sistema más allá de lo que cabe.
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.35,
@@ -122,17 +118,7 @@ class _BarItem extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(
-                  height: 4,
-                  child: item.central && selected
-                      ? const Center(
-                          child: ColoredBox(
-                            color: AppColors.cyan,
-                            child: SizedBox(width: 20, height: 3),
-                          ),
-                        )
-                      : null,
-                ),
+                const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -179,7 +165,11 @@ class _BarItem extends StatelessWidget {
         clipper: const ChamferClipper(cut: 10),
         child: ColoredBox(
           color: AppColors.violet,
-          child: Icon(item.icon, size: 22, color: AppColors.bg),
+          child: Icon(
+            item.icon,
+            size: 22,
+            color: selected ? AppColors.cyan : AppColors.bg,
+          ),
         ),
       ),
     );
@@ -197,8 +187,10 @@ class _Badge extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 18),
       height: 18,
       padding: const EdgeInsets.symmetric(horizontal: 3),
-      color: AppColors.ink,
-      // `widthFactor` deja la caja del ancho del número (mínimo 18).
+      decoration: const BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.all(Radius.circular(9)),
+      ),
       child: Center(
         widthFactor: 1,
         child: Text(
