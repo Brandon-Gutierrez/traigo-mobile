@@ -51,7 +51,7 @@ class PendingScreen extends ConsumerWidget {
         PageTitle(managing ? 'Cobros QR por revisar' : 'Pendientes'),
         const SizedBox(height: 4),
         if (!managing)
-          UnderlineTabs<PendingType?>(
+          FilterPills<PendingType?>(
             options: [
               (null, 'Todo'),
               for (final t in PendingType.values) (t, t.label),
@@ -73,13 +73,15 @@ class PendingScreen extends ConsumerWidget {
               switch (items.length) {
                 0 => 'No queda nada por revisar.',
                 1 => '1 por revisar',
-                _ => '${items.length} por revisar · más antiguos primero',
+                _ => '${items.length} por revisar',
               },
               style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
             ),
           ),
-          for (final item in items)
+          for (final item in items) ...[
+            const SizedBox(height: 8),
             OpenRow(
+              surface: AppColors.alt,
               onTap: () => context.go(_route(item)),
               children: [
                 Wrap(
@@ -135,6 +137,7 @@ class PendingScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ],
         ];
       },
     );

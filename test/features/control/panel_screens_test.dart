@@ -60,10 +60,12 @@ class ReportsRepository extends DemoAdminRepository {
   ReportsRepository(DemoBackend backend) : super(backend, Duration.zero);
 
   final List<(ReportType, String)> requested = [];
+  final List<ReportOptions?> requestedOptions = [];
 
   @override
-  Future<List<int>> downloadReport(ReportType type, {required String period}) async {
+  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options}) async {
     requested.add((type, period));
+    requestedOptions.add(options);
     return [80, 75, 3, 4];
   }
 }
@@ -120,7 +122,7 @@ void main() {
       expect(value(), '1');
       await scrollAndTap(tester, find.text('Validar y guardar'));
 
-      expect(find.text('5 por revisar · más antiguos primero'), findsOneWidget);
+      expect(find.text('5 por revisar'), findsOneWidget);
     });
 
     testWidgets('valida la caja del sábado', (tester) async {
@@ -132,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cierre validado.'), findsOneWidget);
-      expect(find.text('5 por revisar · más antiguos primero'), findsOneWidget);
+      expect(find.text('5 por revisar'), findsOneWidget);
     });
 
     testWidgets('valida una entrega de Sistemas con su fecha real', (tester) async {
@@ -421,11 +423,11 @@ void main() {
 
     testWidgets('en la demo, el Excel avisa que lo arma el backend', (tester) async {
       await openMore(tester, 'JIM-01', 'Auditoría y reportes');
-      expect(find.text('Historial de solo lectura.'), findsOneWidget);
+      expect(find.text('Historial'), findsOneWidget);
 
       await scrollAndTap(tester, find.text('Reportes Excel'));
       await scrollAndTap(tester, find.text('Caja diaria'));
-      await tester.tap(find.text('ACEPTAR'));
+      await scrollAndTap(tester, find.text('Exportar Excel'));
       await tester.pumpAndSettle();
 
       expect(
@@ -446,10 +448,14 @@ void main() {
       await scrollAndTap(tester, find.text('Auditoría y reportes'));
 
       await scrollAndTap(tester, find.text('Reportes Excel'));
-      await scrollAndTap(tester, find.text('Semana 1–6 dic'));
-      await scrollAndTap(tester, find.text('Comisiones de diciembre'));
+      await scrollAndTap(tester, find.text('Semana'));
+      await scrollAndTap(tester, find.text('Solo resumen'));
+      await scrollAndTap(tester, find.text('Exportar Excel'));
+      await scrollAndTap(tester, find.text('Comisiones'));
+      await scrollAndTap(tester, find.text('Separar ajustes y devoluciones'));
+      await scrollAndTap(tester, find.text('Exportar Excel'));
       await scrollAndTap(tester, find.text('Caja diaria'));
-      await tester.tap(find.text('ACEPTAR'));
+      await scrollAndTap(tester, find.text('Exportar Excel'));
       await tester.pumpAndSettle();
 
       expect(reports!.requested, [
@@ -457,6 +463,8 @@ void main() {
         (ReportType.commissions, '2026-12'),
         (ReportType.cash, '2026-12-06'),
       ]);
+      expect(reports!.requestedOptions.first?.summaryOnly, isTrue);
+      expect(reports!.requestedOptions[1]?.includeDetail, isTrue);
       expect(sharer.shared.map((s) => s.$1),
           ['traigo-semana-1.xlsx', 'traigo-comisiones-2026-12.xlsx', 'traigo-caja-2026-12-06.xlsx']);
     });

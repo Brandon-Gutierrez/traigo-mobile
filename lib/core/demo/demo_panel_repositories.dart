@@ -194,11 +194,14 @@ class DemoAdminRepository extends _Panel implements AdminRepository {
       either(() => backend.control.auditPage(page));
 
   @override
-  Future<List<int>> downloadReport(ReportType type, {required String period}) => either(
+  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options}) => either(
         () => throw const ValidationException(
           message: 'En la demo no se genera el Excel: lo arma el backend.',
         ),
       );
+
+  @override
+  Future<List<ReportFact>> previewReport(ReportType type, {required String period}) async => const [];
 
   @override
   Future<SystemStatus> systemStatus() => control(() => backend.control.systemStatus());

@@ -161,6 +161,33 @@ enum ReportType {
   final String apiValue;
 }
 
+class ReportOptions {
+  const ReportOptions({this.summaryOnly = false, this.includeDetail = false});
+
+  final bool summaryOnly;
+
+  /// Opción de detalle propia del reporte. Semana incluye entregas por defecto.
+  final bool includeDetail;
+}
+
+class ReportFact {
+  const ReportFact(this.label, this.value, {this.unit});
+
+  factory ReportFact.fromJson(Json json) =>
+      ReportFact(json.str('label'), json['value'], unit: json.strOrNull('unit'));
+
+  final String label;
+  final Object? value;
+  final String? unit;
+
+  String get displayValue => switch (value) {
+    null => 'Pendiente',
+    final num amount when unit == 'Bs' => Money.fromJson(amount).format(),
+    final num percent when unit == '%' => '${percent.toString().replaceFirst('.', ',')} %',
+    final value => value.toString(),
+  };
+}
+
 abstract interface class AdminRepository {
   Future<PriceSheet> priceSheet(String productId);
 
@@ -170,7 +197,9 @@ abstract interface class AdminRepository {
   Future<PagedResult<AuditEntry>> audit({int page = 1});
 
   /// El archivo de Excel.
-  Future<List<int>> downloadReport(ReportType type, {required String period});
+  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options});
+
+  Future<List<ReportFact>> previewReport(ReportType type, {required String period});
 
   Future<SystemStatus> systemStatus();
 

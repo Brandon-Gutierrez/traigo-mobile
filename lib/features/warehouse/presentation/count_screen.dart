@@ -59,7 +59,11 @@ class CountScreen extends ConsumerWidget {
               return [
                 Text(
                   'No encontramos ese conteo.',
-                  style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
+                  style: AppText.body(
+                    15,
+                    FontWeight.w400,
+                    color: AppColors.muted,
+                  ),
                 ),
               ];
             }
@@ -91,14 +95,22 @@ class CountScreen extends ConsumerWidget {
               Text(
                 readOnly
                     ? 'El conteo queda tal cual para el KPI «Exactitud del inventario». '
-                        'Los ajustes los hace almacén con su motivo.'
+                          'Los ajustes los hace almacén con su motivo.'
                     : 'El conteo se guarda tal cual para tu KPI «Exactitud del inventario». '
-                        'Un ajuste corrige el stock y queda en el historial con tu motivo.',
-                style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted, height: 1.35),
+                          'Un ajuste corrige el stock y queda en el historial con tu motivo.',
+                style: AppText.body(
+                  12.5,
+                  FontWeight.w400,
+                  color: AppColors.muted,
+                  height: 1.35,
+                ),
               ),
             ];
           },
-          loading: () => const [SizedBox(height: 8), SkeletonBlock(height: 140)],
+          loading: () => const [
+            SizedBox(height: 8),
+            SkeletonBlock(height: 140),
+          ],
           error: (error, _) => [
             ErrorPanel(
               message: errorMessage(error),
@@ -124,41 +136,51 @@ class _CountedRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final difference = item.difference;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(item.itemCode, style: AppText.mono(11, color: AppColors.muted)),
-          Text(item.name, style: AppText.body(15, FontWeight.w600, height: 1.2)),
-          const SizedBox(height: 2),
-          LeaderRow('Sistema', '${item.systemQty} u.'),
-          LeaderRow('Contado', '${item.countedQty} u.'),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusMark(
-              difference == 0 || item.adjusted ? MarkKind.ok : MarkKind.bad,
-              difference == 0
-                  ? 'Cuadra'
-                  : 'Diferencia ${signedCount(difference)}${item.adjusted ? ' · ajustada' : ''}',
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ChamferBox(
+        color: difference == 0 || item.adjusted
+            ? AppColors.commissionSurface
+            : AppColors.weekSurface,
+        cut: 9,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              item.itemCode,
+              style: AppText.mono(11, color: AppColors.muted),
             ),
-          ),
-          if (item.needsAdjustment && !readOnly) ...[
-            const SizedBox(height: 8),
-            CutButton(
-              label: 'Ajustar ${signedCount(difference)}',
-              icon: Icons.tune,
-              height: 46,
-              fontSize: 16,
-              color: AppColors.ink,
-              onPressed: () => _adjust(context, ref),
+            Text(
+              item.name,
+              style: AppText.body(15, FontWeight.w600, height: 1.2),
             ),
+            const SizedBox(height: 2),
+            DetailRow('Sistema', '${item.systemQty} u.'),
+            DetailRow('Contado', '${item.countedQty} u.'),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconStatus(
+                difference == 0 || item.adjusted ? MarkKind.ok : MarkKind.bad,
+                difference == 0
+                    ? 'Cuadra'
+                    : 'Diferencia ${signedCount(difference)}${item.adjusted ? ' · ajustada' : ''}',
+              ),
+            ),
+            if (item.needsAdjustment && !readOnly) ...[
+              const SizedBox(height: 8),
+              CutButton(
+                label: 'Ajustar ${signedCount(difference)}',
+                icon: Icons.tune,
+                height: 46,
+                fontSize: 16,
+                color: AppColors.ink,
+                onPressed: () => _adjust(context, ref),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -205,7 +227,9 @@ class _AdjustDialogState extends ConsumerState<_AdjustDialog> {
       _error = null;
     });
     try {
-      final level = await ref.read(warehouseRepositoryProvider).registerStock(
+      final level = await ref
+          .read(warehouseRepositoryProvider)
+          .registerStock(
             clientUuid: _requestKey,
             productId: widget.item.productId,
             type: widget.item.adjustmentType,
@@ -236,7 +260,9 @@ class _AdjustDialogState extends ConsumerState<_AdjustDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${widget.item.name}. Queda en el historial y no se puede borrar.'),
+          Text(
+            '${widget.item.name}. Queda en el historial y no se puede borrar.',
+          ),
           const SizedBox(height: 12),
           LabeledField(
             label: 'Motivo del ajuste',
@@ -252,7 +278,14 @@ class _AdjustDialogState extends ConsumerState<_AdjustDialog> {
           ),
           if (error != null) ...[
             const SizedBox(height: 8),
-            Text(error, style: AppText.body(13.5, FontWeight.w600, color: AppColors.alert)),
+            Text(
+              error,
+              style: AppText.body(
+                13.5,
+                FontWeight.w600,
+                color: AppColors.alert,
+              ),
+            ),
           ],
         ],
       ),

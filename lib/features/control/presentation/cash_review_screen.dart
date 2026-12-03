@@ -38,7 +38,7 @@ class CashReviewScreen extends StatelessWidget {
           title: '¿Validar el cierre?',
           body:
               'El efectivo de ese día queda confirmado: cuenta para el bono y las '
-              'comisiones. No se puede deshacer.',
+              'comisiones.',
           action: 'Validar',
         );
 
@@ -104,6 +104,7 @@ class CashReviewScreen extends StatelessWidget {
           const SectionHeader(
             'Por método de pago',
             icon: Icons.payments_outlined,
+            showRule: false,
           ),
           SentCashLines(day),
           if (pending > 0) ...[
@@ -118,10 +119,6 @@ class CashReviewScreen extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 10),
-          const HintText(
-            'Validar confirma el efectivo recibido. Registra el KPI en Cumplimiento.',
-          ),
           const SizedBox(height: 10),
           if (day.status == CashStatus.sent) ...[
             ActionButton(

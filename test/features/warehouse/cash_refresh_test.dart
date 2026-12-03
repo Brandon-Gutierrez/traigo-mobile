@@ -93,7 +93,7 @@ void main() {
       await tester.enterText(inputOf(method), amount);
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enviar a Jimena'));
+    await tester.tap(find.text('Enviar'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();

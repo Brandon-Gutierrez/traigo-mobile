@@ -70,6 +70,7 @@ void main() {
     expect(find.text('Bs 3.241'), findsOneWidget);
     expect(find.text('4 pedidos cobrados · 2 por cobrar'), findsOneWidget);
     expect(find.text('2 días por cerrar'), findsOneWidget);
+    await scrollAndTap(tester, find.text('2 pendientes de cobro'));
     expect(find.text('N-1044 · Kim'), findsOneWidget);
     expect(find.text('Falta lo recibido'), findsOneWidget);
 
@@ -78,16 +79,17 @@ void main() {
     await type(tester, cashField('cash'), '800');
     expect(find.text('Hay diferencias por método'), findsOneWidget);
     expect(find.text('Explica la diferencia'), findsOneWidget);
-    expect(find.text('Enviar a Jimena'), findsNothing);
+    expect(find.text('Enviar'), findsNothing);
 
     await type(tester, cashField('qr'), '389');
     expect(find.text('Cuadra'), findsNWidgets(2));
     expect(find.text('Diferencia neta'), findsOneWidget);
-    expect(find.text('−Bs 36'), findsNWidgets(2));
+    expect(find.text('−Bs 36'), findsOneWidget);
+    expect(findTextContaining('Faltan Bs 36'), findsOneWidget);
     expect(find.text('Explica la diferencia'), findsOneWidget);
 
     await type(tester, field('Explica la diferencia'), 'Falta cambio de una venta.');
-    await scrollAndTap(tester, find.text('Enviar a Jimena'));
+    await scrollAndTap(tester, find.text('Enviar'));
     expect(find.text('¿Enviar el cierre del domingo 6 dic?'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
@@ -96,7 +98,7 @@ void main() {
     expect(find.text('Enviado a Jimena'), findsOneWidget);
     await scrollAndTap(tester, find.text('Ver nota del cierre'));
     expect(find.text('Falta cambio de una venta.'), findsOneWidget);
-    expect(find.text('Enviar a Jimena'), findsNothing);
+    expect(find.text('Enviar'), findsNothing);
   });
 
   testWidgets('un día observado se corrige y vuelve a la caja de hoy', (tester) async {
@@ -112,7 +114,7 @@ void main() {
       '840',
     );
     await type(tester, cashField('cash'), '890');
-    await scrollAndTap(tester, find.text('Enviar a Jimena'));
+    await scrollAndTap(tester, find.text('Enviar'));
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
 

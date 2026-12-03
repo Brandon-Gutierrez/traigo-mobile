@@ -910,6 +910,15 @@ como texto, así un nombre que empiece con «=» no se vuelve fórmula.
 | `cash` | fecha `2026-12-05` | Caja (por forma de pago, con diferencias), Cierre, Cobros y Por cobrar |
 | `commissions` | mes `2026-12` | Por persona, Por producto, Detalle y Liquidación |
 
+Todos los reportes abren en `Resumen`. Las hojas de detalle fijan el
+encabezado y permiten filtrar sus columnas. Se puede pedir `summary=1`
+para exportar solo el resumen, `only_differences=1` para ver solo métodos
+con diferencias en la hoja Caja, `include_deliverables=0` para omitir la
+hoja Entregas, y `separate_adjustments=1` para separar los ajustes y
+devoluciones del detalle de ventas en Comisiones.
+`preview=1` devuelve las filas de la hoja `Resumen` como JSON
+(`data[].label`, `value` y `unit`) para la vista previa en la app.
+
 Un periodo mal escrito: `422`; una semana que no empezó o un día sin caja:
 `404` (el mensaje llega en JSON, como siempre).
 

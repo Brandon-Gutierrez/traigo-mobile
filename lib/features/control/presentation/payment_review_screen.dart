@@ -145,7 +145,7 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
               ),
               if (waiting) ...[
                 const SizedBox(height: 4),
-                StatusMark(
+                IconStatus(
                   MarkKind.pending,
                   submitted == null
                       ? 'En revisión'
@@ -161,7 +161,11 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
           style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
         ),
         const SizedBox(height: 12),
-        const SectionHeader('Comprobante', icon: Icons.receipt_long_outlined),
+        const SectionHeader(
+          'Comprobante',
+          icon: Icons.receipt_long_outlined,
+          showRule: false,
+        ),
         _Proof(payment.proofUrl),
         if (payment.proofUrl case final url?
             when attachmentImage(url) != null) ...[
@@ -172,35 +176,35 @@ class _PaymentBodyState extends ConsumerState<_PaymentBody> {
         const SectionHeader(
           'Verifica el pago',
           icon: Icons.fact_check_outlined,
+          showRule: false,
         ),
-        CheckRow(
-          label: 'Referencia',
-          value: reference ?? 'Sin número',
-          mark: StatusMark(
-            reference == null
-                ? MarkKind.pending
-                : (payment.referenceUnique ? MarkKind.ok : MarkKind.bad),
-            reference == null
-                ? 'Revísala en la foto'
-                : (payment.referenceUnique ? 'No se repite' : 'Ya se usó'),
+        ChamferBox(
+          color: AppColors.alt,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DetailRow('Referencia', reference ?? 'Sin número'),
+              IconStatus(
+                reference == null
+                    ? MarkKind.pending
+                    : (payment.referenceUnique ? MarkKind.ok : MarkKind.bad),
+                reference == null
+                    ? 'Revísala en la foto'
+                    : (payment.referenceUnique ? 'No se repite' : 'Ya se usó'),
+              ),
+            ],
           ),
         ),
         _TickRow(
           checked: _amountMatches,
           title: 'El monto es ${payment.orderTotal.formatInline()}',
-          detail: 'Compara el importe con el comprobante.',
           onChanged: waiting ? (v) => setState(() => _amountMatches = v) : null,
         ),
         _TickRow(
           checked: _destinationOk,
           title:
               'Llegó a la cuenta de ${payment.destinationAccount ?? 'Traigo'}',
-          detail: 'Verifica el titular en el comprobante.',
           onChanged: waiting ? (v) => setState(() => _destinationOk = v) : null,
-        ),
-        const SizedBox(height: 8),
-        const HintText(
-          'Al confirmar, el pedido pasa a «Pagado» y cuenta para el bono.',
         ),
         const SizedBox(height: 10),
         if (waiting) ...[
@@ -233,46 +237,33 @@ class _TickRow extends StatelessWidget {
   const _TickRow({
     required this.checked,
     required this.title,
-    required this.detail,
     required this.onChanged,
   });
 
   final bool checked;
   final String title;
-  final String detail;
   final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Row(
-        children: [
-          SquareCheck(checked: checked, onChanged: onChanged, label: title),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppText.body(15, FontWeight.w600, height: 1.2),
-                ),
-                Text(
-                  detail,
-                  style: AppText.body(
-                    12.5,
-                    FontWeight.w400,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: ChamferBox(
+        color: checked ? AppColors.commissionSurface : AppColors.weekSurface,
+        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+        cut: 8,
+        child: Row(
+          children: [
+            SquareCheck(checked: checked, onChanged: onChanged, label: title),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                title,
+                style: AppText.body(15, FontWeight.w600, height: 1.2),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

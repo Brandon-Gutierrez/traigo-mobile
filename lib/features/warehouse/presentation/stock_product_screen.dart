@@ -72,13 +72,20 @@ class _StockBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            ProductTile(category: item.category, imageUrl: item.imageUrl, size: 64),
+            ProductTile(
+              category: item.category,
+              imageUrl: item.imageUrl,
+              size: 64,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.itemCode, style: AppText.mono(12, color: AppColors.muted)),
+                  Text(
+                    item.itemCode,
+                    style: AppText.mono(12, color: AppColors.muted),
+                  ),
                   Text(item.name, style: AppText.display(22, height: 1.15)),
                 ],
               ),
@@ -97,18 +104,22 @@ class _StockBody extends StatelessWidget {
                 iconColor: AppColors.ink,
                 showRule: false,
               ),
-              LeaderRow(
+              DetailRow(
                 'Disponible',
                 '${item.available} u.',
                 labelStyle: AppText.body(16, FontWeight.w700),
               ),
-              LeaderRow('En bodega', '${item.stock} u.'),
-              LeaderRow('Reservado por pedidos', '${item.reserved} u.'),
+              DetailRow('En bodega', '${item.stock} u.'),
+              DetailRow('Reservado por pedidos', '${item.reserved} u.'),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        const SectionHeader('Registrar movimiento', icon: Icons.swap_vert),
+        const SectionHeader(
+          'Registrar movimiento',
+          icon: Icons.swap_vert,
+          showRule: false,
+        ),
         const SizedBox(height: 4),
         _MovementForm(item, key: ValueKey(item.id)),
       ],
@@ -141,26 +152,28 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
   }
 
   void _edit([VoidCallback? change]) => setState(() {
-        change?.call();
-        _requestKey = const Uuid().v4();
-        _error = null;
-      });
+    change?.call();
+    _requestKey = const Uuid().v4();
+    _error = null;
+  });
 
   static String _choiceLabel(StockEntryType type) => switch (type) {
-        StockEntryType.initial => 'Inicial',
-        StockEntryType.purchase => 'Ingreso',
-        StockEntryType.adjustmentIn => 'Sobra',
-        StockEntryType.adjustmentOut => 'Falta',
-      };
+    StockEntryType.initial => 'Inicial',
+    StockEntryType.purchase => 'Ingreso',
+    StockEntryType.adjustmentIn => 'Sobra',
+    StockEntryType.adjustmentOut => 'Falta',
+  };
 
   bool get _isAdjustment =>
-      _type == StockEntryType.adjustmentIn || _type == StockEntryType.adjustmentOut;
+      _type == StockEntryType.adjustmentIn ||
+      _type == StockEntryType.adjustmentOut;
 
   int get _amount => int.tryParse(_quantity.text) ?? 0;
 
   String? get _blockedReason {
     if (_amount < 1) return 'Escribe la cantidad';
-    if (_type == StockEntryType.adjustmentOut && _amount > widget.item.available) {
+    if (_type == StockEntryType.adjustmentOut &&
+        _amount > widget.item.available) {
       return 'Solo puedes quitar ${widget.item.available}';
     }
     if (_isAdjustment && _note.text.trim().isEmpty) return 'Escribe el motivo';
@@ -179,8 +192,14 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
           '${widget.item.stock + signed}.\n\nQueda en el historial y no se puede borrar.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Volver')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Registrar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Volver'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Registrar'),
+          ),
         ],
       ),
     );
@@ -197,7 +216,9 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
     });
     try {
       final note = _note.text.trim();
-      final level = await ref.read(warehouseRepositoryProvider).registerStock(
+      final level = await ref
+          .read(warehouseRepositoryProvider)
+          .registerStock(
             clientUuid: _requestKey,
             productId: widget.item.id,
             type: _type,
@@ -251,15 +272,13 @@ class _MovementFormState extends ConsumerState<_MovementForm> {
           },
         ),
         const SizedBox(height: 4),
-        Text(
-          switch (_type) {
-            StockEntryType.initial => 'Primera carga de un producto sin stock.',
-            StockEntryType.purchase => 'Mercadería que llegó.',
-            StockEntryType.adjustmentIn => 'Hay más de lo que dice el sistema.',
-            StockEntryType.adjustmentOut => 'Hay menos de lo que dice el sistema.',
-          },
-          style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted),
-        ),
+        Text(switch (_type) {
+          StockEntryType.initial => 'Primera carga de un producto sin stock.',
+          StockEntryType.purchase => 'Mercadería que llegó.',
+          StockEntryType.adjustmentIn => 'Hay más de lo que dice el sistema.',
+          StockEntryType.adjustmentOut =>
+            'Hay menos de lo que dice el sistema.',
+        }, style: AppText.body(12.5, FontWeight.w400, color: AppColors.muted)),
         const SizedBox(height: 10),
         LabeledField(
           label: 'Cantidad',

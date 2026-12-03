@@ -27,17 +27,20 @@ class StockScreen extends ConsumerWidget {
   final StockTab tab;
 
   List<Widget> _header(BuildContext context) => [
-        BackLink('Inicio', onTap: () => context.go(AppRoutes.home)),
-        const PageTitle('Stock y conteos'),
-        const SizedBox(height: 6),
-        UnderlineTabs<StockTab>(
-          options: const [(StockTab.products, 'Productos'), (StockTab.counts, 'Conteos')],
-          selected: tab,
-          onSelected: (value) => context.go(
-            value == StockTab.counts ? AppRoutes.stockCounts : AppRoutes.stock,
-          ),
-        ),
-      ];
+    BackLink('Inicio', onTap: () => context.go(AppRoutes.home)),
+    const PageTitle('Stock y conteos'),
+    const SizedBox(height: 6),
+    FilterPills<StockTab>(
+      options: const [
+        (StockTab.products, 'Productos'),
+        (StockTab.counts, 'Conteos'),
+      ],
+      selected: tab,
+      onSelected: (value) => context.go(
+        value == StockTab.counts ? AppRoutes.stockCounts : AppRoutes.stock,
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,12 +73,19 @@ class StockScreen extends ConsumerWidget {
               ? [
                   Text(
                     'Todavía no hay conteos.',
-                    style: AppText.body(15, FontWeight.w400, color: AppColors.muted),
+                    style: AppText.body(
+                      15,
+                      FontWeight.w400,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ]
               : [
                   for (final count in data)
-                    CountRow(count, onTap: () => context.go(AppRoutes.count(count.id))),
+                    CountRow(
+                      count,
+                      onTap: () => context.go(AppRoutes.count(count.id)),
+                    ),
                 ],
           loading: () => const [SkeletonBlock(height: 70)],
           error: (error, _) => [
@@ -92,7 +102,9 @@ class StockScreen extends ConsumerWidget {
 
 /// «2 productos · 1 con diferencia».
 String countSummary(InventoryCount count) {
-  final products = count.items.length == 1 ? '1 producto' : '${count.items.length} productos';
+  final products = count.items.length == 1
+      ? '1 producto'
+      : '${count.items.length} productos';
   final different = count.items.where((i) => i.difference != 0).length;
   if (different == 0) return '$products · todo cuadra';
   return '$products · $different con diferencia';
@@ -109,14 +121,19 @@ class CountRow extends StatelessWidget {
     final date = weekdayDate(count.countedOn);
     final pending = count.items.where((i) => i.needsAdjustment).length;
     return OpenRow(
+      surface: AppColors.alt,
+      icon: Icons.fact_check_outlined,
       onTap: onTap,
       children: [
-        Text('${date[0].toUpperCase()}${date.substring(1)}',
-            style: AppText.body(15, FontWeight.w600)),
-        Text(countSummary(count),
-            style: AppText.body(13, FontWeight.w400, color: AppColors.muted)),
-        if (pending > 0)
-          StatusMark(MarkKind.bad, '$pending por ajustar'),
+        Text(
+          '${date[0].toUpperCase()}${date.substring(1)}',
+          style: AppText.body(15, FontWeight.w600),
+        ),
+        Text(
+          countSummary(count),
+          style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
+        ),
+        if (pending > 0) IconStatus(MarkKind.bad, '$pending por ajustar'),
       ],
     );
   }

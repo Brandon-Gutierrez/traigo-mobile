@@ -133,9 +133,7 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
       builder: (context) => AlertDialog(
         title: Text('¿Entregaste el $number?'),
         scrollable: true,
-        content: const Text(
-          'Los productos salen del stock. No se puede deshacer.',
-        ),
+        content: const Text('La salida se registra en el stock.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -195,115 +193,124 @@ class _DispatchCardState extends ConsumerState<_DispatchCard> {
       height: 1.3,
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule, width: 2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              Text(
-                '${dispatch.number} · ${dispatch.deliveryType.label}',
-                style: AppText.mono(12, color: AppColors.muted),
-              ),
-              if (dispatch.isLate) const StatusMark(MarkKind.bad, 'Atrasado'),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(dispatch.customerName, style: AppText.body(16, FontWeight.w600)),
-          const SizedBox(height: 4),
-          for (final line in dispatch.lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 52,
-                    child: Text(
-                      '${line.quantity} ×',
-                      style: AppText.mono(14, weight: FontWeight.w700),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: line.name,
-                        children: [
-                          TextSpan(
-                            text: '  ${line.itemCode}',
-                            style: AppText.mono(11.5, color: AppColors.muted),
-                          ),
-                        ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: ChamferBox(
+        color: AppColors.alt,
+        cut: 10,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(
+                  '${dispatch.number} · ${dispatch.deliveryType.label}',
+                  style: AppText.mono(12, color: AppColors.muted),
+                ),
+                if (dispatch.isLate) const IconStatus(MarkKind.bad, 'Atrasado'),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              dispatch.customerName,
+              style: AppText.body(16, FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            for (final line in dispatch.lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 52,
+                      child: Text(
+                        '${line.quantity} ×',
+                        style: AppText.mono(14, weight: FontWeight.w700),
                       ),
-                      style: AppText.body(14.5, FontWeight.w400, height: 1.25),
                     ),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          text: line.name,
+                          children: [
+                            TextSpan(
+                              text: '  ${line.itemCode}',
+                              style: AppText.mono(11.5, color: AppColors.muted),
+                            ),
+                          ],
+                        ),
+                        style: AppText.body(
+                          14.5,
+                          FontWeight.w400,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 4),
+            if (address != null) Text(address, style: muted),
+            if (phone != null)
+              Row(
+                children: [
+                  Expanded(child: Text('WhatsApp $phone', style: muted)),
+                  IconButton(
+                    tooltip: 'Copiar WhatsApp',
+                    icon: const Icon(
+                      Icons.copy,
+                      size: 18,
+                      color: AppColors.violet,
+                    ),
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await Clipboard.setData(ClipboardData(text: phone));
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Número copiado.')),
+                      );
+                    },
                   ),
                 ],
               ),
-            ),
-          const SizedBox(height: 4),
-          if (address != null) Text(address, style: muted),
-          if (phone != null)
             Row(
               children: [
-                Expanded(child: Text('WhatsApp $phone', style: muted)),
-                IconButton(
-                  tooltip: 'Copiar WhatsApp',
-                  icon: const Icon(
-                    Icons.copy,
-                    size: 18,
-                    color: AppColors.violet,
+                Icon(
+                  Icons.schedule,
+                  size: 16,
+                  color: dispatch.isLate ? AppColors.alert : AppColors.ink,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    promised == null
+                        ? 'Sin hora acordada'
+                        : longDate(promised, today),
+                    style: AppText.body(
+                      14,
+                      FontWeight.w600,
+                      color: dispatch.isLate ? AppColors.alert : AppColors.ink,
+                    ),
                   ),
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await Clipboard.setData(ClipboardData(text: phone));
-                    messenger.showSnackBar(
-                      const SnackBar(content: Text('Número copiado.')),
-                    );
-                  },
                 ),
               ],
             ),
-          Row(
-            children: [
-              Icon(
-                Icons.schedule,
-                size: 16,
-                color: dispatch.isLate ? AppColors.alert : AppColors.ink,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  promised == null
-                      ? 'Sin hora acordada'
-                      : longDate(promised, today),
-                  style: AppText.body(
-                    14,
-                    FontWeight.w600,
-                    color: dispatch.isLate ? AppColors.alert : AppColors.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          CutButton(
-            label: _isReady ? 'Marcar entregado' : 'Marcar listo',
-            icon: _isReady ? Icons.task_alt : Icons.inventory_2_outlined,
-            height: 46,
-            fontSize: 16,
-            color: _isReady ? AppColors.violet : AppColors.ink,
-            busy: _busy,
-            onPressed: _advance,
-          ),
-        ],
+            const SizedBox(height: 8),
+            CutButton(
+              label: _isReady ? 'Marcar entregado' : 'Marcar listo',
+              icon: _isReady ? Icons.task_alt : Icons.inventory_2_outlined,
+              height: 46,
+              fontSize: 16,
+              color: _isReady ? AppColors.violet : AppColors.ink,
+              busy: _busy,
+              onPressed: _advance,
+            ),
+          ],
+        ),
       ),
     );
   }

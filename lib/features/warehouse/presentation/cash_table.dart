@@ -73,82 +73,86 @@ class CashLineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final difference = this.difference;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 6,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      paymentIcon(line.method),
-                      size: 17,
-                      color: AppColors.violet,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        line.method.label,
-                        style: AppText.body(15, FontWeight.w600),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ChamferBox(
+        color: AppColors.alt,
+        cut: 9,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 6,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        paymentIcon(line.method),
+                        size: 17,
+                        color: AppColors.violet,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Según pedidos ${line.expected.formatInline()}',
-                  style: AppText.body(
-                    13,
-                    FontWeight.w400,
-                    color: AppColors.muted,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          line.method.label,
+                          style: AppText.body(15, FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                if (difference != null) ...[
-                  const SizedBox(height: 3),
-                  StatusMark(
-                    difference.isZero ? MarkKind.ok : MarkKind.bad,
-                    difference.isZero ? 'Cuadra' : _signed(difference),
-                  ),
-                ],
-                if (line.note case final note? when note.isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
-                    note,
+                    'Según pedidos ${line.expected.formatInline()}',
                     style: AppText.body(
                       13,
                       FontWeight.w400,
                       color: AppColors.muted,
                     ),
                   ),
+                  if (difference != null) ...[
+                    const SizedBox(height: 3),
+                    IconStatus(
+                      difference.isZero ? MarkKind.ok : MarkKind.bad,
+                      difference.isZero
+                          ? 'Cuadra'
+                          : '${difference.isNegative ? 'Faltan' : 'Sobran'} ${(difference.isNegative ? Money.zero - difference : difference).formatInline()}',
+                    ),
+                  ],
+                  if (line.note case final note? when note.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      note,
+                      style: AppText.body(
+                        13,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Recibido (Bs)',
-                  textAlign: TextAlign.right,
-                  style: AppText.body(13, FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                received,
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Recibido (Bs)',
+                    textAlign: TextAlign.right,
+                    style: AppText.body(13, FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  received,
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -192,7 +196,6 @@ class CashDifference extends StatelessWidget {
     };
     return ChamferBox(
       color: surface,
-      accent: kind == MarkKind.bad ? AppColors.alert : null,
       cut: 10,
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
       child: Wrap(
@@ -201,7 +204,7 @@ class CashDifference extends StatelessWidget {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          StatusMark(kind, label),
+          IconStatus(kind, label),
           if (total != null && hasDifference)
             Text(
               _signed(total),
@@ -310,11 +313,8 @@ class PendingCollectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final seller = pending.sellerName;
     final detail = pending.detail;
-    return Container(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.rule)),
-      ),
       child: Row(
         children: [
           Expanded(
@@ -363,7 +363,14 @@ class PendingCollectionRow extends StatelessWidget {
 List<Widget> pendingCollections(CashDay day) => [
   if (day.pending.isNotEmpty) ...[
     const SizedBox(height: 14),
-    const SectionHeader('Pendiente de cobro', icon: Icons.schedule),
-    for (final pending in day.pending) PendingCollectionRow(pending),
+    CashDetails(
+      title: day.pending.length == 1
+          ? '1 pendiente de cobro'
+          : '${day.pending.length} pendientes de cobro',
+      icon: Icons.schedule,
+      children: [
+        for (final pending in day.pending) PendingCollectionRow(pending),
+      ],
+    ),
   ],
 ];

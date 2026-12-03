@@ -34,8 +34,30 @@ class AdminApiRepository implements AdminRepository {
   }
 
   @override
-  Future<List<int>> downloadReport(ReportType type, {required String period}) =>
-      _api.download(ApiPaths.controlReport(type.apiValue), query: {'period': period});
+  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options}) {
+    final query = <String, Object?>{'period': period};
+    if (options != null) {
+      if (options.summaryOnly) {
+        query['summary'] = 1;
+      } else {
+        switch (type) {
+          case ReportType.week:
+            query['include_deliverables'] = options.includeDetail ? 1 : 0;
+          case ReportType.cash:
+            if (options.includeDetail) query['only_differences'] = 1;
+          case ReportType.commissions:
+            if (options.includeDetail) query['separate_adjustments'] = 1;
+        }
+      }
+    }
+    return _api.download(ApiPaths.controlReport(type.apiValue), query: query);
+  }
+
+  @override
+  Future<List<ReportFact>> previewReport(ReportType type, {required String period}) async {
+    final json = await _api.get(ApiPaths.controlReport(type.apiValue), query: {'period': period, 'preview': 1});
+    return json.list('data').map(ReportFact.fromJson).toList();
+  }
 
   @override
   Future<SystemStatus> systemStatus() async {

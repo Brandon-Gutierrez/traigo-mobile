@@ -287,6 +287,25 @@ void main() {
       );
     });
 
+    test('usa el mismo periodo para la vista previa y la exportación filtrada', () async {
+      h.adapter
+        ..reply(200, {'data': [
+          {'label': 'Diferencia Bs', 'unit': 'Bs', 'value': -36},
+        ]})
+        ..reply(200, {'xlsx': true});
+      final repo = AdminApiRepository(h.api);
+      final facts = await repo.previewReport(ReportType.cash, period: '2026-12-06');
+      expect(h.adapter.last.uri.queryParameters, {'period': '2026-12-06', 'preview': '1'});
+      expect(facts.single.displayValue, '−Bs 36');
+
+      await repo.downloadReport(
+        ReportType.cash,
+        period: '2026-12-06',
+        options: const ReportOptions(includeDetail: true),
+      );
+      expect(h.adapter.last.uri.queryParameters, {'period': '2026-12-06', 'only_differences': '1'});
+    });
+
     test('lista las cuentas del equipo', () async {
       h.adapter.reply(200, teamAccountsResponse);
 

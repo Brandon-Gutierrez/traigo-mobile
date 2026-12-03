@@ -114,7 +114,7 @@ class CashScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
-          child: StatusMark(
+          child: IconStatus(
             day.status == CashStatus.validated ? MarkKind.ok : MarkKind.pending,
             day.status.label,
           ),
@@ -133,6 +133,7 @@ class CashScreen extends ConsumerWidget {
         const SectionHeader(
           'Por método de pago',
           icon: Icons.payments_outlined,
+          showRule: false,
         ),
         if (day.canSend)
           _ClosingForm(
@@ -174,6 +175,7 @@ class _PendingDays extends StatelessWidget {
       children: [
         for (final pending in days)
           OpenRow(
+            showRule: false,
             onTap: () => context.go(AppRoutes.cashDay(pending.date)),
             children: [
               Text(
@@ -181,7 +183,7 @@ class _PendingDays extends StatelessWidget {
                 style: AppText.body(15, FontWeight.w600),
               ),
               const SizedBox(height: 2),
-              StatusMark(
+              IconStatus(
                 pending.status == CashStatus.observed
                     ? MarkKind.bad
                     : MarkKind.pending,
@@ -305,7 +307,7 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
         content: Text(
           'Los pedidos suman ${day.collected.formatInline()}. '
           'Recibiste ${received.formatInline()}.\n\n'
-          'Podrás cambiar el cierre si Jimena pide una corrección.',
+          'Jimena revisará el cierre.',
         ),
         actions: [
           TextButton(
@@ -323,8 +325,9 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
   }
 
   Future<void> _send() async {
+    if (_busy || _blockedReason != null) return;
     FocusScope.of(context).unfocus();
-    if (!await _confirm() || !mounted) return;
+    if (!await _confirm() || !mounted || _busy || _blockedReason != null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _busy = true;
@@ -428,7 +431,7 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
         if (error != null) ...[const SizedBox(height: 10), FormError(error)],
         const SizedBox(height: 12),
         CutButton(
-          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar a Jimena'),
+          label: _busy ? 'Enviando…' : (blocked ?? 'Enviar'),
           icon: Icons.send_outlined,
           fontSize: 17,
           onPressed: blocked == null ? _send : null,

@@ -126,18 +126,11 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
           ),
         ),
         const SizedBox(height: 4),
-        if (widget.detail == ProductRowDetail.prices)
-          FilterPills<String?>(
-            options: categoryOptions,
-            selected: _categoryId,
-            onSelected: selectCategory,
-          )
-        else
-          UnderlineTabs<String?>(
-            options: categoryOptions,
-            selected: _categoryId,
-            onSelected: selectCategory,
-          ),
+        FilterPills<String?>(
+          options: categoryOptions,
+          selected: _categoryId,
+          onSelected: selectCategory,
+        ),
         const SizedBox(height: 4),
         if (items.isEmpty && first.isLoading)
           for (var i = 0; i < 4; i++) ...const [
@@ -214,10 +207,7 @@ class _ProductRow extends StatelessWidget {
     final content = InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          vertical: 9,
-          horizontal: showsPrices ? 10 : 0,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
         child: Row(
           children: [
             ClipRRect(
@@ -301,32 +291,19 @@ class _ProductRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: showsPrices ? 18 : null,
-              color: AppColors.muted,
-            ),
+            const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
           ],
         ),
       ),
     );
     return MergeSemantics(
-      child: showsPrices
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ClipPath(
-                clipper: const ChamferClipper(cut: 8),
-                child: Material(color: AppColors.alt, child: content),
-              ),
-            )
-          : DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.rule, width: 2),
-                ),
-              ),
-              child: content,
-            ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: ClipPath(
+          clipper: const ChamferClipper(cut: 8),
+          child: Material(color: AppColors.alt, child: content),
+        ),
+      ),
     );
   }
 }

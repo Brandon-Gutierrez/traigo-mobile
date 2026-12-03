@@ -20,8 +20,8 @@ import '../../orders/presentation/order_widgets.dart';
 import '../application/control_providers.dart';
 import '../domain/admin.dart';
 import '../domain/payouts.dart';
-import 'commissions_screen.dart';
 import 'panel_widgets.dart';
+import 'report_options_sheet.dart';
 
 /// Reportes en Excel y el historial de cambios.
 class AuditScreen extends ConsumerStatefulWidget {
@@ -44,6 +44,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
     ReportType type,
     String period,
     String filename,
+    ReportOptions options,
   ) async {
     if (_busy != null) return;
     setState(() => _busy = type);
@@ -51,7 +52,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
     try {
       final bytes = await ref
           .read(adminRepositoryProvider)
-          .downloadReport(type, period: period);
+          .downloadReport(type, period: period, options: options);
       if (!mounted) return;
       await ref.read(reportSharerProvider).share(filename, bytes);
     } on ApiException catch (e) {
@@ -67,17 +68,35 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
     }
   }
 
-  Future<void> _downloadCash(DateTime today) async {
-    final day = await showDatePicker(
+  Future<void> _chooseReport(
+    ReportType type,
+    DateTime today, {
+    int? week,
+    String? month,
+  }) async {
+    final selected = await showModalBottomSheet<ReportSelection>(
       context: context,
-      initialDate: today,
-      firstDate: DateTime(2026),
-      lastDate: today,
-      helpText: 'Día de caja',
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => ReportOptionsSheet(
+        type: type,
+        today: today,
+        week: week,
+        month: month,
+      ),
     );
-    if (day == null || !mounted) return;
-    final iso = '${monthKey(day)}-${day.day.toString().padLeft(2, '0')}';
-    await _download(ReportType.cash, iso, 'traigo-caja-$iso.xlsx');
+    if (selected == null || !mounted) return;
+    final name = switch (type) {
+      ReportType.week => 'semana',
+      ReportType.cash => 'caja',
+      ReportType.commissions => 'comisiones',
+    };
+    await _download(
+      type,
+      selected.period,
+      'traigo-$name-${selected.period}.xlsx',
+      selected.options,
+    );
   }
 
   @override
@@ -89,7 +108,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
         BackLink('Más', onTap: () => context.go(AppRoutes.more)),
         const PageTitle('Auditoría y reportes', size: 28),
         const SizedBox(height: 6),
-        UnderlineTabs(
+        FilterPills(
           options: const [
             (_AuditTab.history, 'Historial'),
             (_AuditTab.reports, 'Reportes Excel'),
@@ -131,36 +150,31 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
         monthKey(today);
     return [
       _ReportRow(
-        title: week == null ? 'Semana' : 'Semana ${week.week.label}',
-        detail: 'KPI, bonos, cierre y pagos',
+        title: 'Semana',
+        detail: 'Metas, bonos y pagos',
         icon: Icons.date_range_outlined,
         busy: _busy == ReportType.week,
         onTap: _busy != null || week == null
             ? null
-            : () => _download(
-                ReportType.week,
-                '${week.weekNumber}',
-                'traigo-semana-${week.weekNumber}.xlsx',
-              ),
+            : () =>
+                  _chooseReport(ReportType.week, today, week: week.weekNumber),
       ),
       _ReportRow(
         title: 'Caja diaria',
-        detail: 'Montos y diferencias por método',
+        detail: 'Cobros y diferencias',
         icon: Icons.account_balance_wallet_outlined,
         busy: _busy == ReportType.cash,
-        onTap: _busy == null ? () => _downloadCash(today) : null,
+        onTap: _busy == null
+            ? () => _chooseReport(ReportType.cash, today)
+            : null,
       ),
       _ReportRow(
-        title: 'Comisiones de ${monthName(month)}',
-        detail: 'Por persona y por producto',
+        title: 'Comisiones',
+        detail: 'Ventas y devoluciones',
         icon: Icons.payments_outlined,
         busy: _busy == ReportType.commissions,
         onTap: _busy == null
-            ? () => _download(
-                ReportType.commissions,
-                month,
-                'traigo-comisiones-$month.xlsx',
-              )
+            ? () => _chooseReport(ReportType.commissions, today, month: month)
             : null,
       ),
     ];
@@ -200,31 +214,34 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
           onPressed: () => setState(() => _pages++),
         ),
       ],
-      const SizedBox(height: 8),
-      const HintText('Historial de solo lectura.'),
     ];
   }
 
   Iterable<Widget> _timeline(List<AuditEntry> entries) sync* {
-    DateTime? previous;
+    final groups = <DateTime, List<AuditEntry>>{};
     for (final entry in entries) {
-      final at = entry.at.toLocal();
-      if (!DateUtils.isSameDay(previous, at)) {
-        if (previous != null) yield const SizedBox(height: 12);
-        final day = weekdayDate(at);
-        yield ChamferBox(
-          color: AppColors.weekSurface,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          cut: 9,
-          child: SectionHeader(
-            '${day[0].toUpperCase()}${day.substring(1)} ${at.year}',
-            icon: Icons.calendar_today_outlined,
-            showRule: false,
-          ),
-        );
-        previous = at;
-      }
-      yield _Entry(entry, localTime: at);
+      final date = DateUtils.dateOnly(entry.at.toLocal());
+      (groups[date] ??= []).add(entry);
+    }
+    for (final (index, group) in groups.entries.indexed) {
+      final at = group.key;
+      final day = weekdayDate(at);
+      yield ChamferBox(
+        color: index.isEven ? AppColors.weekSurface : AppColors.receiptSurface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              '${day[0].toUpperCase()}${day.substring(1)} ${at.year}',
+              icon: Icons.calendar_today_outlined,
+              showRule: false,
+            ),
+            for (final entry in group.value)
+              _Entry(entry, localTime: entry.at.toLocal()),
+          ],
+        ),
+      );
+      yield const SizedBox(height: 10);
     }
   }
 }
@@ -255,10 +272,9 @@ class _ReportRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.rule)),
-          ),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+          color: AppColors.alt,
           child: Row(
             children: [
               ChamferBox(
@@ -292,7 +308,7 @@ class _ReportRow extends StatelessWidget {
                 )
               else
                 Icon(
-                  Icons.file_download_outlined,
+                  Icons.chevron_right,
                   color: onTap == null ? AppColors.muted : AppColors.violet,
                 ),
             ],
@@ -312,11 +328,8 @@ class _Entry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: Container(
+      child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.rule)),
-        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
