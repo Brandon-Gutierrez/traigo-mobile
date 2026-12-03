@@ -178,7 +178,6 @@ abstract interface class AdminRepository {
   Future<List<TeamAccount>> members();
 
   /// Para quien olvidó su PIN. Cierra sus sesiones.
-  Future<void> resetPin(String memberId, String newPin);
 
   /// Celular perdido: cierra todas las sesiones de la persona.
   Future<void> revokeSessions(String memberId);

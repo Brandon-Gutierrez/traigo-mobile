@@ -148,7 +148,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('las ventanas de motivo, PIN y duplicado caben', (tester) async {
+  testWidgets('las ventanas de motivo, cierre de sesiones y duplicado caben', (tester) async {
     await openSmall(tester, 'JIM-01', (_) => AppRoutes.moreOrder('1036'));
 
     await scrollUntil(tester, find.text('Es un duplicado'));
@@ -169,7 +169,7 @@ void main() {
 
     containerOf(tester).read(routerProvider).go(AppRoutes.moreAccess);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Nuevo PIN').first);
+    await tester.tap(find.text('Cerrar sesiones').first);
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

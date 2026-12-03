@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/attendance/presentation/attendance_screen.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/domain/auth.dart';
+import '../features/auth/presentation/account_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/presentation/two_step_screen.dart';
@@ -87,6 +88,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(path: AppRoutes.verify, builder: (_, _) => const TwoStepScreen()),
       GoRoute(
+        path: AppRoutes.account,
+        builder: (_, _) => const AccountScreen(),
+        routes: [
+          GoRoute(path: 'pin', builder: (_, _) => const ChangePinScreen()),
+        ],
+      ),
+      GoRoute(
         path: AppRoutes.attendance,
         builder: (_, _) => const AttendanceScreen(),
       ),
@@ -114,7 +122,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// «Mis pedidos» además exige vender; despachos y stock, ser de almacén; y en
 /// «Más» y Cumplimiento hay cosas que son solo de Jime.
 bool canOpen(MemberRole role, String location) {
-  if (location == AppRoutes.attendance) return true;
+  if ([AppRoutes.attendance, AppRoutes.account, AppRoutes.changePin].contains(location)) {
+    return true;
+  }
   bool within(String route) => location == route || location.startsWith('$route/');
   if (within(AppRoutes.sell)) return role.canSell;
   if (within(AppRoutes.orders)) return true;

@@ -151,8 +151,8 @@ distintos códigos y **no hay un monto mínimo de pedido**. La regla está en
 - **Precios**: Jime propone y Dirección aprueba. Si se aprueba el % de un
   producto, lo toman las ventas sin % que no se liquidaron.
 - **«Más» → Pedidos**: devoluciones y ventas duplicadas.
-- **«Más» → Accesos**: PIN nuevo y cerrar sesiones, solo de las 6 cuentas del
-  equipo.
+- **Mi cuenta**: cada integrante cambia su PIN con el actual.
+- **«Más» → Accesos**: Jimena puede cerrar sesiones de las 6 cuentas del equipo.
 - **«Más» → Auditoría y reportes**: el historial y los tres Excel, que se abren
   en la hoja de compartir del celular (paquete `share_plus`).
 

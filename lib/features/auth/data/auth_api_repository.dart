@@ -69,6 +69,13 @@ class AuthApiRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePin({required String currentPin, required String newPin}) =>
+      _api.postNoContent(
+        ApiPaths.myPin,
+        body: {'current_pin': currentPin, 'new_pin': newPin},
+      );
+
+  @override
   Future<void> logout() async {
     try {
       await _api.postNoContent(ApiPaths.logout);

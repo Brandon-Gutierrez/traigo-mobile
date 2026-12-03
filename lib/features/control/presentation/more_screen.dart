@@ -44,6 +44,12 @@ class MoreScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         const SectionHeader('Mi actividad', icon: Icons.person_outline),
         MenuRow(
+          icon: Icons.person_outline,
+          title: 'Mi cuenta',
+          subtitle: 'Cambia tu PIN',
+          onTap: () => context.push(AppRoutes.account),
+        ),
+        MenuRow(
           icon: Icons.location_on_outlined,
           title: 'Asistencia',
           subtitle: 'Tus entradas y salidas',
@@ -103,7 +109,7 @@ class MoreScreen extends ConsumerWidget {
           MenuRow(
             icon: Icons.key_outlined,
             title: 'Accesos del equipo',
-            subtitle: 'PIN nuevo y cerrar sesiones',
+            subtitle: 'Cierra sesiones del equipo',
             onTap: () => context.go(AppRoutes.moreAccess),
           ),
           const _BackupRow(),

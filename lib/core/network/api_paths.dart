@@ -11,6 +11,7 @@ abstract final class ApiPaths {
   static const twoFactorResend = '/auth/two-factor/resend';
   static const logout = '/auth/logout';
   static const me = '/me';
+  static const myPin = '/me/pin';
 
   // Inicio y equipo
   static const home = '/home';
@@ -76,7 +77,6 @@ abstract final class ApiPaths {
   static const controlSystemStatus = '/control/system-status';
   static const controlMembers = '/control/members';
   static String controlMemberWeek(String id) => '/control/members/$id/week';
-  static String controlMemberPin(String id) => '/control/members/$id/pin';
   static String controlMemberRevoke(String id) => '/control/members/$id/revoke-sessions';
 
   // Autorizaciones de Dirección

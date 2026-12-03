@@ -83,6 +83,7 @@ class DemoBackend {
   static const _resendWait = Duration(seconds: 45);
 
   final DateTime Function() _clock;
+  final Map<String, String> _pins = {};
   final Map<String, ({Member member, TwoFactorChallenge challenge})> _challenges = {};
   int _nextChallenge = 1;
 
@@ -93,8 +94,7 @@ class DemoBackend {
 
   LoginOutcome login(String code, String enteredPin) {
     final member = _byCode(code);
-    // Jime puede haber cambiado el PIN de alguien del equipo.
-    if (member == null || enteredPin != (control.pins[member.id] ?? pin)) {
+    if (member == null || enteredPin != (_pins[member.id] ?? pin)) {
       throw const UnauthorizedException('Código o PIN incorrectos.');
     }
     if (member.role.isControlSide) {
@@ -102,6 +102,25 @@ class DemoBackend {
     }
     current = member;
     return SignedIn(Session(member: member));
+  }
+
+  void changePin({required String currentPin, required String newPin}) {
+    final member = requireMember();
+    if (!RegExp(r'^[0-9]{4}$').hasMatch(newPin)) {
+      throw const ValidationException(message: 'El PIN nuevo debe tener 4 números.');
+    }
+    if (currentPin == newPin) {
+      throw const ValidationException(message: 'Elige un PIN distinto al actual.');
+    }
+    if (currentPin != (_pins[member.id] ?? pin)) {
+      throw const ValidationException(
+        message: 'El PIN actual no coincide.',
+        code: 'incorrect_current_pin',
+      );
+    }
+    _pins[member.id] = newPin;
+    _challenges.removeWhere((_, entry) => entry.member.id == member.id);
+    audit.log(member.name, 'Cambió su PIN');
   }
 
   Session verifyTwoFactor(String challengeId, String code) {

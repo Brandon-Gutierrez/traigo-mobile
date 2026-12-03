@@ -155,6 +155,7 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen> {
             boxWidth: 50,
             boxHeight: 55,
             gap: 8,
+            mainAxisAlignment: MainAxisAlignment.center,
           ),
           if (error != null) ...[const SizedBox(height: 14), FormError(error)],
           const SizedBox(height: 14),

@@ -130,14 +130,16 @@ void main() {
       await tester.pumpWidget(testApp(tokens: tokens));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.tap(find.byTooltip('Mi cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
       expect(find.text('¿Cerrar sesión?'), findsOneWidget);
 
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Hola, Alison'), findsOneWidget);
+      expect(find.text('Mi cuenta'), findsOneWidget);
       expect(await tokens.read(), isNotNull);
     });
 
@@ -148,12 +150,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mariela Quispe'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.tap(find.byTooltip('Mi cuenta'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Cerrar sesión'));
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Cerrar sesión'),
+      ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingresa a Traigo'), findsOneWidget);
+      expect(find.text('Inicia sesión'), findsOneWidget);
       expect(await tokens.read(), isNull);
 
       await tester.enterText(find.byType(TextField), 'ISA-03');
@@ -174,7 +181,7 @@ void main() {
       containerOf(tester).read(sessionExpiredProvider.notifier).fire();
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingresa a Traigo'), findsOneWidget);
+      expect(find.text('Inicia sesión'), findsOneWidget);
       expect(await containerOf(tester).read(tokenStorageProvider).read(), isNull);
     });
   });

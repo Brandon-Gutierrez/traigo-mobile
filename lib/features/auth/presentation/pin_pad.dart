@@ -19,6 +19,7 @@ class DigitBoxes extends StatelessWidget {
     this.boxWidth = 62,
     this.boxHeight = 66,
     this.gap = 12,
+    this.mainAxisAlignment = MainAxisAlignment.start,
   });
 
   final String value;
@@ -30,6 +31,7 @@ class DigitBoxes extends StatelessWidget {
   final double boxWidth;
   final double boxHeight;
   final double gap;
+  final MainAxisAlignment mainAxisAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,7 @@ class DigitBoxes extends StatelessWidget {
               (constraints.maxWidth - spacing * (length - 1)) / length,
             );
             return Row(
+              mainAxisAlignment: mainAxisAlignment,
               children: [
                 for (var i = 0; i < length; i++) ...[
                   if (i > 0) SizedBox(width: spacing),

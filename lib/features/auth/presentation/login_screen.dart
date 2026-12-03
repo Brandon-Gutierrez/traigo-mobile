@@ -102,7 +102,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = _error;
 
     return AuthFrame(
-      title: 'Ingresa a Traigo',
+      title: 'Inicia sesión',
       icon: Icons.login,
       children: [
         const SizedBox(height: 16),
@@ -136,7 +136,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           showRule: false,
         ),
         const SizedBox(height: 4),
-        DigitBoxes(value: _pin, length: _pinLength, semanticName: 'PIN'),
+        DigitBoxes(
+          value: _pin,
+          length: _pinLength,
+          semanticName: 'PIN',
+          mainAxisAlignment: MainAxisAlignment.center,
+        ),
         if (error != null) ...[const SizedBox(height: 14), FormError(error)],
         const SizedBox(height: 14),
         PinPad(
@@ -150,12 +155,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           fontSize: 18,
           onPressed: blocked == null ? _submit : null,
           busy: _busy,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          '¿Olvidaste tu PIN? Pídeselo a Jimena.',
-          textAlign: TextAlign.center,
-          style: AppText.body(13, FontWeight.w400, color: AppColors.muted),
         ),
         if (config.isDemo) ...[
           const SizedBox(height: 16),

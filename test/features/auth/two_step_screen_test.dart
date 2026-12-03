@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:traigo/core/providers.dart';
 import 'package:traigo/core/storage/last_code_storage.dart';
 import 'package:traigo/core/storage/token_storage.dart';
+import 'package:traigo/features/auth/presentation/pin_pad.dart' show DigitBoxes;
 
 import '../../support/test_app.dart';
 
@@ -38,7 +39,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('Jime pasa por el segundo paso y todavía no tiene sesión', (tester) async {
+  testWidgets('el segundo paso centra los recuadros antes de iniciar sesión', (tester) async {
     await openSecondStep(tester);
 
     expect(find.text('Verificación en dos pasos'), findsOneWidget);
@@ -46,6 +47,12 @@ void main() {
     expect(find.text('Reenviar el código en 00:45'), findsOneWidget);
     expect(find.text('Faltan 6 números'), findsOneWidget);
     expect(await tokens.read(), isNull);
+
+    final digitBoxes = find.byType(DigitBoxes);
+    final boxes = find.descendant(of: digitBoxes, matching: find.byType(Container));
+    expect(boxes, findsNWidgets(6));
+    final center = (tester.getTopLeft(boxes.first).dx + tester.getTopRight(boxes.last).dx) / 2;
+    expect(center, closeTo(tester.getCenter(digitBoxes).dx, 0.01));
   });
 
   testWidgets('un código equivocado muestra el error y deja escribirlo otra vez',
@@ -101,7 +108,7 @@ void main() {
 
     await scrollAndTap(tester, find.text('Volver'));
 
-    expect(find.text('Ingresa a Traigo'), findsOneWidget);
+    expect(find.text('Inicia sesión'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'JIM-01');
   });
 
@@ -111,7 +118,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('Ingresa a Traigo'), findsOneWidget);
+    expect(find.text('Inicia sesión'), findsOneWidget);
   });
 
   testWidgets('los 6 recuadros caben en un celular chico', (tester) async {

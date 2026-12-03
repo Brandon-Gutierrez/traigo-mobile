@@ -149,6 +149,7 @@ también lo leen `control` y `management` («Precios autorizados» y pedidos).
 | `POST /auth/two-factor/resend` | control, management | `two_factor_challenges` |
 | `POST /auth/logout` | con sesión | tokens |
 | `GET /me` | con sesión | `users` |
+| `POST /me/pin` | con sesión, cuenta propia | `users`, tokens, auditoría |
 | `GET /home` | equipo | vistas de bono y KPI |
 | `GET /team/week` | equipo | `bonus_weeks`, `v_week_bonus` |
 | `GET /me/week` | equipo | `kpi_weekly_results`, `kpi_evidence`, `system_deliverables` |
@@ -201,7 +202,7 @@ también lo leen `control` y `management` («Precios autorizados» y pedidos).
 | `GET /control/reports/{type}` | control, management | archivo Excel |
 | `GET /control/system-status` | control | respaldos |
 | `GET /control/members` | control | `users` |
-| `POST /control/members/{id}/pin` · `POST /control/members/{id}/revoke-sessions` | control | `users`, tokens |
+| `POST /control/members/{id}/revoke-sessions` | control | tokens |
 | `GET /management/authorizations` | management | varias |
 | `GET /management/authorizations/{type}/{id}` | management | varias |
 | `POST /management/authorizations/{type}/{id}/approve` · `POST /management/authorizations/{type}/{id}/return` | management | varias |
@@ -246,6 +247,12 @@ anterior; antes de `resend_at`, `429`. Sirve aunque el código haya vencido, has
 {{resendResponse}}
 
 `POST /auth/logout`: revoca el token usado (`204`).
+`POST /me/pin`: cambia el PIN de quien inició sesión. Envía
+`{"current_pin":"1234","new_pin":"4821"}` con cuatro números en cada campo.
+Devuelve `204` y conserva la sesión del celular que hizo el cambio. Cierra las
+otras sesiones y registra el cambio sin guardar el PIN en auditoría.
+Si el PIN actual no coincide, devuelve `422` con `incorrect_current_pin`.
+
 `GET /me`:
 
 {{meResponse}}
@@ -909,13 +916,8 @@ hora). Mientras no se anote nada, `null` (decidido el 25/11/2026).
 
 {{teamAccountsResponse}}
 
-- `POST /control/members/{id}/pin` con `{ "pin": "4821" }` (4 números): guarda el
-  hash, desbloquea la cuenta y borra sus tokens (`204`). El PIN no se escribe en
-  el historial ni en los registros del servidor (el historial solo dice que se
-  cambió).
 - `POST /control/members/{id}/revoke-sessions`: borra sus tokens (`204`).
-- Las dos solo para cuentas del equipo (si no, `404`): las de Jime y Dirección
-  las cambia quien administra el servidor.
+- Disponible para las seis cuentas del equipo (si no, `404`).
 
 ## 11. Dirección
 

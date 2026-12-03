@@ -296,15 +296,9 @@ void main() {
       expect(accounts.map((a) => a.code), ['AIL-02', 'ALI-04']);
     });
 
-    test('restablece un PIN y cierra sesiones', () async {
-      h.adapter
-        ..reply(204, {})
-        ..reply(204, {});
+    test('cierra sesiones', () async {
+      h.adapter.reply(204, {});
       final repo = AdminApiRepository(h.api);
-
-      await repo.resetPin('m-4', '4821');
-      expect(path(), '/control/members/m-4/pin');
-      expect(h.adapter.last.data, {'pin': '4821'});
 
       await repo.revokeSessions('m-4');
       expect(path(), '/control/members/m-4/revoke-sessions');

@@ -207,10 +207,6 @@ class DemoAdminRepository extends _Panel implements AdminRepository {
   Future<List<TeamAccount>> members() => control(() => backend.control.accounts());
 
   @override
-  Future<void> resetPin(String memberId, String newPin) =>
-      control(() => backend.control.resetPin(memberId, newPin));
-
-  @override
   Future<void> revokeSessions(String memberId) =>
       control(() => backend.control.revokeSessions(memberId));
 }

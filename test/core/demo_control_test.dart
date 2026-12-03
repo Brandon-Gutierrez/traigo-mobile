@@ -372,7 +372,8 @@ void main() {
 
   group('accesos', () {
     test('el PIN nuevo reemplaza al anterior y no queda en el historial', () {
-      backend.control.resetPin('4', '4821');
+      backend.login('ALI-04', '1234');
+      backend.changePin(currentPin: '1234', newPin: '4821');
 
       expect(() => backend.login('ALI-04', '1234'),
           throwsA(isA<UnauthorizedException>()));
@@ -383,13 +384,11 @@ void main() {
       );
     });
 
-    test('solo cuentas del equipo y PIN de 4 números', () {
+    test('Jimena solo puede cerrar sesiones del equipo', () {
       expect(backend.control.accounts().map((a) => a.code),
           isNot(anyOf(contains('JIM-01'), contains('DIR-08'))));
       expect(backend.control.accounts(), hasLength(6));
-      expect(() => backend.control.resetPin('1', '4821'), notFound);
       expect(() => backend.control.revokeSessions('8'), notFound);
-      expect(() => backend.control.resetPin('4', '12'), invalid());
     });
   });
 

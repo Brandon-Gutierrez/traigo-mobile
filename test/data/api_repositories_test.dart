@@ -111,6 +111,18 @@ void main() {
   });
 
   group('sesión guardada', () {
+    test('cambia el PIN de la cuenta y conserva el token', () async {
+      final signedIn = ApiHarness();
+      signedIn.adapter.reply(204, {});
+
+      await auth(signedIn).changePin(currentPin: '1234', newPin: '4821');
+
+      expect(signedIn.adapter.last.method, 'POST');
+      expect(signedIn.adapter.last.uri.path, '/api/v1/me/pin');
+      expect(signedIn.adapter.last.data, {'current_pin': '1234', 'new_pin': '4821'});
+      expect(await signedIn.tokens.read(), 'tok');
+    });
+
     test('sin token no llama al servidor', () async {
       expect(await auth().restore(), isNull);
       expect(h.adapter.requests, isEmpty);

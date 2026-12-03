@@ -56,7 +56,6 @@ class DemoControl {
   final DemoAudit _audit;
 
   /// Los PIN que Jime cambió (id de integrante → PIN).
-  final Map<String, String> pins = {};
 
   // ─────────────────────────────────────────────────────────────── resumen
 
@@ -829,16 +828,6 @@ class DemoControl {
         for (final m in DemoTeam.teamMembers)
           TeamAccount(id: m.id, code: m.code, name: m.name, title: m.title),
       ];
-
-  void resetPin(String memberId, String newPin) {
-    final member = _teamMember(memberId);
-    if (!RegExp(r'^\d{4}$').hasMatch(newPin)) {
-      throw const ValidationException(message: 'El PIN tiene 4 números.');
-    }
-    pins[memberId] = newPin;
-    // El PIN nunca se guarda en el historial.
-    _audit.log(_jime, 'Puso un PIN nuevo a ${member.name}');
-  }
 
   void revokeSessions(String memberId) {
     final member = _teamMember(memberId);

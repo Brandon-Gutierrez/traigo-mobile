@@ -461,28 +461,11 @@ void main() {
           ['traigo-semana-1.xlsx', 'traigo-comisiones-2026-12.xlsx', 'traigo-caja-2026-12-06.xlsx']);
     });
 
-    testWidgets('Jime pone un PIN nuevo, escrito dos veces', (tester) async {
+    testWidgets('Accesos solo permite cerrar sesiones del equipo', (tester) async {
       await openMore(tester, 'JIM-01', 'Accesos del equipo');
       expect(find.textContaining('JIM-01'), findsNothing);
-
-      await scrollAndTap(
-        tester,
-        find.descendant(
-          of: find.byKey(const ValueKey('account-4')),
-          matching: find.text('Nuevo PIN'),
-        ),
-      );
-      await tester.enterText(find.byKey(const ValueKey('field-PIN nuevo (4 dígitos)')), '4821');
-      await tester.enterText(find.byKey(const ValueKey('field-Repite el PIN')), '4822');
-      await tester.pump();
-      expect(find.text('No coinciden.'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('field-Repite el PIN')), '4821');
-      await tester.pump();
-      await tester.tap(inDialog('Cambiar PIN'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('PIN actualizado. Dáselo en persona.'), findsOneWidget);
-      expect(backendOf(tester).control.pins['4'], '4821');
+      expect(find.text('Nuevo PIN'), findsNothing);
+      expect(find.text('Cerrar sesiones'), findsWidgets);
     });
 
     testWidgets('cerrar sesiones pide confirmar', (tester) async {

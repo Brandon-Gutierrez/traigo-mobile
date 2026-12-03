@@ -50,10 +50,6 @@ class AdminApiRepository implements AdminRepository {
   }
 
   @override
-  Future<void> resetPin(String memberId, String newPin) =>
-      _api.postNoContent(ApiPaths.controlMemberPin(memberId), body: {'pin': newPin});
-
-  @override
   Future<void> revokeSessions(String memberId) =>
       _api.postNoContent(ApiPaths.controlMemberRevoke(memberId));
 

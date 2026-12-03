@@ -26,22 +26,27 @@ class SplashScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const BrandLogo(BrandAsset.wordmark, width: 146),
-                  const SizedBox(height: 22),
+                  const BrandLogo(BrandAsset.wordmark, width: 230),
+                  const SizedBox(height: 24),
                   if (session.isLoading || error == null)
                     Semantics(
                       liveRegion: true,
-                      child: Column(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            'Cargando tu sesión…',
-                            style: AppText.body(15, FontWeight.w600),
-                          ),
-                          const SizedBox(height: 12),
                           const SizedBox(
-                            width: 132,
-                            child: LinearProgressIndicator(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
                               backgroundColor: AppColors.weekRule,
+                              strokeWidth: 2.5,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'Cargando información…',
+                              style: AppText.body(15, FontWeight.w600),
                             ),
                           ),
                         ],

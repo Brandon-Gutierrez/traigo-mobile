@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/brand_logo.dart';
 import '../../../core/ui/chamfer.dart';
@@ -27,14 +29,14 @@ Future<void> confirmLogout(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (confirmed == true) {
+  if (confirmed == true && context.mounted) {
     await ref.read(sessionControllerProvider.notifier).logout();
   }
 }
 
 /// Encabezado de la primera pantalla de cada rol: marca, saludo, puesto y el
-/// botón para cerrar sesión.
-class AccountHeader extends ConsumerWidget {
+/// acceso a la cuenta.
+class AccountHeader extends StatelessWidget {
   const AccountHeader({
     super.key,
     required this.greeting,
@@ -49,7 +51,7 @@ class AccountHeader extends ConsumerWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -82,17 +84,17 @@ class AccountHeader extends ConsumerWidget {
             child: Material(
               color: AppColors.alt,
               child: IconButton(
-                icon: const Icon(Icons.logout, size: 19, color: AppColors.ink),
-                tooltip: 'Cerrar sesión',
-                onPressed: () => confirmLogout(context, ref),
+                icon: const Icon(Icons.person_outline, size: 20, color: AppColors.ink),
+                tooltip: 'Mi cuenta',
+                onPressed: () => context.push(AppRoutes.account),
               ),
             ),
           )
         else
           SquareIconButton(
-            icon: Icons.logout,
-            tooltip: 'Cerrar sesión',
-            onPressed: () => confirmLogout(context, ref),
+            icon: Icons.person_outline,
+            tooltip: 'Mi cuenta',
+            onPressed: () => context.push(AppRoutes.account),
           ),
       ],
     );

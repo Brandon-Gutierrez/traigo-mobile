@@ -64,6 +64,10 @@ class DemoAuthRepository extends _DemoRepository implements AuthRepository {
       run(() => backend.resendTwoFactor(challengeId));
 
   @override
+  Future<void> changePin({required String currentPin, required String newPin}) =>
+      run(() => backend.changePin(currentPin: currentPin, newPin: newPin));
+
+  @override
   Future<Session?> restore() async {
     final token = await _tokens.read();
     if (token == null || !token.startsWith(_tokenPrefix)) return null;

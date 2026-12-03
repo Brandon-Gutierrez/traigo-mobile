@@ -127,6 +127,8 @@ abstract interface class AuthRepository {
   /// no es válido.
   Future<Session?> restore();
 
+  Future<void> changePin({required String currentPin, required String newPin});
+
   /// Revoca el token en el servidor y lo borra del celular.
   Future<void> logout();
 }
