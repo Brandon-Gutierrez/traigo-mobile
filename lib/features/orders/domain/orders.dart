@@ -14,9 +14,9 @@ export 'payment_method.dart';
 /// Cómo llegó la venta. La app no registra ventas web.
 enum OrderOrigin {
   inPerson('in_person', 'Presencial'),
-  referral('referral', 'Referencia o recomendación'),
+  referral('referral', 'Por recomendación'),
   socialMedia('social_media', 'Redes sociales'),
-  traigoContact('traigo_contact', 'Contacto directo de Traigo'),
+  traigoContact('traigo_contact', 'Contacto de TRAIGO'),
   whatsapp('whatsapp', 'WhatsApp'),
   wholesale('wholesale', 'Mayorista'),
   web('web', 'Web');
@@ -25,9 +25,16 @@ enum OrderOrigin {
   final String apiValue;
   final String label;
 
-  static const internalChoices = [inPerson, referral, socialMedia, traigoContact, wholesale];
+  static const internalChoices = [
+    inPerson,
+    referral,
+    socialMedia,
+    traigoContact,
+    wholesale,
+  ];
 
-  static OrderOrigin fromApi(String value) => values.firstWhere((o) => o.apiValue == value);
+  static OrderOrigin fromApi(String value) =>
+      values.firstWhere((o) => o.apiValue == value);
 }
 
 enum OrderStatus {
@@ -48,11 +55,11 @@ enum OrderStatus {
 }
 
 enum DeliveryType {
-  inStore('in_store', 'Entrega inmediata en tienda'),
-  pickup('pickup', 'Recojo posterior en tienda'),
+  inStore('in_store', 'En tienda'),
+  pickup('pickup', 'Recojo en tienda'),
   delivery('delivery', 'Delivery local'),
-  intercity('intercity', 'Envío a otra ciudad'),
-  agreedPoint('agreed_point', 'Entrega en punto acordado');
+  intercity('intercity', 'Otra ciudad'),
+  agreedPoint('agreed_point', 'Punto acordado');
 
   const DeliveryType(this.apiValue, this.label);
   final String apiValue;
@@ -60,7 +67,8 @@ enum DeliveryType {
 
   bool get needsDestination => this != inStore && this != pickup;
 
-  static DeliveryType fromApi(String value) => values.firstWhere((t) => t.apiValue == value);
+  static DeliveryType fromApi(String value) =>
+      values.firstWhere((t) => t.apiValue == value);
 }
 
 enum PaymentStatus {

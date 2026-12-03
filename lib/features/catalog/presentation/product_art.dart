@@ -5,11 +5,18 @@ import '../../../core/theme/app_theme.dart';
 /// Imagen de un producto: la foto del servidor si existe; si no, el dibujo de
 /// su categoría (los de los mockups).
 class ProductTile extends StatelessWidget {
-  const ProductTile({super.key, required this.category, this.imageUrl, this.size = 56});
+  const ProductTile({
+    super.key,
+    required this.category,
+    this.imageUrl,
+    this.size = 56,
+    this.fit = BoxFit.cover,
+  });
 
   final String category;
   final String? imageUrl;
   final double size;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -17,16 +24,30 @@ class ProductTile extends StatelessWidget {
     final drawing = ColoredBox(
       color: art.background,
       child: Center(
-        child: CustomPaint(size: Size.square(size * 0.8), painter: _ArtPainter(art)),
+        child: CustomPaint(
+          size: Size.square(size * 0.8),
+          painter: _ArtPainter(art),
+        ),
       ),
     );
     final url = imageUrl;
+    final uri = Uri.tryParse(url ?? '');
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
-        child: url == null || !url.startsWith('http')
+        child:
+            url == null ||
+                uri == null ||
+                !uri.hasAuthority ||
+                (uri.scheme != 'https' && uri.scheme != 'http')
             ? drawing
-            : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => drawing),
+            : Image.network(
+                url,
+                fit: fit,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
+                errorBuilder: (_, _, _) => drawing,
+              ),
       ),
     );
   }

@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/ui/chamfer.dart';
+import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/ficha.dart';
 
 class QrPaymentCard extends StatelessWidget {
@@ -52,49 +52,50 @@ class QrPaymentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recipient = _recipient;
-    return ChamferBox(
-      color: AppColors.receiptSurface,
-      accent: AppColors.sky,
-      padding: const EdgeInsets.fromLTRB(13, 8, 13, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(
-            'QR de Traigo',
-            icon: Icons.qr_code,
-            showRule: false,
-          ),
-          LeaderRow(
-            'Total a cobrar',
-            amount.format(),
-            valueStyle: AppText.display(24, weight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: ColoredBox(
-              color: AppColors.bg,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Image.network(
-                  url,
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'QR de pago de Traigo',
-                  errorBuilder: (_, _, _) =>
-                      const Text('No se pudo cargar el QR.'),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          'QR de Traigo',
+          icon: Icons.qr_code,
+          showRule: false,
+        ),
+        DetailRow(
+          'Total a cobrar',
+          amount.format(),
+          valueStyle: AppText.display(24, weight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: ColoredBox(
+            color: AppColors.bg,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Image.network(
+                url,
+                width: 200,
+                height: 200,
+                fit: BoxFit.contain,
+                semanticLabel: 'QR de pago de Traigo',
+                errorBuilder: (_, _, _) =>
+                    const Text('No se pudo cargar el QR.'),
               ),
             ),
           ),
-          if (recipient != null)
-            TextLink(
-              'Preparar mensaje en WhatsApp',
-              icon: Icons.open_in_new,
-              onTap: () => _whatsApp(context, recipient),
-            ),
+        ),
+        if (recipient != null) ...[
+          const SizedBox(height: 10),
+          CutButton(
+            label: 'Compartir por WhatsApp',
+            icon: Icons.chat_bubble_outline,
+            height: 44,
+            fontSize: 15,
+            color: AppColors.bg,
+            foreground: AppColors.ink,
+            onPressed: () => _whatsApp(context, recipient),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

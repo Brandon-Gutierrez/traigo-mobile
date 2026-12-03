@@ -65,7 +65,7 @@ class ProductScreen extends ConsumerWidget {
                       percent: item.commissionPct,
                     ),
                     Text(
-                      'Pago mensual',
+                      'Se suma al cobrar',
                       style: AppText.body(
                         12.5,
                         FontWeight.w400,
@@ -107,28 +107,23 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            ProductTile(
+        Text(item.name, style: AppText.display(26, height: 1.15)),
+        const SizedBox(height: 5),
+        Text(
+          '${item.itemCode} · ${item.category.toUpperCase()}',
+          style: AppText.mono(12, color: AppColors.muted),
+        ),
+        const SizedBox(height: 12),
+        ChamferBox(
+          color: AppColors.receiptSurface,
+          child: Center(
+            child: ProductTile(
               category: item.category,
               imageUrl: item.imageUrl,
-              size: 96,
+              size: item.imageUrl == null ? 92 : 160,
+              fit: BoxFit.contain,
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${item.itemCode} · ${item.category.toUpperCase()}',
-                    style: AppText.mono(12, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(item.name, style: AppText.display(22, height: 1.15)),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
         if (description != null) ...[
           const SizedBox(height: 10),
@@ -151,29 +146,73 @@ class _Prices extends StatelessWidget {
   Widget build(BuildContext context) {
     final wholesale = item.priceWholesale;
     final minimum = item.wholesaleMinQty;
+    final unitCard = _PriceCard(
+      label: 'Por unidad',
+      price: item.priceUnit.format(),
+    );
+    if (wholesale == null || minimum == null) return unitCard;
+    final wholesaleCard = _PriceCard(
+      label: 'Por mayor',
+      price: '${wholesale.format()} c/u',
+      minimum: minimum,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        if (constraints.maxWidth < 260 * textScale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [unitCard, wholesaleCard],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Expanded(child: unitCard),
+            Expanded(child: wholesaleCard),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PriceCard extends StatelessWidget {
+  const _PriceCard({required this.label, required this.price, this.minimum});
+
+  final String label;
+  final String price;
+  final int? minimum;
+
+  @override
+  Widget build(BuildContext context) {
+    final threshold = minimum;
+    final color = threshold == null ? AppColors.ink : AppColors.commissionInk;
     return ChamferBox(
-      color: AppColors.weekSurface,
-      accent: AppColors.violet,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      color: threshold == null ? AppColors.alt : AppColors.commissionSurface,
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeader(
-            'Precios',
-            icon: Icons.sell_outlined,
+          SectionHeader(
+            label,
+            icon: threshold == null
+                ? Icons.sell_outlined
+                : Icons.inventory_2_outlined,
+            iconColor: color,
             showRule: false,
           ),
-          LeaderRow(
-            'Minorista (1 unidad)',
-            item.priceUnit.format(),
-            labelStyle: AppText.body(16, FontWeight.w700),
-            valueStyle: AppText.display(22),
-          ),
-          if (wholesale != null && minimum != null)
-            LeaderRow(
-              'Mayorista, desde $minimum u.',
-              '${wholesale.format()} c/u',
+          Text(price, style: AppText.display(22, color: color)),
+          if (threshold != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              'Desde $threshold ${threshold == 1 ? 'unidad' : 'unidades'}',
+              style: AppText.body(14, FontWeight.w700, color: color),
             ),
+          ],
         ],
       ),
     );
@@ -187,23 +226,25 @@ class _Stock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppText.body(15, FontWeight.w400, color: AppColors.muted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader(
-          'Inventario',
-          icon: Icons.inventory_2_outlined,
-          iconColor: AppColors.ink,
-        ),
-        LeaderRow('Disponible', '${item.available} u.'),
-        LeaderRow(
-          'Reservado por pedidos',
-          '${item.reserved} u.',
-          labelStyle: muted,
-        ),
-        LeaderRow('En bodega', '${item.stock} u.', labelStyle: muted),
-      ],
+    return ChamferBox(
+      color: AppColors.receiptSurface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            'Stock',
+            icon: Icons.inventory_2_outlined,
+            showRule: false,
+          ),
+          DetailRow(
+            'Disponibles',
+            '${item.available} u.',
+            valueStyle: AppText.display(19),
+          ),
+          DetailRow('Reservadas', '${item.reserved} u.'),
+          DetailRow('En bodega', '${item.stock} u.'),
+        ],
+      ),
     );
   }
 }

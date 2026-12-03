@@ -61,6 +61,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
   SaleDraftController get _draft => ref.read(saleDraftProvider.notifier);
 
   Future<void> _submit() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -76,10 +77,15 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
       await _handleConflict(e);
     } on ValidationException catch (e) {
       _draft.renewRequestKey();
+      if (e.code == 'payment_qr_unavailable') {
+        ref.invalidate(salePaymentQrProvider);
+      }
       _fail(e.message);
     } on NetworkException catch (e) {
       // No se sabe si llegó: se reintenta con la misma clave.
-      _fail('${e.message}\nPuedes reintentar: la venta no se registrará dos veces.');
+      _fail(
+        '${e.message}\nPuedes reintentar: la venta no se registrará dos veces.',
+      );
     } on ApiException catch (e) {
       _fail(e.message);
     } finally {
@@ -92,7 +98,9 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     _draft.renewRequestKey();
     if (error.code == 'idempotency_conflict') {
       if (mounted) setState(() => _checkOrders = true);
-      _fail('Es posible que la venta ya se haya registrado. Revísalo antes de intentar otra vez.');
+      _fail(
+        'Es posible que la venta ya se haya registrado. Revísalo antes de intentar otra vez.',
+      );
       return;
     }
     final catalog = ref.read(catalogRepositoryProvider);
@@ -137,6 +145,11 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
     final error = _error;
     final paymentQr = ref.watch(salePaymentQrProvider);
     final qr = paymentQr.value;
+    final shipping = draft.shippingCost;
+    final showQr =
+        draft.paymentMethod == PaymentMethod.qr &&
+        qr != null &&
+        shipping != null;
     final blocked =
         draft.blockedReason(ref.watch(nowProvider)()) ??
         (draft.paymentMethod == PaymentMethod.qr && qr == null
@@ -150,11 +163,11 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
         children: [
           BackLink('Productos', onTap: () => context.go(AppRoutes.sell)),
-          Text('Cliente y pago', style: AppText.display(28, height: 1.1)),
+          Text('Entrega y cobro', style: AppText.display(28, height: 1.1)),
           const SizedBox(height: 4),
           Text(
-            'PASO 2 DE 2',
-            style: AppText.mono(12, color: AppColors.muted, letterSpacing: 0.5),
+            'Paso 2 de 2',
+            style: AppText.body(13, FontWeight.w500, color: AppColors.muted),
           ),
           if (cart.lines.isEmpty) ...[
             const SizedBox(height: 14),
@@ -171,9 +184,10 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
             _CheckoutSection(
               label: 'Cliente',
               icon: Icons.person_outline,
+              color: AppColors.alt,
               children: [
                 LabeledField(
-                  label: 'Nombre del cliente',
+                  label: 'Nombre',
                   controller: _name,
                   enabled: !_busy,
                   textCapitalization: TextCapitalization.words,
@@ -196,19 +210,15 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
                       _draft.edit((d) => d.copyWith(customerPhone: v)),
                 ),
                 const SizedBox(height: 12),
-                Labeled(
-                  '¿Cómo llegó el cliente?',
-                  child: ChoiceBlocks<OrderOrigin>(
-                    columns: 2,
-                    wrapLabels: true,
-                    options: [
-                      for (final o in OrderOrigin.internalChoices) (o, o.label),
-                    ],
-                    selected: draft.origin,
-                    onSelected: _busy
-                        ? null
-                        : (o) => _draft.edit((d) => d.copyWith(origin: o)),
-                  ),
+                _CheckoutChoice<OrderOrigin>(
+                  label: '¿Cómo llegó?',
+                  options: [
+                    for (final o in OrderOrigin.internalChoices) (o, o.label),
+                  ],
+                  selected: draft.origin,
+                  onSelected: _busy
+                      ? null
+                      : (o) => _draft.edit((d) => d.copyWith(origin: o)),
                 ),
               ],
             ),
@@ -218,9 +228,8 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
               icon: Icons.local_shipping_outlined,
               color: AppColors.weekSurface,
               children: [
-                ChoiceBlocks<DeliveryType>(
-                  columns: 2,
-                  wrapLabels: true,
+                _CheckoutChoice<DeliveryType>(
+                  label: 'Modalidad',
                   options: [for (final t in DeliveryType.values) (t, t.label)],
                   selected: draft.deliveryType,
                   onSelected: _busy
@@ -230,7 +239,11 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
                 if (draft.deliveryType.needsDestination) ...[
                   const SizedBox(height: 12),
                   LabeledField(
-                    label: 'Dirección o destino',
+                    label: switch (draft.deliveryType) {
+                      DeliveryType.agreedPoint => 'Lugar acordado',
+                      DeliveryType.intercity => 'Destino del envío',
+                      _ => 'Dirección',
+                    },
                     controller: _address,
                     enabled: !_busy,
                     textCapitalization: TextCapitalization.sentences,
@@ -261,7 +274,7 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
             ),
             const SizedBox(height: 12),
             _CheckoutSection(
-              label: 'Método de pago',
+              label: 'Cobro',
               icon: Icons.payments_outlined,
               color: AppColors.receiptSurface,
               children: [
@@ -290,30 +303,34 @@ class _SaleCustomerScreenState extends ConsumerState<SaleCustomerScreen> {
                     onTap: () => ref.invalidate(salePaymentQrProvider),
                   ),
                 if (draft.paymentMethod == PaymentMethod.cash)
-                  const Text(
-                    'Registra el efectivo al recibirlo. Jimena lo concilia en caja.',
-                  ),
+                  const Text('Registra la venta al recibir el efectivo.'),
+                const SizedBox(height: 8),
+                if (showQr)
+                  QrPaymentCard(
+                    url: qr,
+                    amount: draft.total,
+                    phone: draft.customerPhone,
+                  )
+                else if (shipping != null)
+                  DetailRow(
+                    'Total a cobrar',
+                    draft.total.format(),
+                    valueStyle: AppText.display(22),
+                  )
+                else
+                  DetailRow('Total de productos', cart.total.format()),
+                if (showQr) ...[
+                  const SizedBox(height: 6),
+                  const Text('Sube el comprobante desde el pedido.'),
+                ],
               ],
             ),
-            if (draft.paymentMethod == PaymentMethod.qr &&
-                qr != null &&
-                draft.shippingCost != null) ...[
-              const SizedBox(height: 8),
-              QrPaymentCard(
-                url: qr,
-                amount: draft.total,
-                phone: draft.customerPhone,
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Sube el comprobante desde el pedido. Miguel lo revisa.',
-              ),
-            ] else ...[
-              const SizedBox(height: 10),
-              SaleTotal(draft.total, label: 'Total a cobrar'),
-            ],
             const SizedBox(height: 10),
-            const CommissionLine(label: 'Tu comisión', highlight: true),
+            CommissionLine(
+              label: 'Comisión estimada',
+              amount: cart.estimatedCommission,
+              highlight: true,
+            ),
             if (error != null) ...[
               const SizedBox(height: 10),
               FormError(error),
@@ -343,31 +360,69 @@ class _CheckoutSection extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.children,
-    this.color,
+    required this.color,
   });
 
   final String label;
   final IconData icon;
   final List<Widget> children;
-  final Color? color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(label, icon: icon, showRule: color == null),
-        const SizedBox(height: 5),
-        ...children,
-      ],
+    return ChamferBox(
+      color: color,
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(label, icon: icon, showRule: false),
+          const SizedBox(height: 7),
+          ...children,
+        ],
+      ),
     );
-    return color == null
-        ? content
-        : ChamferBox(
-            color: color!,
-            padding: const EdgeInsets.fromLTRB(11, 7, 11, 10),
-            child: content,
-          );
+  }
+}
+
+class _CheckoutChoice<T> extends StatelessWidget {
+  const _CheckoutChoice({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final List<(T, String)> options;
+  final T? selected;
+  final ValueChanged<T>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final onSelected = this.onSelected;
+    return DropdownButtonFormField<T>(
+      initialValue: options.any((option) => option.$1 == selected)
+          ? selected
+          : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        fillColor: AppColors.bg,
+        border: const OutlineInputBorder(borderSide: BorderSide.none),
+        enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
+      ),
+      hint: const Text('Elige una opción'),
+      items: [
+        for (final (value, text) in options)
+          DropdownMenuItem<T>(value: value, child: Text(text)),
+      ],
+      onChanged: onSelected == null
+          ? null
+          : (value) {
+              if (value != null) onSelected(value);
+            },
+    );
   }
 }
 

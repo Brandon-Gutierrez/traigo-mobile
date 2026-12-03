@@ -101,6 +101,47 @@ class UnderlineTabs<T> extends StatelessWidget {
   }
 }
 
+/// Filtros desplazables para listas como Catálogo y Mis pedidos.
+class FilterPills<T> extends StatelessWidget {
+  const FilterPills({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final (value, label) in options)
+            ChoiceChip(
+              label: Text(label),
+              showCheckmark: false,
+              side: BorderSide.none,
+              backgroundColor: AppColors.alt,
+              selectedColor: AppColors.weekSurface,
+              labelStyle: AppText.body(
+                14,
+                value == selected ? FontWeight.w700 : FontWeight.w500,
+                color: value == selected ? AppColors.violet : AppColors.ink,
+              ),
+              selected: value == selected,
+              onSelected: (_) => onSelected(value),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Una elección entre pocas opciones, en bloques del mismo ancho. La elegida va
 /// en tinta con la esquina cortada.
 class ChoiceBlocks<T> extends StatelessWidget {

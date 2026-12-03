@@ -75,6 +75,28 @@ Future<OrderDetail?> reviewAndSendProof(
   );
 }
 
+void openProofPhoto(BuildContext context, ImageProvider image) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Comprobante'),
+      content: InteractiveViewer(
+        child: Image(
+          image: image,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const Text('No se pudo cargar la foto.'),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cerrar'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _ProofSheet extends ConsumerStatefulWidget {
   const _ProofSheet({required this.orderId, required this.file});
 
@@ -137,7 +159,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Revisa la foto', style: AppText.display(22)),
+            Text('Enviar comprobante', style: AppText.display(22)),
             const SizedBox(height: 10),
             SizedBox(
               height: 220,
@@ -154,7 +176,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
             ),
             const SizedBox(height: 12),
             LabeledField(
-              label: 'Número de referencia (opcional)',
+              label: 'Referencia (opcional)',
               controller: _reference,
               mono: true,
               enabled: !_busy,
@@ -166,7 +188,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
             ],
             const SizedBox(height: 14),
             CutButton(
-              label: _busy ? 'Enviando…' : 'Enviar comprobante',
+              label: _busy ? 'Enviando…' : 'Enviar',
               icon: Icons.upload_file_outlined,
               fontSize: 16,
               onPressed: _send,

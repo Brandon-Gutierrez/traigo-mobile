@@ -113,7 +113,7 @@ void main() {
   testWidgets('al cerrar el selector de hora no vuelve a abrirse el teclado',
       (tester) async {
     await openCustomerStep(tester, hour: 10);
-    await tester.showKeyboard(field('Nombre del cliente'));
+    await tester.showKeyboard(field('Nombre'));
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);
 

@@ -23,7 +23,7 @@ class SaleTotal extends StatelessWidget {
   Widget build(BuildContext context) => ChamferBox(
     color: AppColors.cyan,
     padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-    child: LeaderRow(
+    child: DetailRow(
       label,
       amount.format(),
       labelStyle: AppText.body(16, FontWeight.w700),
@@ -32,7 +32,7 @@ class SaleTotal extends StatelessWidget {
   );
 }
 
-/// El estado de un pedido, con forma y texto.
+/// El estado de un pedido, con ícono y texto.
 class OrderStatusMark extends StatelessWidget {
   const OrderStatusMark(this.status, {super.key});
 
@@ -40,12 +40,31 @@ class OrderStatusMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = switch (status) {
-      OrderStatus.paid || OrderStatus.ready || OrderStatus.delivered => MarkKind.ok,
-      OrderStatus.pendingPayment || OrderStatus.paymentReview => MarkKind.pending,
-      OrderStatus.cancelled || OrderStatus.expired || OrderStatus.returned => MarkKind.bad,
+    final (icon, color) = switch (status) {
+      OrderStatus.paid || OrderStatus.ready || OrderStatus.delivered => (
+        Icons.check_circle_outline,
+        AppColors.commissionInk,
+      ),
+      OrderStatus.pendingPayment ||
+      OrderStatus.paymentReview => (Icons.schedule_outlined, AppColors.violet),
+      OrderStatus.cancelled ||
+      OrderStatus.expired ||
+      OrderStatus.returned => (Icons.info_outline, AppColors.alert),
     };
-    return StatusMark(kind, status.label);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: color),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            status.label,
+            style: AppText.body(13, FontWeight.w700, color: color),
+          ),
+        ),
+      ],
+    );
   }
 }
 

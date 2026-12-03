@@ -33,7 +33,7 @@ class CommissionLine extends StatelessWidget {
             ? 'Por definir'
             : '${percent.toStringAsFixed(percent.truncateToDouble() == percent ? 0 : 2)} %');
     final known = amount != null || percent != null;
-    final row = LeaderRow(
+    final row = DetailRow(
       label,
       value,
       labelStyle: AppText.body(14, FontWeight.w500),

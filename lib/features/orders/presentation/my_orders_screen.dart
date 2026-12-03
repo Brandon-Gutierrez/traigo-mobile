@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../app/role_navigation.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -60,7 +61,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         const SizedBox(height: 10),
         if (commissions.value case final commission?)
           CommissionLine(
-            label: 'Mi comisión del mes',
+            label: 'Comisión del mes',
             amount: commission.amount,
             highlight: true,
           ),
@@ -69,7 +70,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
             onPressed: () => ref.invalidate(myCommissionsProvider),
             child: const Text('Volver a cargar mi comisión'),
           ),
-        UnderlineTabs<OrderFilter>(
+        const SizedBox(height: 4),
+        FilterPills<OrderFilter>(
           options: [for (final f in OrderFilter.values) (f, f.label)],
           selected: _filter,
           onSelected: (f) => setState(() {
@@ -135,48 +137,58 @@ class _OrderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ClipPath(
+        clipper: const ChamferClipper(cut: 8),
+        child: Material(
+          color: AppColors.alt,
+          child: MergeSemantics(
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                child: Row(
                   children: [
-                    Text(
-                      '${order.number}  $date',
-                      style: AppText.mono(11.5, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      order.customerName,
-                      style: AppText.body(15.5, FontWeight.w600, height: 1.2),
-                    ),
-                    Text(
-                      order.itemsLabel,
-                      style: AppText.body(
-                        13,
-                        FontWeight.w400,
-                        color: AppColors.muted,
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${order.number}  $date',
+                            style: AppText.mono(11.5, color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            order.customerName,
+                            style: AppText.body(
+                              15.5,
+                              FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            order.itemsLabel,
+                            style: AppText.body(
+                              13,
+                              FontWeight.w400,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          OrderStatusMark(order.status),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    OrderStatusMark(order.status),
+                    const SizedBox(width: 10),
+                    Flexible(flex: 2, child: _OrderAmount(order)),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right, color: AppColors.muted),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Flexible(flex: 2, child: _OrderAmount(order)),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
-            ],
+            ),
           ),
         ),
       ),

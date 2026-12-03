@@ -21,7 +21,8 @@ enum PriceType {
   final String apiValue;
   final String label;
 
-  static PriceType fromApi(String value) => values.firstWhere((t) => t.apiValue == value);
+  static PriceType fromApi(String value) =>
+      values.firstWhere((t) => t.apiValue == value);
 }
 
 class CartLine {
@@ -33,14 +34,21 @@ class CartLine {
   /// Llegó al mínimo de su código: va por mayor.
   bool get reachesMinimum {
     final minimum = item.wholesaleMinQty;
-    return item.priceWholesale != null && minimum != null && quantity >= minimum;
+    return item.priceWholesale != null &&
+        minimum != null &&
+        quantity >= minimum;
   }
 
-  PriceType get priceType => reachesMinimum ? PriceType.wholesale : PriceType.unit;
+  PriceType get priceType =>
+      reachesMinimum ? PriceType.wholesale : PriceType.unit;
 
   Money get unitPrice => reachesMinimum ? item.priceWholesale! : item.priceUnit;
 
   Money get total => unitPrice * quantity;
+
+  Money? get estimatedCommission => item.commissionPct == null
+      ? null
+      : total.percent(item.commissionPct! / 100);
 
   /// Cuántas unidades faltan para el precio por mayor (`null` si ya llegó o si
   /// el producto no tiene precio por mayor).
@@ -70,4 +78,15 @@ class PricedCart {
   int get wholesaleCount => lines.where((l) => l.reachesMinimum).length;
 
   Money get total => _sum((_) => true);
+
+  /// Estimación sobre los productos, con redondeo por línea como en el pedido.
+  Money? get estimatedCommission {
+    var estimate = Money.zero;
+    for (final line in lines) {
+      final commission = line.estimatedCommission;
+      if (commission == null) return null;
+      estimate += commission;
+    }
+    return estimate;
+  }
 }

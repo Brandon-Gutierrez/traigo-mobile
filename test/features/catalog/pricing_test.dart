@@ -4,28 +4,51 @@ import 'package:traigo/features/catalog/domain/catalog.dart';
 import 'package:traigo/features/catalog/domain/pricing.dart';
 
 /// Cada producto va por mayor al llegar a su cantidad mínima.
-CatalogItem product(String unit, String? wholesale, int? minimum) => CatalogItem(
-      id: unit,
-      itemCode: unit,
-      name: unit,
-      category: 'x',
-      priceUnit: Money.parse(unit),
-      priceWholesale: wholesale == null ? null : Money.parse(wholesale),
-      wholesaleMinQty: minimum,
-      stock: 1000,
-      reserved: 0,
-      available: 1000,
-    );
+CatalogItem product(
+  String unit,
+  String? wholesale,
+  int? minimum, {
+  double? commission,
+}) => CatalogItem(
+  id: unit,
+  itemCode: unit,
+  name: unit,
+  category: 'x',
+  priceUnit: Money.parse(unit),
+  priceWholesale: wholesale == null ? null : Money.parse(wholesale),
+  wholesaleMinQty: minimum,
+  stock: 1000,
+  reserved: 0,
+  available: 1000,
+  commissionPct: commission,
+);
 
 final messi = product('87', '82', 24);
 final cement = product('30', '25', 24);
 final brownPlanter = product('170', '160', 6);
 
 void main() {
+  test('la comisión estimada sigue el precio de cada línea hasta que se conozcan todas las tasas', () {
+    final retail = CartLine(product('87', '82', 24, commission: 5), 2);
+    final bulk = CartLine(product('30', '25', 24, commission: 3), 24);
+
+    expect(
+      PricedCart([retail, bulk]).estimatedCommission,
+      Money.parse('26.70'),
+    );
+    expect(
+      PricedCart([retail, CartLine(cement, 1)]).estimatedCommission,
+      isNull,
+    );
+  });
+
   test('como en el mockup: un código por mayor y otro por unidad', () {
     final cart = PricedCart([CartLine(messi, 24), CartLine(cement, 10)]);
 
-    expect(cart.lines.map((l) => l.priceType), [PriceType.wholesale, PriceType.unit]);
+    expect(cart.lines.map((l) => l.priceType), [
+      PriceType.wholesale,
+      PriceType.unit,
+    ]);
     expect(cart.wholesaleTotal, Money.parse('1968'));
     expect(cart.unitTotal, Money.parse('300'));
     expect(cart.total, Money.parse('2268'));
@@ -37,7 +60,11 @@ void main() {
     final line = CartLine(brownPlanter, 6);
 
     expect(line.priceType, PriceType.wholesale);
-    expect(line.total, Money.parse('960'), reason: 'aunque no llegue a Bs 1.000');
+    expect(
+      line.total,
+      Money.parse('960'),
+      reason: 'aunque no llegue a Bs 1.000',
+    );
   });
 
   test('una unidad menos va por unidad', () {

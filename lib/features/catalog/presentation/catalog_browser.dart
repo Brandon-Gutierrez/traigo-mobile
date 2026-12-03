@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/form_pieces.dart';
@@ -89,6 +90,15 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
     final items = [for (final page in pages) ...?page.value?.items];
     final first = pages.first;
     final last = pages.last;
+    final categoryOptions = [
+      (null, 'Todo'),
+      for (final c in categories) (c.id, c.name),
+    ];
+
+    void selectCategory(String? id) => setState(() {
+      _categoryId = id;
+      _pages = 1;
+    });
 
     return RefreshablePage(
       onRefresh: () {
@@ -116,14 +126,18 @@ class _CatalogBrowserState extends ConsumerState<CatalogBrowser> {
           ),
         ),
         const SizedBox(height: 4),
-        UnderlineTabs<String?>(
-          options: [(null, 'Todo'), for (final c in categories) (c.id, c.name)],
-          selected: _categoryId,
-          onSelected: (id) => setState(() {
-            _categoryId = id;
-            _pages = 1;
-          }),
-        ),
+        if (widget.detail == ProductRowDetail.prices)
+          FilterPills<String?>(
+            options: categoryOptions,
+            selected: _categoryId,
+            onSelected: selectCategory,
+          )
+        else
+          UnderlineTabs<String?>(
+            options: categoryOptions,
+            selected: _categoryId,
+            onSelected: selectCategory,
+          ),
         const SizedBox(height: 4),
         if (items.isEmpty && first.isLoading)
           for (var i = 0; i < 4; i++) ...const [
@@ -197,96 +211,122 @@ class _ProductRow extends StatelessWidget {
     final wholesale = item.priceWholesale;
     final note = this.note;
     final showsPrices = detail == ProductRowDetail.prices;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule, width: showsPrices ? 1 : 2)),
-          ),
-          child: Row(
-            children: [
-              ProductTile(category: item.category, imageUrl: item.imageUrl),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+    final content = InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: 9,
+          horizontal: showsPrices ? 10 : 0,
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: ProductTile(
+                category: item.category,
+                imageUrl: item.imageUrl,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.itemCode,
+                    style: AppText.mono(11, color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    item.name,
+                    style: AppText.body(16, FontWeight.w600, height: 1.15),
+                  ),
+                  const SizedBox(height: 3),
+                  if (detail == ProductRowDetail.stock)
                     Text(
-                      item.itemCode,
-                      style: AppText.mono(11, color: AppColors.muted),
+                      'En bodega ${item.stock} · reservado ${item.reserved}',
+                      style: AppText.body(
+                        13,
+                        FontWeight.w400,
+                        color: AppColors.muted,
+                      ),
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      item.name,
-                      style: AppText.body(16, FontWeight.w600, height: 1.15),
+                  if (showsPrices) ...[
+                    Text.rich(
+                      TextSpan(
+                        text: 'Por unidad ',
+                        children: [
+                          TextSpan(
+                            text: item.priceUnit.formatInline(),
+                            style: AppText.body(13, FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      style: AppText.body(13, FontWeight.w400),
                     ),
-                    const SizedBox(height: 3),
-                    if (detail == ProductRowDetail.stock)
+                    if (wholesale != null && item.wholesaleMinQty != null)
                       Text(
-                        'En bodega ${item.stock} · reservado ${item.reserved}',
+                        'Por mayor ${wholesale.formatInline()} · desde ${item.wholesaleMinQty} u.',
                         style: AppText.body(
                           13,
                           FontWeight.w400,
                           color: AppColors.muted,
                         ),
                       ),
-                    if (showsPrices) ...[
-                      Text.rich(
-                        TextSpan(
-                          text: 'Minorista ',
-                          children: [
-                            TextSpan(
-                              text: item.priceUnit.formatInline(),
-                              style: AppText.body(13, FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        style: AppText.body(13, FontWeight.w400),
-                      ),
-                      if (wholesale != null)
-                        Text(
-                          'Mayorista ${wholesale.formatInline()} desde ${item.wholesaleMinQty} u.',
-                          style: AppText.body(
-                            13,
-                            FontWeight.w400,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                    ],
-                    if (detail != ProductRowDetail.none) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        item.soldOut
-                            ? 'Agotado'
-                            : 'Disponible ${item.available}',
-                        style: AppText.body(
-                          13,
-                          FontWeight.w700,
-                          color: item.soldOut
-                              ? AppColors.alert
-                              : (showsPrices ? AppColors.commissionInk : AppColors.violet),
-                        ),
-                      ),
-                    ],
-                    if (note != null)
-                      Text(
-                        note,
-                        style: AppText.body(
-                          13,
-                          FontWeight.w600,
-                          color: showsPrices ? AppColors.violet : AppColors.ink,
-                        ),
-                      ),
                   ],
-                ),
+                  if (detail != ProductRowDetail.none) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.soldOut ? 'Agotado' : 'Disponible ${item.available}',
+                      style: AppText.body(
+                        13,
+                        FontWeight.w700,
+                        color: item.soldOut
+                            ? AppColors.alert
+                            : (showsPrices
+                                  ? AppColors.commissionInk
+                                  : AppColors.violet),
+                      ),
+                    ),
+                  ],
+                  if (note != null)
+                    Text(
+                      note,
+                      style: AppText.body(
+                        13,
+                        FontWeight.w600,
+                        color: showsPrices ? AppColors.violet : AppColors.ink,
+                      ),
+                    ),
+                ],
               ),
-              Icon(Icons.chevron_right, size: showsPrices ? 18 : null, color: AppColors.muted),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: showsPrices ? 18 : null,
+              color: AppColors.muted,
+            ),
+          ],
         ),
       ),
+    );
+    return MergeSemantics(
+      child: showsPrices
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ClipPath(
+                clipper: const ChamferClipper(cut: 8),
+                child: Material(color: AppColors.alt, child: content),
+              ),
+            )
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.rule, width: 2),
+                ),
+              ),
+              child: content,
+            ),
     );
   }
 }

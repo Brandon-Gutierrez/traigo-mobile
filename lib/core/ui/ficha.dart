@@ -71,6 +71,49 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Dato y valor dentro de una tarjeta. Ambos pueden ocupar varias líneas.
+class DetailRow extends StatelessWidget {
+  const DetailRow(
+    this.label,
+    this.value, {
+    super.key,
+    this.labelStyle,
+    this.valueStyle,
+  });
+
+  final String label;
+  final String value;
+  final TextStyle? labelStyle;
+  final TextStyle? valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: labelStyle ?? AppText.body(14, FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: valueStyle ?? AppText.body(14, FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Avance en una escala con un mínimo o un escalón marcado.
 class ProgressTrack extends StatelessWidget {
   const ProgressTrack({

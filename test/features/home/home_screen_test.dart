@@ -187,7 +187,7 @@ void main() {
   });
 
   const actions = {
-    'ALI-04': ('Nueva venta', 'PASO 1 DE 2 · PRODUCTOS'),
+    'ALI-04': ('Nueva venta', 'Paso 1 de 2'),
     'ISA-03': ('Cierre de caja', 'Por método de pago'),
     'AIL-02': ('Subir evidencia', 'Pendientes · 1–6 dic'),
   };
