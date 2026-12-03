@@ -10,7 +10,6 @@ import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/error_panel.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
-import '../../../core/ui/refreshable_page.dart';
 import '../../auth/application/session_controller.dart';
 import '../data/attendance_api.dart';
 import '../data/attendance_location.dart';
@@ -56,6 +55,7 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
   }
 
   Future<void> _usePosition() async {
+    if (_busy) return;
     setState(() {
       _action = _SiteAction.locate;
       _error = null;
@@ -83,7 +83,7 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
 
   Future<void> _save() async {
     final point = _point;
-    if (point == null) return;
+    if (_busy || point == null) return;
     setState(() {
       _action = _SiteAction.save;
       _error = null;
@@ -109,102 +109,101 @@ class _AttendanceSiteEditorState extends ConsumerState<AttendanceSiteEditor> {
       );
     }
     return Scaffold(
-      body: RefreshablePage(
-        onRefresh: () async {},
-        children: [
-          BackLink('Asistencia', onTap: () => Navigator.of(context).pop()),
-          const PageTitle('Ubicación de la sede'),
-          const SizedBox(height: 4),
-          Text(
-            'Toca el mapa o usa tu ubicación.',
-            style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
-          ),
-          const SizedBox(height: 12),
-          ChamferBox(
-            color: AppColors.receiptSurface,
-            padding: EdgeInsets.zero,
-            child: SizedBox(
-              height: 300,
-              child: FlutterMap(
-                mapController: _map,
-                options: MapOptions(
-                  initialCenter: point ?? const LatLng(-16.8, -64.7),
-                  initialZoom: point == null ? 6 : 18,
-                  onTap: (_, selected) {
-                    if (!_busy) {
-                      setState(() {
-                        _point = selected;
-                        _error = null;
-                      });
-                    }
-                  },
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate: _tiles,
-                    userAgentPackageName: 'com.traigo.equipo',
-                    maxNativeZoom: 19,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          children: [
+            BackLink('Asistencia', onTap: () => Navigator.of(context).pop()),
+            const PageTitle('Ubicación de la sede'),
+            const SizedBox(height: 4),
+            Text(
+              'Toca el mapa o usa tu ubicación.',
+              style: AppText.body(14, FontWeight.w400, color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            ChamferBox(
+              color: AppColors.receiptSurface,
+              padding: EdgeInsets.zero,
+              child: SizedBox(
+                height: 300,
+                child: FlutterMap(
+                  mapController: _map,
+                  options: MapOptions(
+                    initialCenter: point ?? const LatLng(-16.8, -64.7),
+                    initialZoom: point == null ? 6 : 18,
+                    onTap: (_, selected) {
+                      if (!_busy) {
+                        setState(() {
+                          _point = selected;
+                          _error = null;
+                        });
+                      }
+                    },
                   ),
-                  if (point != null)
-                    CircleLayer(
-                      circles: [
-                        CircleMarker(
-                          point: point,
-                          radius: widget.status.radius.toDouble(),
-                          useRadiusInMeter: true,
-                          color: AppColors.violet.withValues(alpha: .22),
-                          borderColor: AppColors.violet,
-                          borderStrokeWidth: 2,
-                        ),
-                      ],
+                  children: [
+                    TileLayer(
+                      urlTemplate: _tiles,
+                      userAgentPackageName: 'com.traigo.equipo',
+                      maxNativeZoom: 19,
                     ),
-                  if (point != null)
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: point,
-                          child: const Icon(
-                            Icons.location_on,
-                            color: AppColors.violet,
-                            size: 32,
+                    if (point != null)
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: point,
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(
+                              Icons.location_on,
+                              color: AppColors.violet,
+                              size: 32,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  const SimpleAttributionWidget(
-                    source: Text('© OpenStreetMap contributors'),
-                  ),
-                ],
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          if (point != null) ...[
-            const StatusMark(MarkKind.ok, 'Punto seleccionado'),
+            const SizedBox(height: 3),
+            Text(
+              '© OpenStreetMap contributors',
+              textAlign: TextAlign.end,
+              style: AppText.body(11, FontWeight.w400, color: AppColors.muted),
+            ),
+            const SizedBox(height: 10),
+            if (point != null) ...[
+              const IconStatus(MarkKind.ok, 'Punto seleccionado'),
+              const SizedBox(height: 8),
+            ],
+            CutButton(
+              label: _action == _SiteAction.locate
+                  ? 'Obteniendo ubicación…'
+                  : 'Usar mi ubicación',
+              icon: Icons.my_location,
+              onPressed: _busy ? null : _usePosition,
+              busy: _action == _SiteAction.locate,
+              color: AppColors.receiptSurface,
+              foreground: AppColors.ink,
+              fontSize: 16,
+            ),
             const SizedBox(height: 8),
+            if (_error case final error?) ...[
+              ErrorNotice(error),
+              const SizedBox(height: 8),
+            ],
+            CutButton(
+              label: _action == _SiteAction.save
+                  ? 'Guardando…'
+                  : 'Guardar sede',
+              icon: Icons.check_rounded,
+              fontSize: 17,
+              busy: _action == _SiteAction.save,
+              onPressed: _busy || point == null ? null : _save,
+            ),
           ],
-          CutButton(
-            label: _action == _SiteAction.locate
-                ? 'Obteniendo ubicación…'
-                : 'Usar mi ubicación',
-            icon: Icons.my_location,
-            onPressed: _busy ? null : _usePosition,
-            busy: _action == _SiteAction.locate,
-            color: AppColors.receiptSurface,
-            foreground: AppColors.ink,
-            fontSize: 16,
-          ),
-          const SizedBox(height: 8),
-          if (_error case final error?)
-            Semantics(liveRegion: true, child: StatusMark(MarkKind.bad, error)),
-          CutButton(
-            label: _action == _SiteAction.save ? 'Guardando…' : 'Guardar sede',
-            icon: Icons.check_rounded,
-            fontSize: 17,
-            busy: _action == _SiteAction.save,
-            onPressed: _busy || point == null ? null : _save,
-          ),
-        ],
+        ),
       ),
     );
   }

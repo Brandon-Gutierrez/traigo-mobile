@@ -17,60 +17,49 @@ final attendanceStatusProvider = FutureProvider.autoDispose<AttendanceStatus?>((
   return ref.watch(attendanceApiProvider).status();
 });
 
-final attendanceHistoryProvider =
-    FutureProvider.autoDispose.family<PagedResult<AttendanceMark>, int>((ref, page) {
+final attendancePeriodsProvider = FutureProvider.autoDispose
+    .family<PagedResult<AttendancePeriod>, int>((ref, page) {
       ref.watch(sessionMemberIdProvider);
-      return ref.watch(attendanceApiProvider).history(page);
+      return ref.watch(attendanceApiProvider).periods(page);
     });
 
 enum AttendanceKind { entry, exit }
 
 class AttendanceStatus {
   AttendanceStatus.fromJson(Json json)
-    : date = json.str('date'),
-      site = json.strOrNull('site'),
+    : site = json.strOrNull('site'),
       canConfigure = json.flag('can_configure'),
-      radius = json.integer('radius_m'),
       maxAccuracy = json.integer('max_accuracy_m'),
       center = json.objOrNull('center'),
-      entryAt = json.dateOrNull('entry_at'),
-      exitAt = json.dateOrNull('exit_at'),
       lastMarkId = json.strOrNull('last_mark_id'),
+      activeEntryId = json.strOrNull('active_entry_id'),
       activeEntryAt = json.dateOrNull('active_entry_at'),
-      nextKind = json.containsKey('next_kind')
-          ? _kind(json.strOrNull('next_kind'))
-          : _legacyNextKind(json);
+      nextKind = _kind(json.strOrNull('next_kind'));
 
-  final String date;
   final String? site;
   final bool canConfigure;
-  final int radius;
   final int maxAccuracy;
   final Json? center;
-  final DateTime? entryAt;
-  final DateTime? exitAt;
   final String? lastMarkId;
+  final String? activeEntryId;
   final DateTime? activeEntryAt;
   final AttendanceKind? nextKind;
 
   static AttendanceKind? _kind(String? kind) =>
       kind == null ? null : AttendanceKind.values.byName(kind);
-
-  static AttendanceKind? _legacyNextKind(Json json) =>
-      json['site'] == null || json['exit_at'] != null
-          ? null
-          : (json['entry_at'] == null ? AttendanceKind.entry : AttendanceKind.exit);
 }
 
-class AttendanceMark {
-  AttendanceMark.fromJson(Json json)
-      : kind = AttendanceKind.values.byName(json.str('kind')),
-        date = json.str('date'),
-        markedAt = json.date('marked_at');
+class AttendancePeriod {
+  const AttendancePeriod({required this.id, this.entryAt, this.exitAt});
 
-  final AttendanceKind kind;
-  final String date;
-  final DateTime markedAt;
+  AttendancePeriod.fromJson(Json json)
+    : id = json.str('id'),
+      entryAt = json.dateOrNull('entry_at'),
+      exitAt = json.dateOrNull('exit_at');
+
+  final String id;
+  final DateTime? entryAt;
+  final DateTime? exitAt;
 }
 
 class AttendanceFix {
@@ -91,10 +80,12 @@ class AttendanceResult {
   AttendanceResult.fromJson(Json json)
     : accepted = json.flag('accepted'),
       message = json.str('message'),
+      reason = json.strOrNull('reason'),
       markedAt = json.dateOrNull('marked_at');
 
   final bool accepted;
   final String message;
+  final String? reason;
   final DateTime? markedAt;
 }
 
@@ -107,10 +98,11 @@ class AttendanceApi {
     (await _api.get(ApiPaths.attendance)).obj('data'),
   );
 
-  Future<PagedResult<AttendanceMark>> history(int page) async => PagedResult.fromJson(
-    await _api.get(ApiPaths.attendanceHistory, query: {'page': page}),
-    AttendanceMark.fromJson,
-  );
+  Future<PagedResult<AttendancePeriod>> periods(int page) async =>
+      PagedResult.fromJson(
+        await _api.get(ApiPaths.attendancePeriods, query: {'page': page}),
+        AttendancePeriod.fromJson,
+      );
 
   Future<void> configure(double latitude, double longitude) async {
     await _api.put(

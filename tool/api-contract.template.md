@@ -154,6 +154,7 @@ también lo leen `control` y `management` («Precios autorizados» y pedidos).
 | `GET /team/week` | equipo | `bonus_weeks`, `v_week_bonus` |
 | `GET /me/week` | equipo | `kpi_weekly_results`, `kpi_evidence`, `system_deliverables` |
 | `GET /me/attendance` | cuenta activa del equipo | `attendance_attempts`, `attendance_geofences` |
+| `GET /me/attendance/periods` | cuenta activa del equipo, historial propio | `attendance_attempts` |
 | `POST /me/attendance` | cuenta activa del equipo | `attendance_attempts` |
 | `PUT /attendance/site` | control y Dirección | `attendance_geofences` |
 | `GET /me/commissions` | cuenta activa del equipo | `v_commission_sources` |
@@ -362,13 +363,22 @@ evidencia o el enlace.
 Devuelve en `data` el día en Bolivia (`date`), `site` (nulo si la sede no está
 configurada), `radius_m`, `max_accuracy_m`, `entry_at`, `exit_at` y `can_configure`.
 Solo Jimena y Miguel reciben las coordenadas del centro en `center`.
-`entry_at` y `exit_at` son las últimas marcas del día. `active_entry_at` conserva
-la entrada abierta de un día anterior. `last_mark_id` identifica la última
-marcación y `next_kind` indica la acción disponible.
+`entry_at` y `exit_at` son las últimas marcas del día. `active_entry_id` y
+`active_entry_at` identifican la entrada abierta, incluso al cruzar medianoche.
+`last_mark_id` identifica la última marcación y `next_kind` indica la acción disponible.
+
+### `GET /me/attendance/periods?page=`
+
+Historial personal de entradas y salidas, ordenado desde la marca inicial más
+reciente, con 20 registros por página. Cada elemento tiene `id` (ID secuencial
+como texto), `entry_at` y `exit_at` (ISO 8601 con hora de Bolivia). Una salida
+aceptada pertenece a una sola entrada de la misma persona. La entrada activa se
+incluye con `exit_at: null`. Las marcas antiguas sin pareja siguen visibles con
+el extremo faltante en nulo.
 
 ### `GET /me/attendance/history?page=`
 
-Historial personal de marcaciones aceptadas, de la más reciente a la más
+Formato que usan las versiones anteriores. Lista las marcaciones aceptadas, de la más reciente a la más
 antigua, 20 por página. Cada elemento tiene `id`, `kind`, `date` (día en
 Bolivia) y `marked_at`.
 

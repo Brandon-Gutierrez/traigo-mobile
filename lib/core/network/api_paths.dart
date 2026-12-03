@@ -2,7 +2,7 @@
 /// Cada una está explicada en docs/api-contract.md.
 abstract final class ApiPaths {
   static const attendance = '/me/attendance';
-  static const attendanceHistory = '/me/attendance/history';
+  static const attendancePeriods = '/me/attendance/periods';
   static const attendanceSite = '/attendance/site';
   static const myCommissions = '/me/commissions';
   // Ingreso
