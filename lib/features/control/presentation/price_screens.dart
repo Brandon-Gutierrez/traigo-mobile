@@ -15,8 +15,6 @@ import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
-import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../catalog/presentation/catalog_browser.dart';
 import '../../team/presentation/week_widgets.dart' show WeekSection;
 import '../application/control_providers.dart';
@@ -51,7 +49,6 @@ class PriceScreen extends StatelessWidget {
         BackLink('Precios', onTap: () => context.go(AppRoutes.morePrices)),
       ],
       builder: (context, ref, sheet) {
-        final role = ref.watch(sessionControllerProvider).value?.member.role;
         final pending = sheet.pendingChange;
         return [
           Text(
@@ -61,20 +58,17 @@ class PriceScreen extends StatelessWidget {
           Text(sheet.name, style: AppText.display(26, height: 1.15)),
           const SizedBox(height: 10),
           _Current(sheet.current),
-          if (pending != null || role == MemberRole.control)
-            const SizedBox(height: 10),
+          const SizedBox(height: 10),
           if (pending != null) ...[
             _PendingChange(pending, sheet.current),
-            if (role == MemberRole.management) ...[
-              const SizedBox(height: 10),
-              CutButton(
-                label: 'Revisar y autorizar',
-                onPressed: () => context.go(
-                  AppRoutes.authorization('price_change', pending.id),
-                ),
+            const SizedBox(height: 10),
+            CutButton(
+              label: 'Revisar y autorizar',
+              onPressed: () => context.go(
+                AppRoutes.authorization('price_change', pending.id),
               ),
-            ],
-          ] else if (role == MemberRole.control)
+            ),
+          ] else
             // Si cambian los precios vigentes, el formulario se rellena de nuevo.
             _PriceForm(
               sheet,
@@ -138,7 +132,7 @@ class _PendingChange extends ConsumerWidget {
     final p = change.proposed;
     String money(Money? m) => m?.format() ?? '—';
     return WeekSection(
-      title: 'Esperando a Dirección',
+      title: 'Por autorizar',
       icon: Icons.schedule_outlined,
       color: AppColors.weekSurface,
       children: [
@@ -307,7 +301,7 @@ class _PriceFormState extends ConsumerState<_PriceForm> {
             changes,
             reason: reason.isEmpty ? null : reason,
           ),
-      success: 'Enviado a Dirección.',
+      success: 'Cambio enviado.',
     );
   }
 
@@ -343,7 +337,7 @@ class _PriceFormState extends ConsumerState<_PriceForm> {
           ),
         const SizedBox(height: 12),
         ActionButton(
-          label: blocked ?? 'Enviar a Dirección',
+          label: blocked ?? 'Enviar para autorizar',
           onPressed: changes == null ? null : () => _send(changes),
         ),
       ],

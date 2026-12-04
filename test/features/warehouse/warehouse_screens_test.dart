@@ -94,8 +94,8 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Enviar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cierre enviado a Jimena.'), findsOneWidget);
-    expect(find.text('Enviado a Jimena'), findsOneWidget);
+    expect(find.text('Cierre enviado.'), findsOneWidget);
+    expect(find.text('En revisión'), findsOneWidget);
     await scrollAndTap(tester, find.text('Ver nota del cierre'));
     expect(find.text('Falta cambio de una venta.'), findsOneWidget);
     expect(find.text('Enviar'), findsNothing);
@@ -107,7 +107,7 @@ void main() {
     await scrollAndTap(tester, find.text('Viernes 4 dic'));
 
     expect(find.text('Viernes 4 dic'), findsOneWidget);
-    expect(find.textContaining('Jimena pidió corregir:'), findsOneWidget);
+    expect(find.textContaining('Por corregir:'), findsWidgets);
     expect(find.text('Faltan Bs 50 de cambio.'), findsOneWidget, reason: 'la nota anterior');
     expect(
       tester.widget<TextField>(cashField('cash')).controller!.text,

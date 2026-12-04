@@ -9,6 +9,31 @@ class AdminApiRepository implements AdminRepository {
   final ApiClient _api;
 
   @override
+  Future<String?> storePaymentQr() async {
+    final json = await _api.get(ApiPaths.storePaymentQr);
+    return json.obj('data').strOrNull('payment_qr_url');
+  }
+
+  @override
+  Future<void> uploadStorePaymentQr(
+    UploadFile file, {
+    required String requestKey,
+  }) async {
+    await _api.postMultipart(
+      ApiPaths.storePaymentQr,
+      fields: const {},
+      fileField: 'qr',
+      file: file,
+      idempotencyKey: requestKey,
+    );
+  }
+
+  @override
+  Future<void> removeStorePaymentQr() async {
+    await _api.delete(ApiPaths.storePaymentQr);
+  }
+
+  @override
   Future<PriceSheet> priceSheet(String productId) async =>
       _sheet(await _api.get(ApiPaths.controlProduct(productId)));
 
@@ -17,15 +42,19 @@ class AdminApiRepository implements AdminRepository {
     String productId,
     PriceValues proposed, {
     String? reason,
-  }) async =>
-      _sheet(await _api.post(ApiPaths.controlPriceChanges(productId), body: {
+  }) async => _sheet(
+    await _api.post(
+      ApiPaths.controlPriceChanges(productId),
+      body: {
         'price_unit': ?proposed.priceUnit?.toApi(),
         'price_wholesale': ?proposed.priceWholesale?.toApi(),
         'wholesale_min_qty': ?proposed.wholesaleMinQty,
         'commission_pct': ?proposed.commissionPct?.toStringAsFixed(2),
         'cost': ?proposed.cost?.toApi(),
         'reason': reason,
-      }));
+      },
+    ),
+  );
 
   @override
   Future<PagedResult<AuditEntry>> audit({int page = 1}) async {
@@ -34,7 +63,11 @@ class AdminApiRepository implements AdminRepository {
   }
 
   @override
-  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options}) {
+  Future<List<int>> downloadReport(
+    ReportType type, {
+    required String period,
+    ReportOptions? options,
+  }) {
     final query = <String, Object?>{'period': period};
     if (options != null) {
       if (options.summaryOnly) {
@@ -54,8 +87,14 @@ class AdminApiRepository implements AdminRepository {
   }
 
   @override
-  Future<List<ReportFact>> previewReport(ReportType type, {required String period}) async {
-    final json = await _api.get(ApiPaths.controlReport(type.apiValue), query: {'period': period, 'preview': 1});
+  Future<List<ReportFact>> previewReport(
+    ReportType type, {
+    required String period,
+  }) async {
+    final json = await _api.get(
+      ApiPaths.controlReport(type.apiValue),
+      query: {'period': period, 'preview': 1},
+    );
     return json.list('data').map(ReportFact.fromJson).toList();
   }
 

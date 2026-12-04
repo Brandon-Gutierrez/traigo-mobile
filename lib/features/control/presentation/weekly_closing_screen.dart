@@ -106,11 +106,11 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
     ];
     return confirmAction(
       context,
-      title: '¿Enviar el cierre a Dirección?',
+      title: '¿Enviar el cierre?',
       body: names.isEmpty
-          ? 'Dirección revisa y autoriza el pago.'
+          ? 'La otra persona revisa y autoriza el pago.'
           : '${names.join(', ')} ${names.length == 1 ? 'quedará' : 'quedarán'} como '
-                '«no cumple»: su parte no se reparte. Dirección ve el motivo.',
+                '«no cumple»: su parte no se reparte. El motivo queda visible al revisar.',
       action: 'Enviar',
     );
   }
@@ -133,7 +133,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
             },
             observations: note.isEmpty ? null : note,
           ),
-      success: 'Cierre enviado a Dirección.',
+      success: 'Cierre enviado.',
     );
   }
 
@@ -150,7 +150,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (returned != null) ...[
-          SideNote('Dirección lo devolvió: $returned', alert: true),
+          SideNote('Devuelto: $returned', alert: true),
           const SizedBox(height: 8),
         ],
         WeekSection(
@@ -195,7 +195,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
                     )
                   : null,
             ),
-            _Control(title: 'Aprueba Dirección', check: closing.direction),
+            _Control(title: 'Autorización del pago', check: closing.direction),
           ],
         ),
         if (editable && closing.pendingMembers.isNotEmpty) ...[
@@ -248,7 +248,7 @@ class _ClosingBodyState extends ConsumerState<_ClosingBody> {
           ),
           const SizedBox(height: 12),
           ActionButton(
-            label: blocked ?? 'Enviar a Dirección',
+            label: blocked ?? 'Enviar para autorizar',
             confirm: _askSend,
             onPressed: blocked == null ? _send : null,
           ),

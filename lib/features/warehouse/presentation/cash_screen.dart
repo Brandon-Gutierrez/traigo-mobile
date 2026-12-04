@@ -106,7 +106,7 @@ class CashScreen extends ConsumerWidget {
       if (day.status == CashStatus.observed) ...[
         const SizedBox(height: 10),
         SideNote(
-          'Jimena pidió corregir: ${day.reviewNote ?? 'revisa el cierre.'}',
+          'Por corregir: ${day.reviewNote ?? 'revisa el cierre.'}',
           alert: true,
         ),
       ],
@@ -150,7 +150,7 @@ class CashScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 10),
         Text(
-          'Jimena valida el cierre. Cuenta para tu KPI «Cierre de caja diaria».',
+          'Una vez validado, el cierre cuenta para tu KPI «Cierre de caja diaria».',
           style: muted,
         ),
       ],
@@ -307,7 +307,7 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
         content: Text(
           'Los pedidos suman ${day.collected.formatInline()}. '
           'Recibiste ${received.formatInline()}.\n\n'
-          'Jimena revisará el cierre.',
+          'El cierre se enviará para revisión.',
         ),
         actions: [
           TextButton(
@@ -349,7 +349,7 @@ class _ClosingFormState extends ConsumerState<_ClosingForm> {
           );
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Cierre enviado a Jimena.')),
+        const SnackBar(content: Text('Cierre enviado.')),
       );
       refreshWarehouseData(ref);
       widget.onSent();

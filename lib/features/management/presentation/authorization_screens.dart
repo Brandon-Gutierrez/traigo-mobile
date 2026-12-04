@@ -158,7 +158,7 @@ class _Detail extends ConsumerWidget {
       body: switch (item.type) {
         AuthorizationType.weeklyBonus =>
           'La semana queda cerrada: ya no se cambian los resultados.',
-        AuthorizationType.commissions => 'Jimena podrá registrar el pago.',
+        AuthorizationType.commissions => 'Después se podrá registrar el pago.',
         AuthorizationType.priceChange => 'El precio nuevo se aplica enseguida.',
         AuthorizationType.promotion => 'La promoción se podrá publicar.',
       },
@@ -179,7 +179,7 @@ class _Detail extends ConsumerWidget {
     Future<void> sendBack() async {
       final reason = await askReason(
         context,
-        title: '¿Devolver a Jimena?',
+        title: '¿Devolver para corregir?',
         label: 'Motivo',
         action: 'Devolver',
         destructive: true,
@@ -190,7 +190,7 @@ class _Detail extends ConsumerWidget {
         () => ref
             .read(managementRepositoryProvider)
             .sendBack(item.type, item.id, reason: reason),
-        success: 'Devuelto a Jimena.',
+        success: 'Devuelto para corregir.',
       );
       if (done && context.mounted) context.go(AppRoutes.approve);
     }
@@ -295,7 +295,7 @@ class _Detail extends ConsumerWidget {
           const SizedBox(height: 12),
           WeekSection(
             title: item.type == AuthorizationType.weeklyBonus
-                ? 'Revisión de Jimena'
+                ? 'Revisión del cierre'
                 : 'Al aprobar',
             icon: Icons.fact_check_outlined,
             color: AppColors.receiptSurface,
@@ -336,7 +336,7 @@ class _Detail extends ConsumerWidget {
         ),
         Center(
           child: TextLink(
-            'Devolver a Jimena',
+            'Devolver para corregir',
             icon: Icons.reply_outlined,
             color: AppColors.ink,
             onTap: sendBack,

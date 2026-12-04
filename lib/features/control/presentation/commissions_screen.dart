@@ -11,8 +11,6 @@ import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
-import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../management/domain/authorizations.dart';
 import '../../team/presentation/week_widgets.dart' show SideNote, WeekSection;
 import '../application/control_providers.dart';
@@ -88,7 +86,6 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
     WidgetRef ref,
     MonthCommissions data,
   ) {
-    final role = ref.watch(sessionControllerProvider).value?.member.role;
     final today = ref.watch(todayProvider)();
     final settlesOn = data.settlesOn;
     final sendFrom = settlesOn?.add(const Duration(days: 1));
@@ -120,19 +117,16 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
         const SideNote(
           'Falta definir la comisión de algunos productos vendidos.',
         ),
-        if (role == MemberRole.control)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextLink(
-              'Ir a Precios',
-              onTap: () => context.go(AppRoutes.morePrices),
-            ),
-          )
-        else
-          const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink(
+            'Ir a Precios',
+            onTap: () => context.go(AppRoutes.morePrices),
+          ),
+        ),
       ],
       if (data.returnReason != null) ...[
-        SideNote('Dirección la devolvió: ${data.returnReason}', alert: true),
+        SideNote('Devuelta: ${data.returnReason}', alert: true),
         const SizedBox(height: 10),
       ],
       WeekSection(
@@ -171,8 +165,7 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
         const SizedBox(height: 8),
         _Person(row),
       ],
-      if (role == MemberRole.management &&
-          data.status == SettlementStatus.sent) ...[
+      if (data.status == SettlementStatus.sent) ...[
         const SizedBox(height: 12),
         CutButton(
           label: 'Revisar y autorizar',
@@ -185,15 +178,15 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
           ),
         ),
       ],
-      if (role == MemberRole.control && canSend) ...[
+      if (canSend) ...[
         const SizedBox(height: 10),
         ActionButton(
-          label: blocked ?? 'Enviar a Dirección',
+          label: blocked ?? 'Enviar para autorizar',
           confirm: () => confirmAction(
             context,
             title: '¿Enviar la liquidación?',
             body:
-                'Dirección revisa y autoriza las comisiones de '
+                'La otra persona podrá autorizar las comisiones de '
                 '${monthName(data.month)}.',
             action: 'Enviar',
           ),
@@ -206,13 +199,12 @@ class _CommissionsScreenState extends ConsumerState<CommissionsScreen> {
                     () => ref
                         .read(payoutsRepositoryProvider)
                         .sendCommissions(data.month),
-                    success: 'Liquidación enviada a Dirección.',
+                    success: 'Liquidación enviada.',
                   );
                 },
         ),
       ],
-      if (role == MemberRole.control &&
-          data.status == SettlementStatus.authorized) ...[
+      if (data.status == SettlementStatus.authorized) ...[
         const SizedBox(height: 10),
         ActionButton(
           label: 'Marcar como pagada',

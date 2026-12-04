@@ -155,7 +155,7 @@ void main() {
       expect(summary.percent, 104);
       expect(summary.members, hasLength(6));
       expect(summary.pending.evidence, evidenceInReview.length);
-      expect(summary.pending.total, 6);
+      expect(summary.pending.total, 7);
       expect(summary.bonus.level, BonusLevel.complete);
       expect(summary.bonus.payable, Money.parse('1050'));
       expect(summary.bonus.unpaidFailing, Money.parse('300'));

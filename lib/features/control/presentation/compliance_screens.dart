@@ -11,8 +11,6 @@ import '../../../core/ui/async_page.dart';
 import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/ficha.dart';
 import '../../../core/ui/form_pieces.dart';
-import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../team/domain/bonus.dart';
 import '../../team/presentation/week_widgets.dart';
 import '../application/control_providers.dart';
@@ -29,7 +27,7 @@ class ComplianceScreen extends StatelessWidget {
     final registered =
         '${row.indicatorsLoaded} de ${row.indicatorsTotal} metas registradas';
     if (row.closedReason != null) {
-      return 'Cerrado por Jimena: ${row.closedReason}';
+      return 'Motivo del cierre: ${row.closedReason}';
     }
     final deliverables = row.deliverablesTotal;
     final onTime = row.deliverablesOnTime;
@@ -52,9 +50,6 @@ class ComplianceScreen extends StatelessWidget {
       provider: complianceProvider(weekNumber),
       header: [BackLink('Resumen', onTap: () => context.go(AppRoutes.summary))],
       builder: (context, ref, data) {
-        final canLoad =
-            ref.watch(sessionControllerProvider).value?.member.role ==
-            MemberRole.control;
         return [
           PageTitle('Avance del equipo', subtitle: data.week.label),
           WeekNav(
@@ -79,14 +74,9 @@ class ComplianceScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _MemberRow(
               row,
-              onTap: canLoad
-                  ? () => context.go(
-                      AppRoutes.complianceMember(
-                        row.id,
-                        weekNumber: data.weekNumber,
-                      ),
-                    )
-                  : null,
+              onTap: () => context.go(
+                AppRoutes.complianceMember(row.id, weekNumber: data.weekNumber),
+              ),
             ),
           ],
         ];

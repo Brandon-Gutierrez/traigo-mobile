@@ -6,7 +6,6 @@ import '../../features/control/domain/admin.dart';
 import '../../features/control/domain/control_orders.dart';
 import '../../features/control/domain/payouts.dart';
 import '../../features/control/domain/review.dart';
-import '../../features/auth/domain/auth.dart';
 import '../../features/management/domain/authorizations.dart';
 import '../../features/team/domain/my_week.dart';
 import '../../features/warehouse/domain/warehouse.dart';
@@ -20,18 +19,9 @@ abstract class _Panel {
   final DemoBackend backend;
   final Duration latency;
 
-  /// Solo Jime.
-  Future<T> control<T>(T Function() action) => _run(backend.requireControl, action);
-
-  /// Jime y Dirección (lectura).
-  Future<T> either<T>(T Function() action) => _run(backend.requireControlSide, action);
-
-  /// Solo Dirección.
-  Future<T> management<T>(T Function() action) => _run(backend.requireManagement, action);
-
-  Future<T> _run<T>(void Function() permission, T Function() action) async {
+  Future<T> admin<T>(T Function() action) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
-    permission();
+    backend.requireControlSide();
     return action();
   }
 }
@@ -39,27 +29,13 @@ abstract class _Panel {
 class DemoReviewRepository extends _Panel implements ReviewRepository {
   const DemoReviewRepository(super.backend, super.latency);
 
-  void _checkReviewer(String id) {
-    final member = backend.requireControlSide();
-    final payment = backend.control.paymentReview(id);
-    final internalQr = payment.method == PaymentMethod.qr && payment.sellerName != null;
-    if (internalQr != (member.role == MemberRole.management)) {
-      throw const ServerException('Tu cuenta no puede revisar este comprobante.', statusCode: 403);
-    }
-  }
-
   @override
-  Future<List<PendingItem>> pending({PendingType? type}) => either(() {
-    final management = backend.requireControlSide().role == MemberRole.management;
-    if (management && type != PendingType.payment) {
-      throw const ServerException('Tu cuenta no puede abrir esta bandeja.', statusCode: 403);
-    }
-    return backend.control.pending(type: type, internalQr: management);
-  });
+  Future<List<PendingItem>> pending({PendingType? type}) =>
+      admin(() => backend.control.pending(type: type));
 
   @override
   Future<PaymentReview> payment(String id) =>
-      _run(() => _checkReviewer(id), () => backend.control.paymentReview(id));
+      admin(() => backend.control.paymentReview(id));
 
   @override
   Future<PaymentReview> confirmPayment(
@@ -67,69 +43,91 @@ class DemoReviewRepository extends _Panel implements ReviewRepository {
     required bool amountMatches,
     required bool destinationOk,
     DateTime? receivedAt,
-  }) =>
-      _run(() => _checkReviewer(id), () => backend.control
-          .confirmPayment(id, amountMatches: amountMatches, destinationOk: destinationOk));
+  }) => admin(
+    () => backend.control.confirmPayment(
+      id,
+      amountMatches: amountMatches,
+      destinationOk: destinationOk,
+      actor: backend.requireMember().firstName,
+    ),
+  );
 
   @override
   Future<PaymentReview> rejectPayment(String id, {required String reason}) =>
-      _run(() => _checkReviewer(id), () => backend.control.rejectPayment(id, reason));
+      admin(
+        () => backend.control.rejectPayment(
+          id,
+          reason,
+          actor: backend.requireMember().firstName,
+        ),
+      );
 
   @override
   Future<EvidenceReview> evidence(String resultId) =>
-      control(() => backend.control.evidenceReview(resultId));
+      admin(() => backend.control.evidenceReview(resultId));
 
   @override
-  Future<EvidenceReview> validateResult(String resultId,
-          {required double actual, String? note}) =>
-      control(() => backend.control.validateResult(resultId, actual));
+  Future<EvidenceReview> validateResult(
+    String resultId, {
+    required double actual,
+    String? note,
+  }) => admin(() => backend.control.validateResult(resultId, actual));
 
   @override
-  Future<EvidenceReview> observeResult(String resultId, {required String note}) =>
-      control(() => backend.control.observeResult(resultId, note));
+  Future<EvidenceReview> observeResult(
+    String resultId, {
+    required String note,
+  }) => admin(() => backend.control.observeResult(resultId, note));
 
   @override
   Future<CashDay> cashClosing(String id) =>
-      control(() => backend.warehouse.closingById(id));
+      admin(() => backend.warehouse.closingById(id));
 
   @override
   Future<CashDay> validateCashClosing(String id) =>
-      control(() => backend.control.validateCashClosing(id));
+      admin(() => backend.control.validateCashClosing(id));
 
   @override
   Future<CashDay> observeCashClosing(String id, {required String note}) =>
-      control(() => backend.control.observeCashClosing(id, note));
+      admin(() => backend.control.observeCashClosing(id, note));
 
   @override
   Future<List<Deliverable>> deliverables() =>
-      control(() => backend.team.allDeliverables());
+      admin(() => backend.team.allDeliverables());
 
   @override
-  Future<Deliverable> validateDeliverable(String id, {required DateTime deliveredOn}) =>
-      control(() => backend.control.validateDeliverable(id, deliveredOn));
+  Future<Deliverable> validateDeliverable(
+    String id, {
+    required DateTime deliveredOn,
+  }) => admin(() => backend.control.validateDeliverable(id, deliveredOn));
 
   @override
   Future<Deliverable> rejectDeliverable(String id, {required String note}) =>
-      control(() => backend.control.rejectDeliverable(id, note));
+      admin(() => backend.control.rejectDeliverable(id, note));
 
   @override
   Future<void> returnOrder(String orderId, {required String reason}) =>
-      control(() => backend.control.returnOrder(orderId, reason));
+      admin(() => backend.control.returnOrder(orderId, reason));
 
   @override
-  Future<void> markDuplicate(String orderId, {required String originalOrderId}) =>
-      control(() => backend.control.markDuplicate(orderId, originalOrderId));
+  Future<void> markDuplicate(
+    String orderId, {
+    required String originalOrderId,
+  }) => admin(() => backend.control.markDuplicate(orderId, originalOrderId));
 
   @override
-  Future<PagedResult<ControlOrderSummary>> orders({String? search, int page = 1}) =>
-      control(() => backend.control.orders(search: search, page: page));
+  Future<PagedResult<ControlOrderSummary>> orders({
+    String? search,
+    int page = 1,
+  }) => admin(() => backend.control.orders(search: search, page: page));
 
   @override
-  Future<ControlOrder> order(String id) => control(() => backend.control.order(id));
+  Future<ControlOrder> order(String id) =>
+      admin(() => backend.control.order(id));
 
   @override
   Future<MyWeek> memberWeek(String memberId, {int? weekNumber}) =>
-      control(() => backend.team.weekOf(memberId));
+      admin(() => backend.team.weekOf(memberId));
 }
 
 class DemoPayoutsRepository extends _Panel implements PayoutsRepository {
@@ -137,11 +135,11 @@ class DemoPayoutsRepository extends _Panel implements PayoutsRepository {
 
   @override
   Future<ComplianceWeek> compliance({int? weekNumber}) =>
-      either(() => backend.control.compliance(weekNumber: weekNumber));
+      admin(() => backend.control.compliance(weekNumber: weekNumber));
 
   @override
   Future<WeeklyClosing> weeklyClosing({int? weekNumber}) =>
-      control(() => backend.control.weeklyClosing(weekNumber: weekNumber));
+      admin(() => backend.control.weeklyClosing(weekNumber: weekNumber));
 
   @override
   Future<WeeklyClosing> sendWeeklyClosing(
@@ -149,69 +147,113 @@ class DemoPayoutsRepository extends _Panel implements PayoutsRepository {
     required bool duplicatesCleared,
     Map<String, String> closePending = const {},
     String? observations,
-  }) =>
-      control(() => backend.control.sendWeeklyClosing(
-            weekNumber,
-            duplicatesCleared: duplicatesCleared,
-            closePending: closePending,
-            observations: observations,
-          ));
+  }) => admin(
+    () => backend.control.sendWeeklyClosing(
+      weekNumber,
+      duplicatesCleared: duplicatesCleared,
+      closePending: closePending,
+      observations: observations,
+      sender: backend.requireMember(),
+    ),
+  );
 
   @override
   Future<WeekBonus> bonus({int? weekNumber}) =>
-      either(() => backend.control.bonus(weekNumber: weekNumber));
+      admin(() => backend.control.bonus(weekNumber: weekNumber));
 
   @override
   Future<WeekBonus> markBonusPaid(int weekNumber, String memberId) =>
-      control(() => backend.control.markBonusPaid(weekNumber, memberId));
+      admin(() => backend.control.markBonusPaid(weekNumber, memberId));
 
   @override
   Future<MonthCommissions> commissions(String month) =>
-      either(() => backend.control.commissions(month));
+      admin(() => backend.control.commissions(month));
 
   @override
   Future<MonthCommissions> sendCommissions(String month) =>
-      control(() => backend.control.sendCommissions(month));
+      admin(() => backend.control.sendCommissions(month));
 
   @override
   Future<MonthCommissions> markCommissionsPaid(String month) =>
-      control(() => backend.control.markCommissionsPaid(month));
+      admin(() => backend.control.markCommissionsPaid(month));
 }
 
 class DemoAdminRepository extends _Panel implements AdminRepository {
   const DemoAdminRepository(super.backend, super.latency);
 
   @override
-  Future<PriceSheet> priceSheet(String productId) =>
-      either(() => backend.control.priceSheet(productId));
+  Future<String?> storePaymentQr() =>
+      admin(() => backend.control.storePaymentQr);
 
   @override
-  Future<PriceSheet> proposePrice(String productId, PriceValues proposed, {String? reason}) =>
-      control(() => backend.control.proposePrice(productId, proposed, reason: reason));
+  Future<void> uploadStorePaymentQr(
+    UploadFile file, {
+    required String requestKey,
+  }) => admin(
+    () => backend.control.changeStorePaymentQr(
+      Uri.file(file.path).toString(),
+      backend.requireMember().firstName,
+    ),
+  );
+
+  @override
+  Future<void> removeStorePaymentQr() => admin(
+    () => backend.control.changeStorePaymentQr(
+      null,
+      backend.requireMember().firstName,
+    ),
+  );
+
+  @override
+  Future<PriceSheet> priceSheet(String productId) =>
+      admin(() => backend.control.priceSheet(productId));
+
+  @override
+  Future<PriceSheet> proposePrice(
+    String productId,
+    PriceValues proposed, {
+    String? reason,
+  }) => admin(
+    () => backend.control.proposePrice(
+      productId,
+      proposed,
+      reason: reason,
+      requester: backend.requireMember(),
+    ),
+  );
 
   @override
   Future<PagedResult<AuditEntry>> audit({int page = 1}) =>
-      either(() => backend.control.auditPage(page));
+      admin(() => backend.control.auditPage(page));
 
   @override
-  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options}) => either(
-        () => throw const ValidationException(
-          message: 'En la demo no se genera el Excel: lo arma el backend.',
-        ),
-      );
+  Future<List<int>> downloadReport(
+    ReportType type, {
+    required String period,
+    ReportOptions? options,
+  }) => admin(
+    () => throw const ValidationException(
+      message: 'En la demo no se genera el Excel: lo arma el backend.',
+    ),
+  );
 
   @override
-  Future<List<ReportFact>> previewReport(ReportType type, {required String period}) async => const [];
+  Future<List<ReportFact>> previewReport(
+    ReportType type, {
+    required String period,
+  }) async => const [];
 
   @override
-  Future<SystemStatus> systemStatus() => control(() => backend.control.systemStatus());
+  Future<SystemStatus> systemStatus() =>
+      admin(() => backend.control.systemStatus());
 
   @override
-  Future<List<TeamAccount>> members() => control(() => backend.control.accounts());
+  Future<List<TeamAccount>> members() =>
+      admin(() => backend.control.accounts());
 
   @override
   Future<void> revokeSessions(String memberId) =>
-      control(() => backend.control.revokeSessions(memberId));
+      admin(() => backend.control.revokeSessions(memberId));
 }
 
 class DemoManagementRepository extends _Panel implements ManagementRepository {
@@ -219,17 +261,27 @@ class DemoManagementRepository extends _Panel implements ManagementRepository {
 
   @override
   Future<List<AuthorizationItem>> pending() =>
-      management(() => backend.control.authorizations());
+      admin(() => backend.control.authorizations());
 
   @override
   Future<AuthorizationDetail> detail(AuthorizationType type, String id) =>
-      management(() => backend.control.authorization(type, id));
+      admin(
+        () => backend.control.authorization(
+          type,
+          id,
+          reviewer: backend.requireMember(),
+        ),
+      );
 
   @override
-  Future<void> approve(AuthorizationType type, String id) =>
-      management(() => backend.control.approve(type, id));
+  Future<void> approve(AuthorizationType type, String id) => admin(
+    () => backend.control.approve(type, id, reviewer: backend.requireMember()),
+  );
 
   @override
-  Future<void> sendBack(AuthorizationType type, String id, {required String reason}) =>
-      management(() => backend.control.sendBack(type, id, reason));
+  Future<void> sendBack(
+    AuthorizationType type,
+    String id, {
+    required String reason,
+  }) => admin(() => backend.control.sendBack(type, id, reason));
 }

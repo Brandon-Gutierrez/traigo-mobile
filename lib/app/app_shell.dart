@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/application/session_controller.dart';
-import '../features/auth/domain/auth.dart';
 import '../features/control/application/control_providers.dart';
 import 'app_bottom_bar.dart';
 import 'role_navigation.dart';
@@ -17,7 +16,9 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(sessionControllerProvider.select((s) => s.value?.member.role));
+    final role = ref.watch(
+      sessionControllerProvider.select((s) => s.value?.member.role),
+    );
 
     return Scaffold(
       body: shell,
@@ -26,9 +27,9 @@ class AppShell extends ConsumerWidget {
           : AppBottomBar(
               items: navItemsFor(role),
               currentBranch: shell.currentIndex,
-              // Solo Jime necesita el número de pendientes en la barra.
-              pendingCount:
-                  role == MemberRole.control ? ref.watch(pendingCountProvider) : null,
+              pendingCount: role.isControlSide
+                  ? ref.watch(pendingCountProvider)
+                  : null,
               // Tocar la pestaña activa vuelve a su pantalla inicial.
               onSelected: (item) => shell.goBranch(
                 item.branch,

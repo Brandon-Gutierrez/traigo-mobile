@@ -59,11 +59,13 @@ class PhotoField extends ConsumerWidget {
     required this.file,
     required this.onChanged,
     this.enabled = true,
+    this.maxBytes = maxUploadBytes,
   });
 
   final UploadFile? file;
   final ValueChanged<UploadFile?> onChanged;
   final bool enabled;
+  final int maxBytes;
 
   Future<void> _pick(
     BuildContext context,
@@ -73,11 +75,12 @@ class PhotoField extends ConsumerWidget {
     final photo = await pickPhoto(context, ref, source);
     if (photo == null || !context.mounted) return;
     final size = _sizeOf(photo.path);
-    if (size != null && size > maxUploadBytes) {
+    if (size != null && size > maxBytes) {
+      final maxMb = maxBytes ~/ (1024 * 1024);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'La foto pesa más de 5 MB. Elige otra o tómala de nuevo.',
+            'La foto pesa más de $maxMb MB. Elige otra o tómala de nuevo.',
           ),
         ),
       );

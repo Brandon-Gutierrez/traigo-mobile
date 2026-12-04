@@ -34,7 +34,6 @@ class ControlSummaryScreen extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final summary = ref.watch(controlSummaryProvider);
-    final isManagement = member.role == MemberRole.management;
 
     return RefreshablePage(
       onRefresh: () {
@@ -44,19 +43,19 @@ class ControlSummaryScreen extends ConsumerWidget {
       children: [
         AccountHeader(
           greeting: 'Hola, ${member.firstName}',
-          detail: '${isManagement ? 'Dirección' : 'Control'} · ${member.code}',
+          detail:
+              '${member.role == MemberRole.management ? 'Dirección' : 'Control'} · ${member.code}',
         ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 6,
           children: [
-            if (isManagement)
-              FilledButton.icon(
-                onPressed: () => context.go(AppRoutes.pending),
-                icon: const Icon(Icons.qr_code),
-                label: const Text('Revisar cobros QR'),
-              ),
+            FilledButton.icon(
+              onPressed: () => context.go(AppRoutes.pendingOfType('payment')),
+              icon: const Icon(Icons.qr_code),
+              label: const Text('Revisar cobros'),
+            ),
             FilledButton.tonalIcon(
               onPressed: () => context.push(AppRoutes.attendance),
               icon: const Icon(Icons.location_on_outlined),
@@ -79,20 +78,18 @@ class ControlSummaryScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _Pending(data.pending, isManagement: isManagement),
+            _Pending(data.pending),
             const SizedBox(height: 14),
             _Members(data.members),
             const SizedBox(height: 14),
-            _Bonus(data, isManagement: isManagement),
-            if (isManagement) ...[
-              const SizedBox(height: 14),
-              CutButton(
-                label: 'Revisar y autorizar',
-                icon: Icons.verified_user_outlined,
-                fontSize: 17,
-                onPressed: () => context.go(AppRoutes.approve),
-              ),
-            ],
+            _Bonus(data),
+            const SizedBox(height: 14),
+            CutButton(
+              label: 'Revisar y autorizar',
+              icon: Icons.verified_user_outlined,
+              fontSize: 17,
+              onPressed: () => context.go(AppRoutes.approve),
+            ),
           ],
           loading: () => const [
             SkeletonBlock(height: 126),
@@ -130,10 +127,9 @@ class ControlSummaryScreen extends ConsumerWidget {
 }
 
 class _Pending extends StatelessWidget {
-  const _Pending(this.pending, {required this.isManagement});
+  const _Pending(this.pending);
 
   final PendingReview pending;
-  final bool isManagement;
 
   @override
   Widget build(BuildContext context) {
@@ -150,16 +146,14 @@ class _Pending extends StatelessWidget {
     );
 
     return WeekSection(
-      title: isManagement ? 'Por validar de Jimena' : 'Por revisar hoy',
+      title: 'Por revisar hoy',
       icon: Icons.inbox_outlined,
       color: AppColors.receiptSurface,
-      trailing: isManagement
-          ? null
-          : TextLink(
-              'Ver pendientes',
-              icon: Icons.chevron_right,
-              onTap: () => context.go(AppRoutes.pending),
-            ),
+      trailing: TextLink(
+        'Ver pendientes',
+        icon: Icons.chevron_right,
+        onTap: () => context.go(AppRoutes.pending),
+      ),
       children: [
         if (pending.total == 0)
           Text(
@@ -169,7 +163,7 @@ class _Pending extends StatelessWidget {
         else
           for (final (type, label, value) in rows)
             InkWell(
-              onTap: isManagement || value == 0
+              onTap: value == 0
                   ? null
                   : () => context.go(AppRoutes.pendingOfType(type.apiValue)),
               child: Padding(
@@ -181,7 +175,7 @@ class _Pending extends StatelessWidget {
                     Expanded(
                       child: DetailRow(label, '$value', valueStyle: count),
                     ),
-                    if (!isManagement && value > 0)
+                    if (value > 0)
                       const Icon(
                         Icons.chevron_right,
                         size: 17,
@@ -272,10 +266,9 @@ class _MemberRow extends StatelessWidget {
 }
 
 class _Bonus extends StatelessWidget {
-  const _Bonus(this.summary, {required this.isManagement});
+  const _Bonus(this.summary);
 
   final ControlSummary summary;
-  final bool isManagement;
 
   @override
   Widget build(BuildContext context) {
@@ -284,18 +277,14 @@ class _Bonus extends StatelessWidget {
       title: 'Bono por autorizar',
       icon: Icons.emoji_events_outlined,
       color: AppColors.commissionSurface,
-      trailing: isManagement
-          ? null
-          : TextLink(
-              'Ver bonos',
-              icon: Icons.chevron_right,
-              onTap: () => context.go(AppRoutes.bonuses),
-            ),
+      trailing: TextLink(
+        'Ver bonos',
+        icon: Icons.chevron_right,
+        onTap: () => context.go(AppRoutes.bonuses),
+      ),
       children: [
         DetailRow(
-          isManagement
-              ? 'A pagar si autorizas'
-              : 'A pagar si Dirección autoriza',
+          'A pagar con autorización',
           bonus.payable.format(),
           labelStyle: AppText.body(16, FontWeight.w700),
           valueStyle: AppText.display(23, color: AppColors.commissionInk),

@@ -31,8 +31,8 @@ void main() {
     'AIL-02': member('Evidencia'),
     'SIS-06': member('Evidencia'),
     'SIS-07': member('Evidencia'),
-    'JIM-01': ['Resumen', 'Pendientes', 'Cierre', 'Bonos', 'Más'],
-    'DIR-08': ['Resumen', 'Bonos', 'Autorizar', 'Comisiones', 'Más'],
+    'JIM-01': ['Resumen', 'Pendientes', 'Cierre', 'Autorizar', 'Más'],
+    'DIR-08': ['Resumen', 'Pendientes', 'Cierre', 'Autorizar', 'Más'],
   };
 
   for (final MapEntry(key: code, value: labels) in bars.entries) {
@@ -65,9 +65,9 @@ void main() {
   testWidgets('la barra de Jime muestra cuántas cosas hay por revisar', (tester) async {
     await openAs(tester, 'JIM-01');
 
-    expect(find.bySemanticsLabel('Pendientes, 6 por revisar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Pendientes, 7 por revisar'), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(AppBottomBar), matching: find.text('6')),
+      find.descendant(of: find.byType(AppBottomBar), matching: find.text('7')),
       findsOneWidget,
     );
   });
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpWidget(testApp(tokens: signedInTokens('DIR-08')));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(of: find.byType(AppBottomBar), matching: find.text('Comisiones')),
+      find.descendant(of: find.byType(AppBottomBar), matching: find.text('Autorizar')),
     );
     await tester.pumpAndSettle();
 
@@ -109,7 +109,7 @@ void main() {
       expect(await goTo(tester, AppRoutes.home), AppRoutes.summary);
       expect(await goTo(tester, AppRoutes.sell), AppRoutes.summary);
       expect(await goTo(tester, AppRoutes.orders), AppRoutes.orders);
-      expect(await goTo(tester, AppRoutes.approve), AppRoutes.summary);
+      expect(await goTo(tester, AppRoutes.approve), AppRoutes.approve);
       expect(await goTo(tester, AppRoutes.close), AppRoutes.close);
     });
 

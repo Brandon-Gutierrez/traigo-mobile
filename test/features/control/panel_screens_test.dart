@@ -74,8 +74,8 @@ void main() {
   group('bandeja y validaciones', () {
     testWidgets('Miguel concilia el QR de una venta interna', (tester) async {
       await openTab(tester, 'DIR-08', null, height: 1200);
-      await scrollAndTap(tester, find.text('Revisar cobros QR'));
-      expect(find.text('1 por revisar'), findsOneWidget);
+      await scrollAndTap(tester, find.text('Revisar cobros'));
+      expect(find.text('3 por revisar'), findsOneWidget);
 
       await scrollAndTap(tester, find.text('Mariela Quispe · Alison'));
       expect(find.text('0045-9001'), findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
       await scrollAndTap(tester, find.text('Confirmar pago'));
 
       expect(find.text('Pago de N-1046 confirmado.'), findsOneWidget);
-      expect(find.text('No queda nada por revisar.'), findsOneWidget);
+      expect(find.text('6 por revisar'), findsOneWidget);
     });
 
     testWidgets('rechazar un comprobante pide el motivo', (tester) async {
@@ -122,7 +122,7 @@ void main() {
       expect(value(), '1');
       await scrollAndTap(tester, find.text('Validar y guardar'));
 
-      expect(find.text('5 por revisar'), findsOneWidget);
+      expect(find.text('6 por revisar'), findsOneWidget);
     });
 
     testWidgets('valida la caja del sábado', (tester) async {
@@ -134,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cierre validado.'), findsOneWidget);
-      expect(find.text('5 por revisar'), findsOneWidget);
+      expect(find.text('6 por revisar'), findsOneWidget);
     });
 
     testWidgets('valida una entrega de Sistemas con su fecha real', (tester) async {
@@ -183,13 +183,13 @@ void main() {
       await tester.enterText(field('Motivo para Dana'), pendingReason['6']!);
       await tester.pump();
 
-      await scrollAndTap(tester, find.text('Enviar a Dirección'));
+      await scrollAndTap(tester, find.text('Enviar para autorizar'));
       expect(find.textContaining('Dana quedará como «no cumple»'), findsOneWidget);
       await tester.tap(inDialog('Enviar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cierre enviado a Dirección.'), findsOneWidget);
-      expect(find.text('Enviado a Dirección'), findsOneWidget);
+      expect(find.text('Cierre enviado.'), findsOneWidget);
+      expect(find.text('Enviado para autorizar'), findsOneWidget);
       expect(find.text('Observaciones (opcional)'), findsNothing);
     });
 
@@ -220,11 +220,11 @@ void main() {
       await reload(tester);
       expect(find.text('Siguen pendientes'), findsNothing);
 
-      await scrollAndTap(tester, find.text('Enviar a Dirección'));
+      await scrollAndTap(tester, find.text('Enviar para autorizar'));
       await tester.tap(inDialog('Enviar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cierre enviado a Dirección.'), findsOneWidget);
+      expect(find.text('Cierre enviado.'), findsOneWidget);
     });
 
     testWidgets('en enero se abre diciembre, que es el que se liquida',
@@ -250,7 +250,7 @@ void main() {
 
       await scrollAndTap(tester, find.text('Bono semana 1–6 dic'));
       expect(find.text('Bs 1.050'), findsOneWidget);
-      expect(find.textContaining('Cerrado por Jime'), findsOneWidget);
+      expect(find.textContaining('Cierre manual'), findsOneWidget);
       await scrollAndTap(tester, find.text('Autorizar pago'));
       await tester.tap(inDialog('Autorizar'));
       await tester.pumpAndSettle();
@@ -268,7 +268,7 @@ void main() {
           .authorizations()
           .firstWhere((a) => a.type == AuthorizationType.weeklyBonus);
       backend.control.approve(item.type, item.id);
-      await tapTab(tester, 'Bonos');
+      await goTo(tester, AppRoutes.bonuses);
       await reload(tester);
 
       final ailen = find.descendant(
@@ -311,10 +311,10 @@ void main() {
       await tester.ensureVisible(field('Comisión (%)'));
       await tester.enterText(field('Comisión (%)'), '5');
       await tester.pump();
-      await scrollAndTap(tester, find.text('Enviar a Dirección'));
+      await scrollAndTap(tester, find.text('Enviar para autorizar'));
 
-      expect(find.text('Enviado a Dirección.'), findsOneWidget);
-      expect(find.text('Esperando a Dirección'), findsOneWidget);
+      expect(find.text('Cambio enviado.'), findsOneWidget);
+      expect(find.text('Por autorizar'), findsOneWidget);
       expect(find.text('Por definir → 5 %'), findsOneWidget);
     });
 
@@ -511,53 +511,36 @@ void main() {
       expect(find.text('1 por validar'), findsOneWidget);
     });
 
-    testWidgets('Dirección no ve lo que es solo de Jime', (tester) async {
+    testWidgets('Miguel también ve todas las opciones de administración', (tester) async {
       await openTab(tester, 'DIR-08', 'Más', height: 1300);
 
-      for (final row in ['Cumplimiento', 'Precios autorizados', 'Auditoría y reportes']) {
+      for (final row in [
+        'Cumplimiento', 'Precios autorizados', 'Bonos', 'Comisiones', 'Pedidos',
+        'Inventario y conteos', 'QR de cobros', 'Auditoría y reportes', 'Accesos del equipo',
+      ]) {
+        await scrollUntil(tester, find.text(row));
         expect(find.text(row), findsOneWidget, reason: row);
-      }
-      for (final row in ['Pedidos', 'Accesos del equipo', 'Inventario y conteos']) {
-        expect(find.text(row), findsNothing, reason: row);
       }
 
       await goTo(tester, AppRoutes.moreOrders);
-      expect(find.text('Hola, Miguel'), findsOneWidget, reason: 'vuelve al resumen');
+      expect(find.text('Buscar por número o cliente'), findsOneWidget);
     });
   });
 
-  test('cada rol entra solo a lo suyo', () {
-    const control = MemberRole.control;
-    const management = MemberRole.management;
+  test('ambas cuentas tienen las mismas rutas de administración', () {
     for (final route in [
-      AppRoutes.moreOrders,
-      AppRoutes.moreOrder('1040'),
-      AppRoutes.moreAccess,
-      AppRoutes.moreCounts,
-      AppRoutes.moreDeliverables,
-      AppRoutes.moreCommissions,
-      AppRoutes.complianceMember('4'),
-      AppRoutes.complianceIndicator('4', '4-1'),
-      AppRoutes.close,
+      AppRoutes.moreOrders, AppRoutes.moreOrder('1040'), AppRoutes.moreAccess,
+      AppRoutes.moreCounts, AppRoutes.moreDeliverables, AppRoutes.moreCommissions,
+      AppRoutes.compliance, AppRoutes.complianceMember('4'),
+      AppRoutes.complianceIndicator('4', '4-1'), AppRoutes.close, AppRoutes.bonuses,
+      AppRoutes.pendingPayment('1046'), AppRoutes.pendingCash('cc-demo-5'),
+      AppRoutes.morePrices, AppRoutes.morePrice('p-8107'), AppRoutes.moreAudit,
+      AppRoutes.authorization('price_change', 'pc-1'), AppRoutes.storePaymentQr,
     ]) {
-      expect(canOpen(control, route), isTrue, reason: 'Jime $route');
-      expect(canOpen(management, route), isFalse, reason: 'Dirección $route');
-      expect(canOpen(MemberRole.seller, route), isFalse, reason: 'ventas $route');
+      expect(canOpen(MemberRole.control, route), isTrue, reason: route);
+      expect(canOpen(MemberRole.management, route), isTrue, reason: route);
+      expect(canOpen(MemberRole.seller, route), isFalse, reason: route);
     }
-    expect(canOpen(management, AppRoutes.pendingPayment('1046')), isTrue);
-    expect(canOpen(management, AppRoutes.pendingCash('cc-demo-5')), isFalse);
-    for (final route in [
-      AppRoutes.compliance,
-      AppRoutes.morePrices,
-      AppRoutes.morePrice('p-8107'),
-      AppRoutes.moreAudit,
-    ]) {
-      expect(canOpen(control, route), isTrue, reason: route);
-      expect(canOpen(management, route), isTrue, reason: route);
-      expect(canOpen(MemberRole.warehouse, route), isFalse, reason: route);
-    }
-    expect(canOpen(management, AppRoutes.authorization('price_change', 'pc-1')), isTrue);
-    expect(canOpen(control, AppRoutes.authorization('price_change', 'pc-1')), isFalse);
-    expect(navItemsFor(management).map((i) => i.route), contains(AppRoutes.approve));
+    expect(navItemsFor(MemberRole.control), navItemsFor(MemberRole.management));
   });
 }

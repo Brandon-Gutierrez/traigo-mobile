@@ -22,19 +22,19 @@ class ComplianceRow {
   });
 
   factory ComplianceRow.fromJson(Json json) => ComplianceRow(
-        closedReason: json.strOrNull('closed_reason'),
-        id: json.str('id'),
-        name: json.str('name'),
-        title: json.str('title'),
-        scorePercent: json.integerOrNull('score_percent'),
-        partialScorePercent: json.integer('partial_score_percent'),
-        minimumPercent: json.integer('minimum_percent'),
-        compliance: Compliance.fromApi(json.str('compliance')),
-        indicatorsLoaded: json.integer('indicators_loaded'),
-        indicatorsTotal: json.integer('indicators_total'),
-        deliverablesOnTime: json.integerOrNull('deliverables_on_time'),
-        deliverablesTotal: json.integerOrNull('deliverables_total'),
-      );
+    closedReason: json.strOrNull('closed_reason'),
+    id: json.str('id'),
+    name: json.str('name'),
+    title: json.str('title'),
+    scorePercent: json.integerOrNull('score_percent'),
+    partialScorePercent: json.integer('partial_score_percent'),
+    minimumPercent: json.integer('minimum_percent'),
+    compliance: Compliance.fromApi(json.str('compliance')),
+    indicatorsLoaded: json.integer('indicators_loaded'),
+    indicatorsTotal: json.integer('indicators_total'),
+    deliverablesOnTime: json.integerOrNull('deliverables_on_time'),
+    deliverablesTotal: json.integerOrNull('deliverables_total'),
+  );
 
   final String id;
   final String name;
@@ -52,7 +52,8 @@ class ComplianceRow {
   final String? closedReason;
 
   /// Puntos que faltan para el mínimo (solo si no cumple).
-  int? get missingPoints => compliance != Compliance.fails || scorePercent == null
+  int? get missingPoints =>
+      compliance != Compliance.fails || scorePercent == null
       ? null
       : (minimumPercent - scorePercent!).clamp(0, 100);
 }
@@ -87,7 +88,7 @@ class ComplianceWeek {
 
 enum WeekClosingStatus {
   open('open', 'Abierto'),
-  sent('sent', 'Enviado a Dirección'),
+  sent('sent', 'Enviado para autorizar'),
   authorized('authorized', 'Autorizado'),
   returned('returned', 'Devuelto a Jime'),
   paid('paid', 'Pagado');
@@ -114,13 +115,17 @@ class ClosingCheck {
 /// Quien sigue pendiente. Para enviar el cierre, Jime tiene que resolverlo o
 /// cerrarlo como «no cumple» con un motivo.
 class PendingMember {
-  const PendingMember({required this.id, required this.name, required this.pendingReason});
+  const PendingMember({
+    required this.id,
+    required this.name,
+    required this.pendingReason,
+  });
 
   factory PendingMember.fromJson(Json json) => PendingMember(
-        id: json.str('id'),
-        name: json.str('name'),
-        pendingReason: json.str('pending_reason'),
-      );
+    id: json.str('id'),
+    name: json.str('name'),
+    pendingReason: json.str('pending_reason'),
+  );
 
   final String id;
   final String name;
@@ -154,11 +159,16 @@ class WeeklyClosing {
       sendableFrom: json.date('sendable_from'),
       week: BonusWeek.fromJson(week),
       status: WeekClosingStatus.fromApi(json.str('status')),
-      paymentsReconciled: ClosingCheck.fromJson(checks.obj('payments_reconciled')),
+      paymentsReconciled: ClosingCheck.fromJson(
+        checks.obj('payments_reconciled'),
+      ),
       kpiEvidence: ClosingCheck.fromJson(checks.obj('kpi_evidence')),
       duplicates: ClosingCheck.fromJson(checks.obj('duplicates_cleared')),
       direction: ClosingCheck.fromJson(checks.obj('direction_approval')),
-      pendingMembers: json.list('pending_members').map(PendingMember.fromJson).toList(),
+      pendingMembers: json
+          .list('pending_members')
+          .map(PendingMember.fromJson)
+          .toList(),
       observations: json.strOrNull('observations'),
       returnReason: json.strOrNull('return_reason'),
     );
@@ -194,15 +204,15 @@ class BonusRow {
   });
 
   factory BonusRow.fromJson(Json json) => BonusRow(
-        closedReason: json.strOrNull('closed_reason'),
-        id: json.str('id'),
-        name: json.str('name'),
-        shareRate: json.rate('fund_share_rate'),
-        compliance: Compliance.fromApi(json.str('compliance')),
-        shareAmount: json.money('share_amount'),
-        amount: json.moneyOrNull('amount'),
-        paidAt: json.dateOrNull('paid_at'),
-      );
+    closedReason: json.strOrNull('closed_reason'),
+    id: json.str('id'),
+    name: json.str('name'),
+    shareRate: json.rate('fund_share_rate'),
+    compliance: Compliance.fromApi(json.str('compliance')),
+    shareAmount: json.money('share_amount'),
+    amount: json.moneyOrNull('amount'),
+    paidAt: json.dateOrNull('paid_at'),
+  );
 
   final String id;
   final String name;
@@ -272,8 +282,8 @@ class WeekBonus {
 }
 
 enum SettlementStatus {
-  open('open', 'Sin enviar a Dirección'),
-  sent('sent', 'Enviada a Dirección'),
+  open('open', 'Sin enviar'),
+  sent('sent', 'Enviada para autorizar'),
   authorized('authorized', 'Autorizada'),
   returned('returned', 'Devuelta'),
   paid('paid', 'Pagada');
@@ -296,12 +306,12 @@ class CommissionRow {
   });
 
   factory CommissionRow.fromJson(Json json) => CommissionRow(
-        id: json.str('id'),
-        name: json.str('name'),
-        amount: json.moneyOrNull('amount'),
-        paidSales: json.integer('paid_sales'),
-        adjustments: json.money('adjustments'),
-      );
+    id: json.str('id'),
+    name: json.str('name'),
+    amount: json.moneyOrNull('amount'),
+    paidSales: json.integer('paid_sales'),
+    adjustments: json.money('adjustments'),
+  );
 
   final String id;
   final String name;
@@ -328,14 +338,14 @@ class MonthCommissions {
   });
 
   factory MonthCommissions.fromJson(Json json) => MonthCommissions(
-        month: json.str('month'),
-        status: SettlementStatus.fromApi(json.str('status')),
-        ratesPending: json.flag('rates_pending'),
-        total: json.moneyOrNull('total'),
-        members: json.list('members').map(CommissionRow.fromJson).toList(),
-        settlesOn: json.dateOrNull('settles_on'),
-        returnReason: json.strOrNull('return_reason'),
-      );
+    month: json.str('month'),
+    status: SettlementStatus.fromApi(json.str('status')),
+    ratesPending: json.flag('rates_pending'),
+    total: json.moneyOrNull('total'),
+    members: json.list('members').map(CommissionRow.fromJson).toList(),
+    settlesOn: json.dateOrNull('settles_on'),
+    returnReason: json.strOrNull('return_reason'),
+  );
 
   /// `2026-12`.
   final String month;
@@ -349,7 +359,8 @@ class MonthCommissions {
   final String? returnReason;
 
   /// Hay ventas cobradas o devoluciones que liquidar.
-  bool get hasActivity => members.any((m) => m.paidSales > 0 || !m.adjustments.isZero);
+  bool get hasActivity =>
+      members.any((m) => m.paidSales > 0 || !m.adjustments.isZero);
 }
 
 abstract interface class PayoutsRepository {

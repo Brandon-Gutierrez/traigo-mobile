@@ -29,11 +29,15 @@ abstract final class AppRoutes {
   /// Cumplimiento, desde el Resumen: la semana de cada integrante y la
   /// evidencia de un indicador suyo.
   static const compliance = '$summary/compliance';
-  static String complianceWeek(int? weekNumber) => _inWeek(compliance, weekNumber);
+  static String complianceWeek(int? weekNumber) =>
+      _inWeek(compliance, weekNumber);
   static String complianceMember(String memberId, {int? weekNumber}) =>
       _inWeek('$compliance/$memberId', weekNumber);
-  static String complianceIndicator(String memberId, String resultId, {int? weekNumber}) =>
-      _inWeek('$compliance/$memberId/indicator/$resultId', weekNumber);
+  static String complianceIndicator(
+    String memberId,
+    String resultId, {
+    int? weekNumber,
+  }) => _inWeek('$compliance/$memberId/indicator/$resultId', weekNumber);
 
   /// El cierre y el bono de una semana; sin número, la que toca.
   static String closeWeek(int? weekNumber) => _inWeek(close, weekNumber);
@@ -42,7 +46,8 @@ abstract final class AppRoutes {
   /// La bandeja de Jime y cada cosa por revisar.
   static String pendingOfType(String type) => '$pending?type=$type';
   static String pendingPayment(String id) => '$pending/payment/$id';
-  static String pendingEvidence(String resultId) => '$pending/evidence/$resultId';
+  static String pendingEvidence(String resultId) =>
+      '$pending/evidence/$resultId';
   static String pendingCash(String id) => '$pending/cash/$id';
   static const pendingDeliverables = '$pending/deliverables';
   static String pendingDeliverable(String id) => '$pendingDeliverables/$id';
@@ -59,6 +64,7 @@ abstract final class AppRoutes {
   static String moreOrder(String id) => '$moreOrders/$id';
   static const moreAudit = '$more/audit';
   static const moreAccess = '$more/access';
+  static const storePaymentQr = '$more/payment-qr';
 
   /// Una autorización de Dirección.
   static String authorization(String type, String id) => '$approve/$type/$id';
@@ -78,7 +84,8 @@ abstract final class AppRoutes {
   static String count(String id) => '$stock/counts/$id';
 
   /// La caja de un día anterior.
-  static String cashDay(DateTime date) => '$cash/day/'
+  static String cashDay(DateTime date) =>
+      '$cash/day/'
       '${date.year}-${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 

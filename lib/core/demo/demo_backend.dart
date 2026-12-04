@@ -27,14 +27,62 @@ class DemoBackend {
   static const secondStepCode = '123456';
 
   static const members = [
-    Member(id: '1', code: 'JIM-01', name: 'Jimena', role: MemberRole.control, title: 'Control y validación'),
-    Member(id: '2', code: 'AIL-02', name: 'Ailén', role: MemberRole.content, title: 'Contenido y lives'),
-    Member(id: '3', code: 'ISA-03', name: 'Isaí', role: MemberRole.warehouse, title: 'Almacén y caja'),
-    Member(id: '4', code: 'ALI-04', name: 'Alison', role: MemberRole.seller, title: 'Ventas por comisión'),
-    Member(id: '5', code: 'KIM-05', name: 'Kim', role: MemberRole.wholesale, title: 'Ventas mayoristas'),
-    Member(id: '6', code: 'SIS-06', name: 'Dana', role: MemberRole.systems, title: 'Sistemas'),
-    Member(id: '7', code: 'SIS-07', name: 'Brandon', role: MemberRole.systems, title: 'Sistemas'),
-    Member(id: '8', code: 'DIR-08', name: 'Miguel', role: MemberRole.management, title: 'Dirección'),
+    Member(
+      id: '1',
+      code: 'JIM-01',
+      name: 'Jimena',
+      role: MemberRole.control,
+      title: 'Control y validación',
+    ),
+    Member(
+      id: '2',
+      code: 'AIL-02',
+      name: 'Ailén',
+      role: MemberRole.content,
+      title: 'Contenido y lives',
+    ),
+    Member(
+      id: '3',
+      code: 'ISA-03',
+      name: 'Isaí',
+      role: MemberRole.warehouse,
+      title: 'Almacén y caja',
+    ),
+    Member(
+      id: '4',
+      code: 'ALI-04',
+      name: 'Alison',
+      role: MemberRole.seller,
+      title: 'Ventas por comisión',
+    ),
+    Member(
+      id: '5',
+      code: 'KIM-05',
+      name: 'Kim',
+      role: MemberRole.wholesale,
+      title: 'Ventas mayoristas',
+    ),
+    Member(
+      id: '6',
+      code: 'SIS-06',
+      name: 'Dana',
+      role: MemberRole.systems,
+      title: 'Sistemas',
+    ),
+    Member(
+      id: '7',
+      code: 'SIS-07',
+      name: 'Brandon',
+      role: MemberRole.systems,
+      title: 'Sistemas',
+    ),
+    Member(
+      id: '8',
+      code: 'DIR-08',
+      name: 'Miguel',
+      role: MemberRole.management,
+      title: 'Dirección',
+    ),
   ];
 
   static final week = BonusWeek(
@@ -61,8 +109,11 @@ class DemoBackend {
   late final DemoAudit audit = DemoAudit(now: _demoNow);
 
   /// Caja, despachos, stock y conteos.
-  late final DemoWarehouse warehouse =
-      DemoWarehouse(now: _demoNow, sales: sales, audit: audit);
+  late final DemoWarehouse warehouse = DemoWarehouse(
+    now: _demoNow,
+    sales: sales,
+    audit: audit,
+  );
 
   /// El panel de Jime y las autorizaciones de Dirección.
   late final DemoControl control = DemoControl(
@@ -74,8 +125,14 @@ class DemoBackend {
   );
 
   /// La hora de [time], en el día de la demo.
-  static DateTime atDemoDay(DateTime time) =>
-      DateTime(today.year, today.month, today.day, time.hour, time.minute, time.second);
+  static DateTime atDemoDay(DateTime time) => DateTime(
+    today.year,
+    today.month,
+    today.day,
+    time.hour,
+    time.minute,
+    time.second,
+  );
 
   DateTime _demoNow() => atDemoDay(_clock());
 
@@ -84,7 +141,8 @@ class DemoBackend {
 
   final DateTime Function() _clock;
   final Map<String, String> _pins = {};
-  final Map<String, ({Member member, TwoFactorChallenge challenge})> _challenges = {};
+  final Map<String, ({Member member, TwoFactorChallenge challenge})>
+  _challenges = {};
   int _nextChallenge = 1;
 
   /// Quién tiene la sesión (el equivalente al token en el servidor).
@@ -107,10 +165,14 @@ class DemoBackend {
   void changePin({required String currentPin, required String newPin}) {
     final member = requireMember();
     if (!RegExp(r'^[0-9]{4}$').hasMatch(newPin)) {
-      throw const ValidationException(message: 'El PIN nuevo debe tener 4 números.');
+      throw const ValidationException(
+        message: 'El PIN nuevo debe tener 4 números.',
+      );
     }
     if (currentPin == newPin) {
-      throw const ValidationException(message: 'Elige un PIN distinto al actual.');
+      throw const ValidationException(
+        message: 'Elige un PIN distinto al actual.',
+      );
     }
     if (currentPin != (_pins[member.id] ?? pin)) {
       throw const ValidationException(
@@ -192,7 +254,9 @@ class DemoBackend {
   TeamHome home() {
     final member = requireMember();
     if (member.role.isControlSide) {
-      throw const NotFoundException('El panel de control no tiene Inicio de equipo.');
+      throw const NotFoundException(
+        'El panel de control no tiene Inicio de equipo.',
+      );
     }
     return TeamHome(
       week: week,
@@ -201,7 +265,9 @@ class DemoBackend {
       kpi: team.kpiOf(member.id),
       monthCommission: monthCommission(member.id),
       todaySales: sales.todaySales(member.id, today),
-      cashToday: member.role == MemberRole.warehouse ? warehouse.todaySummary() : null,
+      cashToday: member.role == MemberRole.warehouse
+          ? warehouse.todaySummary()
+          : null,
     );
   }
 
@@ -220,25 +286,14 @@ class DemoBackend {
     return control.summary();
   }
 
-  /// Jime o Dirección (lo que ambos pueden leer).
+  /// Quienes comparten el panel de administración.
   Member requireControlSide() {
     final member = requireMember();
     if (!member.role.isControlSide) {
-      throw const NotFoundException('Solo Jime y Dirección ven el panel de control.');
+      throw const NotFoundException(
+        'Solo Jime y Dirección ven el panel de control.',
+      );
     }
-    return member;
-  }
-
-  /// Solo Jime valida y propone.
-  Member requireControl() => _requireRole(MemberRole.control, 'Solo Jime hace esto.');
-
-  /// Solo Dirección autoriza.
-  Member requireManagement() =>
-      _requireRole(MemberRole.management, 'Solo Dirección hace esto.');
-
-  Member _requireRole(MemberRole role, String message) {
-    final member = requireMember();
-    if (member.role != role) throw NotFoundException(message);
     return member;
   }
 

@@ -14,7 +14,7 @@ import 'demo_sales.dart';
 
 class DemoWarehouse {
   DemoWarehouse({required this._now, required this._sales, DemoAudit? audit})
-      : _audit = audit ?? DemoAudit(now: _now) {
+    : _audit = audit ?? DemoAudit(now: _now) {
     _seed();
   }
 
@@ -95,7 +95,8 @@ class DemoWarehouse {
           method: line.method,
           ordersCount: line.ordersCount,
           expected: line.expected,
-          counted: closing.counted[line.method] ??
+          counted:
+              closing.counted[line.method] ??
               (throw ValidationException(
                 message: 'Falta lo recibido por ${line.method.label}.',
               )),
@@ -140,9 +141,9 @@ class DemoWarehouse {
 
   /// Los cierres enviados que esperan a Jime.
   List<CashDay> sentClosings() => [
-        for (final MapEntry(key: date, value: closing) in _closings.entries)
-          if (closing.status == CashStatus.sent) _day(date),
-      ];
+    for (final MapEntry(key: date, value: closing) in _closings.entries)
+      if (closing.status == CashStatus.sent) _day(date),
+  ];
 
   CashDay closingById(String id) => _day(_dateOfClosing(id));
 
@@ -187,13 +188,15 @@ class DemoWarehouse {
 
   /// Días anteriores sin enviar o que Jime observó, del más antiguo al más nuevo.
   List<PendingDay> _pendingDays() => [
-        for (var day = firstDay;
-            day.isBefore(_today);
-            day = DateTime(day.year, day.month, day.day + 1))
-          if ((_closings[day]?.status ?? CashStatus.open)
-              case final status && (CashStatus.open || CashStatus.observed))
-            PendingDay(date: day, status: status),
-      ];
+    for (
+      var day = firstDay;
+      day.isBefore(_today);
+      day = DateTime(day.year, day.month, day.day + 1)
+    )
+      if ((_closings[day]?.status ?? CashStatus.open)
+          case final status && (CashStatus.open || CashStatus.observed))
+        PendingDay(date: day, status: status),
+  ];
 
   void _requireCashDay(DateTime day) {
     if (day.isBefore(firstDay) || day.isAfter(_today)) {
@@ -229,10 +232,11 @@ class DemoWarehouse {
   /// Los cobros que van en la caja de [date]: los que ya quedaron en su cierre
   /// y los que todavía no están en ninguno y llegaron en ese día o antes.
   List<DemoCollection> _collectionsOf(DateTime date) => [
-        for (final c in _sales.collections())
-          if (c.closingDay == date ||
-              (c.closingDay == null && !_dateOnly(c.receivedAt).isAfter(date))) c,
-      ];
+    for (final c in _sales.collections())
+      if (c.closingDay == date ||
+          (c.closingDay == null && !_dateOnly(c.receivedAt).isAfter(date)))
+        c,
+  ];
 
   List<CashLine> _expectedLines(DateTime date, _Closing? previous) {
     final collections = _collectionsOf(date);
@@ -241,7 +245,8 @@ class DemoWarehouse {
       PaymentMethod.transfer,
       PaymentMethod.cash,
       // La tarjeta solo existe en la tienda web.
-      if (collections.any((c) => c.method == PaymentMethod.card)) PaymentMethod.card,
+      if (collections.any((c) => c.method == PaymentMethod.card))
+        PaymentMethod.card,
     ];
     return [
       for (final method in methods)
@@ -251,7 +256,10 @@ class DemoWarehouse {
           expected: collections
               .where((c) => c.method == method)
               .fold(Money.zero, (sum, c) => sum + c.amount),
-          counted: previous?.lines.where((l) => l.method == method).firstOrNull?.counted,
+          counted: previous?.lines
+              .where((l) => l.method == method)
+              .firstOrNull
+              ?.counted,
         ),
     ];
   }
@@ -272,10 +280,13 @@ class DemoWarehouse {
     if (repeated != null) return repeated;
 
     if (quantity < 1) {
-      throw const ValidationException(message: 'La cantidad debe ser al menos 1.');
+      throw const ValidationException(
+        message: 'La cantidad debe ser al menos 1.',
+      );
     }
     final isAdjustment =
-        type == StockEntryType.adjustmentIn || type == StockEntryType.adjustmentOut;
+        type == StockEntryType.adjustmentIn ||
+        type == StockEntryType.adjustmentOut;
     if (isAdjustment && (note ?? '').trim().isEmpty) {
       throw const ValidationException(
         code: 'note_required',
@@ -298,7 +309,9 @@ class DemoWarehouse {
         );
       }
       if (!isAdjustment || type.signed(quantity) != item.difference) {
-        throw const ValidationException(message: 'El ajuste no coincide con el conteo.');
+        throw const ValidationException(
+          message: 'El ajuste no coincide con el conteo.',
+        );
       }
     }
 
@@ -315,7 +328,7 @@ class DemoWarehouse {
 
   /// Del más nuevo al más antiguo. Jime también los ve.
   List<InventoryCount> counts(Member member) {
-    if (member.role != MemberRole.control) _requireWarehouse(member);
+    if (!member.role.isControlSide) _requireWarehouse(member);
     return [for (final count in _counts.reversed) _view(count)];
   }
 
@@ -327,10 +340,14 @@ class DemoWarehouse {
   }) {
     _requireWarehouse(member);
     final repeated = _sentCounts[clientUuid];
-    if (repeated != null) return _view(_counts.firstWhere((c) => c.id == repeated));
+    if (repeated != null) {
+      return _view(_counts.firstWhere((c) => c.id == repeated));
+    }
 
     if (counted.isEmpty || counted.values.any((q) => q < 0)) {
-      throw const ValidationException(message: 'Revisa las cantidades contadas.');
+      throw const ValidationException(
+        message: 'Revisa las cantidades contadas.',
+      );
     }
     final count = _Count(
       id: 'ic-demo-${_nextCount++}',
@@ -358,20 +375,20 @@ class DemoWarehouse {
   }
 
   InventoryCount _view(_Count count) => InventoryCount(
-        id: count.id,
-        countedOn: count.countedOn,
-        items: [
-          for (final item in count.items)
-            CountedProduct(
-              productId: item.productId,
-              itemCode: item.itemCode,
-              name: item.name,
-              systemQty: item.systemQty,
-              countedQty: item.countedQty,
-              adjusted: _adjusted.contains((count.id, item.productId)),
-            ),
-        ],
-      );
+    id: count.id,
+    countedOn: count.countedOn,
+    items: [
+      for (final item in count.items)
+        CountedProduct(
+          productId: item.productId,
+          itemCode: item.itemCode,
+          name: item.name,
+          systemQty: item.systemQty,
+          countedQty: item.countedQty,
+          adjusted: _adjusted.contains((count.id, item.productId)),
+        ),
+    ],
+  );
 
   static void _requireWarehouse(Member member) {
     if (member.role != MemberRole.warehouse) {
@@ -386,14 +403,14 @@ class DemoWarehouse {
         DateTime(2026, 12, day, hour, minute);
 
     List<CashLine> lines(List<(PaymentMethod, int, String, String)> data) => [
-          for (final (method, orders, expected, counted) in data)
-            CashLine(
-              method: method,
-              ordersCount: orders,
-              expected: Money.parse(expected),
-              counted: Money.parse(counted),
-            ),
-        ];
+      for (final (method, orders, expected, counted) in data)
+        CashLine(
+          method: method,
+          ordersCount: orders,
+          expected: Money.parse(expected),
+          counted: Money.parse(counted),
+        ),
+    ];
 
     final empty = lines([
       (PaymentMethod.qr, 0, '0', '0'),
@@ -410,7 +427,9 @@ class DemoWarehouse {
     }
     // El del viernes 4 tiene una observación y el del sábado 5 está enviado:
     // Jime lo revisa.
-    _sales.linkToClosing(dec(4), {for (final c in _collectionsOf(dec(4))) c.orderId});
+    _sales.linkToClosing(dec(4), {
+      for (final c in _collectionsOf(dec(4))) c.orderId,
+    });
     final saturday = _collectionsOf(dec(5));
     _closings[dec(5)] = _Closing(
       status: CashStatus.sent,
@@ -440,14 +459,16 @@ class DemoWarehouse {
       reviewNote: 'Escribe de qué venta es la diferencia y cuándo se repone.',
     );
 
-    _counts.add(_Count(
-      id: 'ic-demo-1',
-      countedOn: dec(4),
-      items: [
-        _counted('p-8109', 58, systemQty: 60),
-        _counted('p-FSYB-1109W', 120, systemQty: 120),
-      ],
-    ));
+    _counts.add(
+      _Count(
+        id: 'ic-demo-1',
+        countedOn: dec(4),
+        items: [
+          _counted('p-8109', 58, systemQty: 60),
+          _counted('p-FSYB-1109W', 120, systemQty: 120),
+        ],
+      ),
+    );
   }
 }
 
@@ -469,17 +490,21 @@ class _Closing {
   final String? reviewNote;
 
   _Closing reviewed(CashStatus status, [String? reviewNote]) => _Closing(
-        status: status,
-        lines: lines,
-        closedByName: closedByName,
-        sentAt: sentAt,
-        note: note,
-        reviewNote: reviewNote,
-      );
+    status: status,
+    lines: lines,
+    closedByName: closedByName,
+    sentAt: sentAt,
+    note: note,
+    reviewNote: reviewNote,
+  );
 }
 
 class _Count {
-  const _Count({required this.id, required this.countedOn, required this.items});
+  const _Count({
+    required this.id,
+    required this.countedOn,
+    required this.items,
+  });
 
   final String id;
   final DateTime countedOn;

@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Comprobante enviado. Miguel lo va a revisar.'),
+      find.text('Comprobante enviado para revisión.'),
       findsOneWidget,
     );
     expect(find.text('foto.jpg'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
     expect(find.text('Subir comprobante'), findsNothing);
     expect(find.text('Cancelar pedido'), findsNothing);
     expect(
-      find.text('Jimena confirma el efectivo al cerrar caja.'),
+      find.text('El efectivo se confirma al revisar el cierre de caja.'),
       findsOneWidget,
     );
     await scrollAndTap(tester, find.text('Avance del pedido'));

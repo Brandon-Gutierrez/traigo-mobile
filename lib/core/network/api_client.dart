@@ -28,10 +28,7 @@ class ApiClient {
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
         sendTimeout: const Duration(seconds: 30),
-        headers: {
-          'Accept': 'application/json',
-          'Accept-Language': 'es',
-        },
+        headers: {'Accept': 'application/json', 'Accept-Language': 'es'},
       ),
     );
     if (httpClientAdapter != null) dio.httpClientAdapter = httpClientAdapter;
@@ -47,11 +44,9 @@ class ApiClient {
   Future<Json> put(String path, {Object? body}) =>
       _send(() => _dio.put<Object?>(path, data: body));
 
-  Future<Json> post(
-    String path, {
-    Object? body,
-    String? idempotencyKey,
-  }) =>
+  Future<Json> delete(String path) => _send(() => _dio.delete<Object?>(path));
+
+  Future<Json> post(String path, {Object? body, String? idempotencyKey}) =>
       _send(
         () => _dio.post<Object?>(
           path,
@@ -72,7 +67,10 @@ class ApiClient {
       for (final entry in fields.entries)
         if (entry.value != null) entry.key: entry.value,
       if (file != null)
-        fileField: await MultipartFile.fromFile(file.path, filename: file.filename),
+        fileField: await MultipartFile.fromFile(
+          file.path,
+          filename: file.filename,
+        ),
     });
     return _send(
       () => _dio.post<Object?>(
@@ -159,7 +157,8 @@ class _AuthInterceptor extends Interceptor {
     // Los pasos del ingreso (login y verificación) responden 401 o 422 sin
     // que haya una sesión que cerrar.
     final path = err.requestOptions.path;
-    final isSignIn = path.contains('/auth/login') || path.contains('/auth/two-factor');
+    final isSignIn =
+        path.contains('/auth/login') || path.contains('/auth/two-factor');
     if (err.response?.statusCode == 401 && !isSignIn) {
       _onUnauthorized();
     }

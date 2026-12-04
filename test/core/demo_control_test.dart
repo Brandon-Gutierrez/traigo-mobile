@@ -94,7 +94,7 @@ void main() {
       );
       final cash = backend.control.pending(type: PendingType.cashClosing).single;
       expect(cash.title, 'Isaí · cierre del sábado 5 dic');
-      expect(backend.control.summary().pending.total, 6);
+      expect(backend.control.summary().pending.total, 7);
     });
   });
 
@@ -400,21 +400,23 @@ void main() {
       }
     }
 
-    test('Miguel revisa los QR internos y ambos consultan precios e historial', () async {
+    test('ambos revisan cobros y aprueban solo solicitudes de la otra cuenta', () async {
       final review = DemoReviewRepository(backend, Duration.zero);
       final admin = DemoAdminRepository(backend, Duration.zero);
       final management = DemoManagementRepository(backend, Duration.zero);
 
       await signIn('DIR-08');
-      await expectLater(review.pending(), throwsA(isA<ServerException>()));
-      expect((await review.pending(type: PendingType.payment)).single.id, '1046');
-      await expectLater(admin.members(), notFound);
+      expect(await review.pending(), hasLength(7));
+      expect((await review.pending(type: PendingType.payment)).map((item) => item.id), contains('1046'));
+      expect(await admin.members(), hasLength(6));
       expect(await admin.priceSheet('p-8107'), isA<PriceSheet>());
       expect((await admin.audit()).items, isNotEmpty);
       expect(await management.pending(), isNotEmpty);
 
       await signIn('JIM-01');
-      await expectLater(management.pending(), notFound);
+      final item = (await management.pending()).first;
+      expect((await management.detail(item.type, item.id)).canApprove, isFalse);
+      await expectLater(management.approve(item.type, item.id), conflict('own_record'));
       await expectLater(
         admin.downloadReport(ReportType.week, period: '1'),
         invalid(),

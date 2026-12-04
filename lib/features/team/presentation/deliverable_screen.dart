@@ -139,7 +139,7 @@ class _DeliverableBody extends StatelessWidget {
         ),
         if (deliverable.reviewNote != null) ...[
           const SizedBox(height: 8),
-          SideNote('Jimena: ${deliverable.reviewNote}', alert: true),
+          SideNote('Nota de revisión: ${deliverable.reviewNote}', alert: true),
         ],
         if (evidenceUrl != null) ...[
           const SizedBox(height: 14),

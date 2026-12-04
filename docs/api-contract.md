@@ -124,8 +124,8 @@ Un `401` fuera del ingreso hace que la app cierre la sesión. Sin internet o con
 | `seller` | Alison | Lo del equipo + ventas |
 | `wholesale` | Kim | Lo del equipo + ventas |
 | `systems` | Sistemas 1 y 2 | Lo del equipo + sus entregas |
-| `control` | Jime | `/control/*` (valida y propone; **no** autoriza pagos) |
-| `management` | Dirección | `/management/*` y **leer** `/control/summary`, `bonus`, `compliance`, `commissions`, `audit`, `reports` y `products/{id}` |
+| `control` | Jimena | Panel compartido `/control/*` y `/management/*` |
+| `management` | Miguel | Panel compartido `/control/*` y `/management/*` |
 | `customer` | Cliente web | Solo `/store/*` |
 
 «Lo del equipo»: `/home`, `/team/week`, `/me/*` y leer `/catalog`. El catálogo
@@ -174,39 +174,40 @@ también lo leen `control` y `management` («Precios autorizados» y pedidos).
 | `GET /cash/today` | warehouse | `payments`, `cash_closings` |
 | `GET /cash/days/{date}` | warehouse | `payments`, `cash_closings` |
 | `POST /cash/closings` | warehouse | `cash_closings`, `cash_closing_lines` |
-| `GET /inventory/counts` | warehouse, control | `inventory_counts` |
+| `GET /inventory/counts` | warehouse, control, management | `inventory_counts` |
 | `POST /inventory/counts` | warehouse | `inventory_counts` |
 | `POST /inventory/movements` | warehouse | `stock_movements`, `inventory` |
 | `GET /control/summary` | control, management | vistas |
-| `GET /control/pending` | control | varias |
-| `GET /control/payments/{id}` | control | `payments` |
-| `POST /control/payments/{id}/confirm` · `POST /control/payments/{id}/reject` | control | `payments`, `orders`, `commissions` |
-| `GET /control/kpi-results/{id}` | control | `kpi_weekly_results`, `kpi_evidence` |
-| `POST /control/kpi-results/{id}/validate` · `POST /control/kpi-results/{id}/observe` | control | idem |
-| `GET /control/cash-closings/{id}` | control | `cash_closings` |
-| `POST /control/cash-closings/{id}/validate` · `POST /control/cash-closings/{id}/observe` | control | idem + `payments` |
-| `GET /control/deliverables` | control | `system_deliverables` |
-| `POST /control/deliverables/{id}/validate` · `POST /control/deliverables/{id}/reject` | control | idem |
-| `GET /control/orders` · `GET /control/orders/{id}` | control | `orders`, `payments` |
-| `POST /control/orders/{id}/return` | control | `orders`, `payments`, `commissions`, stock |
-| `POST /control/orders/{id}/duplicate` | control | `orders` |
+| `GET /control/pending` | control, management | varias |
+| `GET /control/payments/{id}` | control, management | `payments` |
+| `POST /control/payments/{id}/confirm` · `POST /control/payments/{id}/reject` | control, management | `payments`, `orders`, `commissions` |
+| `GET /control/kpi-results/{id}` | control, management | `kpi_weekly_results`, `kpi_evidence` |
+| `POST /control/kpi-results/{id}/validate` · `POST /control/kpi-results/{id}/observe` | control, management | idem |
+| `GET /control/cash-closings/{id}` | control, management | `cash_closings` |
+| `POST /control/cash-closings/{id}/validate` · `POST /control/cash-closings/{id}/observe` | control, management | idem + `payments` |
+| `GET /control/deliverables` | control, management | `system_deliverables` |
+| `POST /control/deliverables/{id}/validate` · `POST /control/deliverables/{id}/reject` | control, management | idem |
+| `GET /control/orders` · `GET /control/orders/{id}` | control, management | `orders`, `payments` |
+| `POST /control/orders/{id}/return` | control, management | `orders`, `payments`, `commissions`, stock |
+| `POST /control/orders/{id}/duplicate` | control, management | `orders` |
 | `GET /control/compliance` | control, management | `v_member_week_compliance` |
-| `GET /control/members/{id}/week` | control | `kpi_weekly_results`, `kpi_evidence`, `system_deliverables` |
-| `GET /control/weekly-closing` · `POST /control/weekly-closing/{week}/send` | control | `weekly_closings` |
+| `GET /control/members/{id}/week` | control, management | `kpi_weekly_results`, `kpi_evidence`, `system_deliverables` |
+| `GET /control/weekly-closing` · `POST /control/weekly-closing/{week}/send` | control, management | `weekly_closings` |
 | `GET /control/bonus` | control, management | `v_week_member_bonus`, `weekly_member_results` |
-| `POST /control/bonus/{week}/members/{member}/paid` | control | `weekly_member_results` |
+| `POST /control/bonus/{week}/members/{member}/paid` | control, management | `weekly_member_results` |
 | `GET /control/commissions` | control, management | `commissions` |
-| `POST /control/commissions/{month}/send` · `POST /control/commissions/{month}/paid` | control | `commission_settlements` |
+| `POST /control/commissions/{month}/send` · `POST /control/commissions/{month}/paid` | control, management | `commission_settlements` |
 | `GET /control/products/{id}` | control, management | `products`, `price_change_requests` |
-| `POST /control/products/{id}/price-changes` | control | `price_change_requests` |
+| `POST /control/products/{id}/price-changes` | control, management | `price_change_requests` |
 | `GET /control/audit` | control, management | `audit_logs` |
 | `GET /control/reports/{type}` | control, management | archivo Excel |
-| `GET /control/system-status` | control | respaldos |
-| `GET /control/members` | control | `users` |
-| `POST /control/members/{id}/revoke-sessions` | control | tokens |
-| `GET /management/authorizations` | management | varias |
-| `GET /management/authorizations/{type}/{id}` | management | varias |
-| `POST /management/authorizations/{type}/{id}/approve` · `POST /management/authorizations/{type}/{id}/return` | management | varias |
+| `GET /control/store/payment-qr` · `POST /control/store/payment-qr` · `DELETE /control/store/payment-qr` | control, management | `settings`, auditoría |
+| `GET /control/system-status` | control, management | respaldos |
+| `GET /control/members` | control, management | `users` |
+| `POST /control/members/{id}/revoke-sessions` | control, management | tokens |
+| `GET /management/authorizations` | control, management | varias |
+| `GET /management/authorizations/{type}/{id}` | control, management | varias |
+| `POST /management/authorizations/{type}/{id}/approve` · `POST /management/authorizations/{type}/{id}/return` | control, management | varias |
 
 ## 4. Ingreso
 
@@ -1321,13 +1322,21 @@ en revisión (de semanas que todavía se pueden cambiar). `collected` y `bonus`
 salen de `v_week_bonus` y `v_week_member_bonus` o, si la semana ya se envió, de
 su foto. Lo leen `control` y `management`.
 
+### `/control/store/payment-qr`
+
+Jimena y Miguel consultan el QR con `GET`, publican o reemplazan la imagen con
+`POST` multipart (campo `qr`, JPG, PNG o WebP de hasta 2 MB) y lo retiran con
+`DELETE`. Las tres operaciones devuelven `data.payment_qr_url`, con `null`
+si está retirado. El QR es el mismo que usa la tienda web y las ventas del equipo.
+Al retirarlo, la tienda deja de recibir pedidos en línea. Los cambios quedan en
+auditoría con la cuenta que los realizó.
+
 ### `GET /control/pending?type=`
 
 `type`: `payment`, `evidence`, `cash_closing`, `deliverable`. **El más antiguo
 primero.** `id` es el del pago, del indicador semanal, del cierre o de la entrega.
 La fecha de una evidencia es la de la más antigua sin revisar y la de una
-entrega, cuando se envió. `management` usa `type=payment` para QR internos.
-`control` recibe los pendientes a cargo de Jimena.
+entrega, cuando se envió. Para ambos perfiles, `type=payment` incluye cobros QR internos y de la tienda.
 
 ```json
 {
@@ -1356,8 +1365,8 @@ entrega, cuando se envió. `management` usa `type=payment` para QR internos.
 
 `GET /control/payments/{id}`. `reference_unique` lo calcula el servidor (en
 cualquier forma de pago, sin contar pagos rechazados o devueltos).
-Miguel concilia el QR interno. Jimena concilia los comprobantes de la tienda
-y las transferencias históricas.
+Ambos perfiles concilian el QR interno, los comprobantes de la tienda y las
+transferencias históricas.
 
 ```json
 {
@@ -1463,7 +1472,7 @@ valores, evidencia o entregas (`409 week_closed`; en «Mi semana»,
 `GET /control/members/{id}/week?week=1`: la semana de un integrante, **con el
 mismo formato que `GET /me/week`**. Jime la abre desde Cumplimiento para cargar
 valores aunque nadie haya subido evidencia. Sin `week`, la que falta cerrar
-(sección 9). Con un `id` que no es del equipo, `404`. Solo `control`.
+(sección 9). Con un `id` que no es del equipo, `404`. Disponible para `control` y `management`.
 
 ### Cierres de caja y entregas
 
@@ -1708,7 +1717,7 @@ De `v_member_week_compliance` (las entregas, solo en la semana que las pide):
 `GET /control/weekly-closing?week=`: los 4 controles del Excel, calculados y
 redactados. `pending_members` lista a quienes siguen pendientes y qué les falta
 (solo mientras está `open` o `returned`). `sendable_from` es el día siguiente al
-fin de la semana: desde ahí se puede enviar. Solo `control`.
+fin de la semana: desde ahí se puede enviar con cualquiera de las dos cuentas.
 
 | Control | Quién lo decide | Pasa cuando |
 |---|---|---|
@@ -1797,17 +1806,17 @@ En **una sola transacción**:
 5. Guardar la foto en `weekly_closings` (cobrado, %, escalón, premio base, factor
    y fondo desde `v_week_bonus`) y una fila por integrante en
    `weekly_member_results` desde `v_week_member_bonus` (monto 0 si no cumple).
-   A quienes se cierran: `result = 'fails'`, monto 0, `closed_by` = Jime,
+   A quienes se cierran: `result = 'fails'`, monto 0, `closed_by` = quien envió,
    `closed_at` y `close_reason`.
 6. Estado `sent`.
 
 La parte de quien se cierra a mano **no se reparte**, igual que la de cualquiera
 que no cumple. Dirección ve el motivo antes de autorizar.
 
-La base solo permite el cierre a mano a Jime (`control`), a quien según los datos
+La base permite el cierre a mano a `control` y `management`, a quien según los datos
 esté pendiente y con motivo. Además **impide autorizar** si falta algún control,
 si alguno de los 6 sigue pendiente, si el reparto no suma 100 %, si se pagaría
-más que el fondo o si no autoriza Dirección. Después de autorizar, solo se puede
+más que el fondo o si intenta autorizar quien envió el cierre. Después de autorizar, solo se puede
 marcar el pago.
 
 ### Bono
@@ -1947,7 +1956,7 @@ antes de la campaña) responde `200`** con ceros, no `404`.
 }
 ```
 
-`POST /control/products/{id}/price-changes` (solo `control`): **solo los valores
+`POST /control/products/{id}/price-changes` (control y management): **solo los valores
 que cambian** (lo igual a lo vigente se ignora). Guarda `previous_values`; un solo
 cambio pendiente por producto (`409 change_pending`). Las ventas ya registradas no
 cambian. `422` si no cambia nada, si un precio es 0, si el mayorista supera al
@@ -2016,7 +2025,7 @@ devoluciones del detalle de ventas en Comisiones.
 Un periodo mal escrito: `422`; una semana que no empezó o un día sin caja:
 `404` (el mensaje llega en JSON, como siempre).
 
-`GET /control/system-status` (solo `control`). El backend no hace respaldos: los
+`GET /control/system-status` (control y management). El backend no hace respaldos: los
 hace el hosting o un script, que al terminar ejecuta `php artisan
 traigo:respaldo` (y, cuando se prueba restaurar uno, `php artisan
 traigo:respaldo restauracion`; `--fecha="2026-12-06 03:00"` para anotar otra
@@ -2056,7 +2065,7 @@ hora). Mientras no se anote nada, `null` (decidido el 25/11/2026).
 - `POST /control/members/{id}/revoke-sessions`: borra sus tokens (`204`).
 - Disponible para las seis cuentas del equipo (si no, `404`).
 
-## 11. Dirección
+## 11. Autorizaciones
 
 `GET /management/authorizations`: lo que está esperando (cierres `sent`,
 liquidaciones `sent`, cambios de precio y promociones `pending`).
@@ -2125,12 +2134,12 @@ liquidaciones `sent`, cambios de precio y promociones `pending`).
 
 En el bono, a quien Jime cerró a mano va en `unpaid` con el motivo («Cerrado por
 Jime: …»); los demás que no cumplen, con sus entregas o su puntaje contra el
-mínimo. Todo es de `management`. Lo que ya no espera (o no existe): `404`.
+mínimo. Disponible para `control` y `management`. Lo que ya no espera (o no existe): `404`.
 
 **Si después de enviar se devuelve algo cobrado** (decidido el 25/11/2026): el
 bono sigue siendo la foto enviada, pero si con lo cobrado hoy **cambiaría lo que
 se paga**, `can_approve` es `false` con `blocked_reason`, y aprobar responde
-`409 collected_changed`: hay que devolverlo para que Jime lo envíe de nuevo. Si
+`409 collected_changed`: hay que devolverlo para actualizar el cierre. Si
 no cambia lo que se paga, se puede autorizar y `checks` lo avisa. Una devolución
 en curso hace esperar a la autorización.
 
@@ -2271,7 +2280,7 @@ vender sin vendedor (salvo la web); confirmar un cobro sin respaldo; repetir una
 referencia de pago; pagar comisión a quien no vendió o dos veces la misma línea;
 liquidar comisiones sin %; reservar más que el stock; autorizar el bono sin
 cumplir «LISTO PARA PAGO» o cambiarlo después; cerrar a mano a alguien que no
-está pendiente, sin motivo o si no es Jime; semanas superpuestas; y editar o
+está pendiente, sin motivo o por una cuenta ajena al panel; semanas superpuestas; y editar o
 borrar el historial y el kardex. El historial de cambios de precios, cobros,
 inventario, comisiones, KPI, entregas y cierres lo escribe **la propia base**.
 

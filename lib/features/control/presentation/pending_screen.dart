@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
@@ -7,8 +6,6 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
 import '../../../core/ui/form_pieces.dart';
-import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../team/presentation/week_widgets.dart' show OpenRow;
 import '../application/control_providers.dart';
 import '../domain/review.dart';
@@ -16,7 +13,7 @@ import 'panel_widgets.dart';
 
 /// La bandeja de Jime: pagos, evidencias, caja y entregas por validar,
 /// primero lo más antiguo.
-class PendingScreen extends ConsumerWidget {
+class PendingScreen extends StatelessWidget {
   const PendingScreen({super.key, this.type});
 
   final PendingType? type;
@@ -43,32 +40,25 @@ class PendingScreen extends ConsumerWidget {
   };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final managing =
-        ref.watch(sessionControllerProvider).value?.member.role ==
-        MemberRole.management;
-    final selected = managing ? PendingType.payment : type;
+  Widget build(BuildContext context) {
     return AsyncPage(
-      key: ValueKey(selected),
-      provider: pendingListProvider(selected),
+      key: ValueKey(type),
+      provider: pendingListProvider(type),
       header: [
-        if (managing)
-          BackLink('Resumen', onTap: () => context.go(AppRoutes.summary)),
-        PageTitle(managing ? 'Cobros QR por revisar' : 'Pendientes'),
+        const PageTitle('Pendientes'),
         const SizedBox(height: 4),
-        if (!managing)
-          FilterPills<PendingType?>(
-            options: [
-              (null, 'Todo'),
-              for (final t in PendingType.values) (t, t.label),
-            ],
-            selected: type,
-            onSelected: (value) => context.go(
-              value == null
-                  ? AppRoutes.pending
-                  : AppRoutes.pendingOfType(value.apiValue),
-            ),
+        FilterPills<PendingType?>(
+          options: [
+            (null, 'Todo'),
+            for (final t in PendingType.values) (t, t.label),
+          ],
+          selected: type,
+          onSelected: (value) => context.go(
+            value == null
+                ? AppRoutes.pending
+                : AppRoutes.pendingOfType(value.apiValue),
           ),
+        ),
       ],
       builder: (context, ref, items) {
         final now = ref.watch(nowProvider)();

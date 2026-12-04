@@ -25,7 +25,15 @@ import 'demo_warehouse.dart';
 const _jime = 'Jime';
 const _management = 'Dirección';
 
-const _weekdays = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const _weekdays = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
 
 /// `sábado 5 dic` (la demo es de diciembre).
 String _day(DateTime date) => '${_weekdays[date.weekday - 1]} ${date.day} dic';
@@ -34,7 +42,10 @@ String _day(DateTime date) => '${_weekdays[date.weekday - 1]} ${date.day} dic';
 String _joined(List<String> names) {
   if (names.length < 2) return names.join();
   final last = names.last;
-  final and = RegExp(r'^(i|hi(?![aeiouáéíóú]))', caseSensitive: false).hasMatch(last) ? 'e' : 'y';
+  final and =
+      RegExp(r'^(i|hi(?![aeiouáéíóú]))', caseSensitive: false).hasMatch(last)
+      ? 'e'
+      : 'y';
   return '${names.sublist(0, names.length - 1).join(', ')} $and $last';
 }
 
@@ -54,6 +65,16 @@ class DemoControl {
   final DemoTeam _team;
   final DemoWarehouse _warehouse;
   final DemoAudit _audit;
+  String? storePaymentQr;
+
+  void changeStorePaymentQr(String? url, String actor) {
+    if (url == storePaymentQr) return;
+    storePaymentQr = url;
+    _audit.log(
+      actor,
+      url == null ? 'Retiró el QR de cobros' : 'Publicó el QR de cobros',
+    );
+  }
 
   /// Los PIN que Jime cambió (id de integrante → PIN).
 
@@ -62,7 +83,7 @@ class DemoControl {
   ControlSummary summary() {
     final week = DemoBackend.week;
     final rows = _bonusRows();
-    final items = pending(internalQr: false);
+    final items = pending();
     int count(PendingType type) => items.where((i) => i.type == type).length;
     final level = BonusRules.levelFor(DemoBackend.collected, week.target);
     final prize = BonusRules.prizeAt(week.basePrize, level);
@@ -98,9 +119,10 @@ class DemoControl {
     final deliverables = kpi.deliverables;
     final String? note;
     if (kpi.closedReason != null) {
-      note = 'Cerrado por Jime: ${kpi.closedReason}';
+      note = 'Cierre manual: ${kpi.closedReason}';
     } else if (deliverables != null && !deliverables.complete) {
-      note = '${deliverables.approved} de ${deliverables.total} entregas validadas';
+      note =
+          '${deliverables.approved} de ${deliverables.total} entregas validadas';
     } else {
       note = null;
     }
@@ -118,10 +140,10 @@ class DemoControl {
   // ─────────────────────────────────────────────────────────────── bandeja
 
   /// Lo más antiguo primero.
-  List<PendingItem> pending({PendingType? type, bool? internalQr}) {
+  List<PendingItem> pending({PendingType? type}) {
     final items = [
       for (final p in _sales.proofsToReview())
-        if (internalQr == null || _isInternalQr(p) == internalQr) PendingItem(
+        PendingItem(
           type: PendingType.payment,
           id: p.id,
           title: '${p.customerName} · ${p.sellerName ?? 'Tienda web'}',
@@ -148,38 +170,46 @@ class DemoControl {
 
   PaymentReview paymentReview(String id) => _sales.paymentReview(id);
 
-  static bool _isInternalQr(PaymentReview payment) =>
-      payment.method == PaymentMethod.qr && payment.sellerName != null;
-
   PaymentReview confirmPayment(
     String id, {
     required bool amountMatches,
     required bool destinationOk,
+    String actor = _jime,
   }) {
     final review = _sales.confirmPayment(
       id,
       amountMatches: amountMatches,
       destinationOk: destinationOk,
     );
-    _audit.log(_isInternalQr(review) ? 'Miguel' : _jime,
-        'Confirmó el pago ${review.orderNumber} (${review.amount.format()})');
+    _audit.log(
+      actor,
+      'Confirmó el pago ${review.orderNumber} (${review.amount.format()})',
+    );
     return review;
   }
 
-  PaymentReview rejectPayment(String id, String reason) {
+  PaymentReview rejectPayment(
+    String id,
+    String reason, {
+    String actor = _jime,
+  }) {
     final review = _sales.rejectPayment(id, reason);
-    _audit.log(_isInternalQr(review) ? 'Miguel' : _jime,
-        'Rechazó el comprobante de ${review.orderNumber}: ${reason.trim()}');
+    _audit.log(
+      actor,
+      'Rechazó el comprobante de ${review.orderNumber}: ${reason.trim()}',
+    );
     return review;
   }
 
-  EvidenceReview evidenceReview(String resultId) => _team.evidenceReview(resultId);
+  EvidenceReview evidenceReview(String resultId) =>
+      _team.evidenceReview(resultId);
 
   EvidenceReview validateResult(String resultId, double actual) {
     final before = _team.evidenceReview(resultId).indicator.actual;
     final review = _team.validateResult(resultId, actual);
-    String number(double? v) =>
-        v == null ? 'sin cargar' : (v == v.roundToDouble() ? '${v.round()}' : '$v');
+    String number(double? v) => v == null
+        ? 'sin cargar'
+        : (v == v.roundToDouble() ? '${v.round()}' : '$v');
     _audit.log(
       _jime,
       'Cargó el valor real de «${review.indicator.name}» de ${review.memberName}: '
@@ -223,7 +253,10 @@ class DemoControl {
 
   Deliverable rejectDeliverable(String id, String note) {
     final d = _team.rejectDeliverable(id, note);
-    _audit.log(_jime, 'No validó «${d.title}» de ${d.memberName}: ${note.trim()}');
+    _audit.log(
+      _jime,
+      'No validó «${d.title}» de ${d.memberName}: ${note.trim()}',
+    );
     return d;
   }
 
@@ -261,6 +294,7 @@ class DemoControl {
   String? _observations;
   String? _returnReason;
   DateTime? _sentAt;
+  Member? _sender;
   DateTime? _authorizedAt;
 
   /// La foto del reparto al enviar a Dirección.
@@ -268,19 +302,23 @@ class DemoControl {
   final Map<String, DateTime> _paid = {};
 
   bool get _isEditable =>
-      _status == WeekClosingStatus.open || _status == WeekClosingStatus.returned;
+      _status == WeekClosingStatus.open ||
+      _status == WeekClosingStatus.returned;
 
   ({ClosingCheck payments, ClosingCheck evidence}) _systemChecks() {
     final week = DemoBackend.week;
     final p = _sales.paymentsBetween(week.startsOn, week.endsOn);
     final missing = [
-      if (p.proofs > 0) '${p.proofs} ${p.proofs == 1 ? 'comprobante' : 'comprobantes'} por revisar',
-      if (p.cash > 0)
-        '${p.cash} en efectivo sin caja validada',
+      if (p.proofs > 0)
+        '${p.proofs} ${p.proofs == 1 ? 'comprobante' : 'comprobantes'} por revisar',
+      if (p.cash > 0) '${p.cash} en efectivo sin caja validada',
     ];
     final waiting = [
       for (final m in DemoTeam.teamMembers)
-        if (_team.pendingEvidence().any((i) => i.title.startsWith('${m.name} · '))) m.name,
+        if (_team.pendingEvidence().any(
+          (i) => i.title.startsWith('${m.name} · '),
+        ))
+          m.name,
     ];
     final members = DemoTeam.teamMembers.length;
     return (
@@ -300,24 +338,26 @@ class DemoControl {
   }
 
   List<PendingMember> _pendingMembers() => [
-        for (final row in _team.compliance())
-          if (row.compliance == Compliance.pending)
-            PendingMember(
-              id: row.id,
-              name: row.name,
-              pendingReason: row.deliverablesTotal != null &&
-                      row.deliverablesOnTime! < row.deliverablesTotal!
-                  ? '${row.deliverablesOnTime} de ${row.deliverablesTotal} entregas validadas'
-                  : 'Faltan ${row.indicatorsTotal - row.indicatorsLoaded} valores reales',
-            ),
-      ];
+    for (final row in _team.compliance())
+      if (row.compliance == Compliance.pending)
+        PendingMember(
+          id: row.id,
+          name: row.name,
+          pendingReason:
+              row.deliverablesTotal != null &&
+                  row.deliverablesOnTime! < row.deliverablesTotal!
+              ? '${row.deliverablesOnTime} de ${row.deliverablesTotal} entregas validadas'
+              : 'Faltan ${row.indicatorsTotal - row.indicatorsLoaded} valores reales',
+        ),
+  ];
 
   WeeklyClosing weeklyClosing({int? weekNumber}) {
     _requireWeek(weekNumber ?? DemoControl.weekNumber);
     final checks = _systemChecks();
     final week = DemoBackend.week;
     final removed = _sales.duplicatesBetween(week.startsOn, week.endsOn);
-    final authorized = _status == WeekClosingStatus.authorized ||
+    final authorized =
+        _status == WeekClosingStatus.authorized ||
         _status == WeekClosingStatus.paid;
     return WeeklyClosing(
       weekNumber: DemoControl.weekNumber,
@@ -333,15 +373,19 @@ class DemoControl {
         detail: removed.isEmpty
             ? 'Ningún duplicado quitado esta semana'
             : '${removed.length} ${removed.length == 1 ? 'duplicado quitado' : 'duplicados quitados'} '
-                '(${removed.join(', ')})',
+                  '(${removed.join(', ')})',
       ),
       direction: ClosingCheck(
         ok: authorized,
-        detail: authorized ? 'Autorizado el ${_authorizedAt!.day} dic' : 'Falta su aprobación',
+        detail: authorized
+            ? 'Autorizado el ${_authorizedAt!.day} dic'
+            : 'Falta su aprobación',
       ),
       pendingMembers: _isEditable ? _pendingMembers() : const [],
       observations: _observations,
-      returnReason: _status == WeekClosingStatus.returned ? _returnReason : null,
+      returnReason: _status == WeekClosingStatus.returned
+          ? _returnReason
+          : null,
     );
   }
 
@@ -350,6 +394,7 @@ class DemoControl {
     required bool duplicatesCleared,
     Map<String, String> closePending = const {},
     String? observations,
+    Member? sender,
   }) {
     _requireWeek(number);
     if (!_isEditable) {
@@ -364,7 +409,9 @@ class DemoControl {
         code: 'checks_failed',
         message: !checks.payments.ok
             ? checks.payments.detail
-            : (!checks.evidence.ok ? checks.evidence.detail : 'Confirma que no quedan duplicados.'),
+            : (!checks.evidence.ok
+                  ? checks.evidence.detail
+                  : 'Confirma que no quedan duplicados.'),
       );
     }
     final waiting = _pendingMembers();
@@ -376,7 +423,9 @@ class DemoControl {
         );
       }
       if (reason.trim().isEmpty) {
-        throw const ValidationException(message: 'Escribe el motivo de cada cierre.');
+        throw const ValidationException(
+          message: 'Escribe el motivo de cada cierre.',
+        );
       }
     }
     final unresolved = [
@@ -386,25 +435,34 @@ class DemoControl {
     if (unresolved.isNotEmpty) {
       throw ConflictException(
         code: 'pending_members',
-        message: '${_joined(unresolved)} '
+        message:
+            '${_joined(unresolved)} '
             '${unresolved.length == 1 ? 'sigue pendiente' : 'siguen pendientes'}.',
       );
     }
 
     _team.closedReasons = {
-      for (final MapEntry(key: id, value: reason) in closePending.entries) id: reason.trim(),
+      for (final MapEntry(key: id, value: reason) in closePending.entries)
+        id: reason.trim(),
     };
     _snapshot = _previewRows();
     _status = WeekClosingStatus.sent;
     _team.weekWithDirection = true;
     _sentAt = _now();
+    _sender = sender ?? DemoBackend.members.first;
     _returnReason = null;
     final note = observations?.trim() ?? '';
     _observations = note.isEmpty ? null : note;
     for (final m in waiting.where((m) => closePending.containsKey(m.id))) {
-      _audit.log(_jime, 'Cerró a ${m.name} como «no cumple»: ${closePending[m.id]!.trim()}');
+      _audit.log(
+        _jime,
+        'Cerró a ${m.name} como «no cumple»: ${closePending[m.id]!.trim()}',
+      );
     }
-    _audit.log(_jime, 'Envió el cierre de la semana ${DemoBackend.week.label} a Dirección');
+    _audit.log(
+      _sender!.firstName,
+      'Envió el cierre de la semana ${DemoBackend.week.label}',
+    );
     return weeklyClosing();
   }
 
@@ -414,9 +472,7 @@ class DemoControl {
       week.basePrize,
       BonusRules.levelFor(DemoBackend.collected, week.target),
     );
-    return [
-      for (final member in DemoTeam.teamMembers) _bonusRow(member, fund),
-    ];
+    return [for (final member in DemoTeam.teamMembers) _bonusRow(member, fund)];
   }
 
   BonusRow _bonusRow(Member member, Money fund) {
@@ -440,18 +496,18 @@ class DemoControl {
 
   /// La foto enviada, o la vista previa mientras está abierto o devuelto.
   List<BonusRow> _bonusRows() => [
-        for (final row in _isEditable ? _previewRows() : _snapshot!)
-          BonusRow(
-            id: row.id,
-            name: row.name,
-            shareRate: row.shareRate,
-            compliance: row.compliance,
-            shareAmount: row.shareAmount,
-            amount: row.amount,
-            paidAt: _paid[row.id],
-            closedReason: row.closedReason,
-          ),
-      ];
+    for (final row in _isEditable ? _previewRows() : _snapshot!)
+      BonusRow(
+        id: row.id,
+        name: row.name,
+        shareRate: row.shareRate,
+        compliance: row.compliance,
+        shareAmount: row.shareAmount,
+        amount: row.amount,
+        paidAt: _paid[row.id],
+        closedReason: row.closedReason,
+      ),
+  ];
 
   WeekBonus bonus({int? weekNumber}) {
     _requireWeek(weekNumber ?? DemoControl.weekNumber);
@@ -469,7 +525,10 @@ class DemoControl {
       week: week,
       status: _status,
       collected: DemoBackend.collected,
-      achievementPercent: BonusRules.percent(DemoBackend.collected, week.target),
+      achievementPercent: BonusRules.percent(
+        DemoBackend.collected,
+        week.target,
+      ),
       level: level,
       releaseFactor: level.factor.toDouble(),
       fund: fund,
@@ -481,23 +540,31 @@ class DemoControl {
 
   WeekBonus markBonusPaid(int number, String memberId) {
     _requireWeek(number);
-    if (_status != WeekClosingStatus.authorized && _status != WeekClosingStatus.paid) {
+    if (_status != WeekClosingStatus.authorized &&
+        _status != WeekClosingStatus.paid) {
       throw const ConflictException(
         code: 'not_ready_to_pay',
         message: 'Todavía no lo autorizó Dirección.',
       );
     }
     final row = _snapshot!.where((r) => r.id == memberId).firstOrNull;
-    if (row == null || row.compliance != Compliance.passes || _paid.containsKey(memberId)) {
+    if (row == null ||
+        row.compliance != Compliance.passes ||
+        _paid.containsKey(memberId)) {
       throw const ConflictException(
         code: 'not_ready_to_pay',
         message: 'Ese pago no está pendiente.',
       );
     }
     _paid[memberId] = _now();
-    _audit.log(_jime, 'Marcó pagado el bono de ${row.name} (${row.shareAmount.format()})');
+    _audit.log(
+      _jime,
+      'Marcó pagado el bono de ${row.name} (${row.shareAmount.format()})',
+    );
     final passing = _snapshot!.where((r) => r.compliance == Compliance.passes);
-    if (passing.every((r) => _paid.containsKey(r.id))) _status = WeekClosingStatus.paid;
+    if (passing.every((r) => _paid.containsKey(r.id))) {
+      _status = WeekClosingStatus.paid;
+    }
     return bonus();
   }
 
@@ -518,19 +585,22 @@ class DemoControl {
       final c = _sales.commissionsOf(member.id, start);
       if (member.role != MemberRole.seller &&
           member.role != MemberRole.wholesale &&
-          c.paidSales == 0 && c.adjustments == Money.zero) {
+          c.paidSales == 0 &&
+          c.adjustments == Money.zero) {
         continue;
       }
       ratesPending = ratesPending || c.ratesPending;
       final amount = c.ratesPending ? null : c.rated + c.adjustments;
       if (amount != null) total = total + amount;
-      rows.add(CommissionRow(
-        id: member.id,
-        name: member.name,
-        paidSales: c.paidSales,
-        adjustments: c.adjustments,
-        amount: amount,
-      ));
+      rows.add(
+        CommissionRow(
+          id: member.id,
+          name: member.name,
+          paidSales: c.paidSales,
+          adjustments: c.adjustments,
+          amount: amount,
+        ),
+      );
     }
     return MonthCommissions(
       month: month,
@@ -558,7 +628,8 @@ class DemoControl {
     );
   }
 
-  MonthCommissions markCommissionsPaid(String month) => throw const ConflictException(
+  MonthCommissions markCommissionsPaid(String month) =>
+      throw const ConflictException(
         code: 'not_ready_to_pay',
         message: 'Todavía no lo autorizó Dirección.',
       );
@@ -599,14 +670,19 @@ class DemoControl {
           : PriceChange(
               id: request.id,
               proposed: request.proposed,
-              requestedBy: _jime,
+              requestedBy: request.requester?.firstName ?? _jime,
               requestedAt: request.requestedAt,
               reason: request.reason,
             ),
     );
   }
 
-  PriceSheet proposePrice(String productId, PriceValues proposed, {String? reason}) {
+  PriceSheet proposePrice(
+    String productId,
+    PriceValues proposed, {
+    String? reason,
+    Member? requester,
+  }) {
     final product = _sales.item(productId);
     if (_pendingRequest(productId) != null) {
       throw const ConflictException(
@@ -626,53 +702,72 @@ class DemoControl {
     final wholesale = p.priceWholesale ?? product.priceWholesale!;
     final minimum = p.wholesaleMinQty ?? product.wholesaleMinQty!;
     final rate = p.commissionPct;
-    if (unit <= Money.zero || wholesale <= Money.zero || minimum < 2 || wholesale > unit) {
-      throw const ValidationException(message: 'Revisa los precios y el mínimo.');
+    if (unit <= Money.zero ||
+        wholesale <= Money.zero ||
+        minimum < 2 ||
+        wholesale > unit) {
+      throw const ValidationException(
+        message: 'Revisa los precios y el mínimo.',
+      );
     }
     if (rate != null && (rate < 0 || rate > 100)) {
       throw const ValidationException(message: 'La comisión va de 0 a 100 %.');
     }
     final note = reason?.trim() ?? '';
-    _requests.add(_PriceRequest(
-      id: 'pc-${_requests.length + 1}',
-      productId: productId,
-      proposed: proposed,
-      requestedAt: _now(),
-      reason: note.isEmpty ? null : note,
-    ));
-    _audit.log(_jime, 'Propuso un cambio de precio para ${product.name}');
+    _requests.add(
+      _PriceRequest(
+        id: 'pc-${_requests.length + 1}',
+        productId: productId,
+        proposed: proposed,
+        requestedAt: _now(),
+        reason: note.isEmpty ? null : note,
+        requester: requester,
+      ),
+    );
+    _audit.log(
+      requester?.firstName ?? _jime,
+      'Propuso un cambio de precio para ${product.name}',
+    );
     return priceSheet(productId);
   }
 
   // ──────────────────────────────────────────────────────── Dirección
 
   List<AuthorizationItem> authorizations() => [
-        if (_status == WeekClosingStatus.sent) _bonusAuthorization(),
-        for (final request in _requests.where((r) => r.pending)) _priceAuthorization(request),
-      ]..sort((a, b) => a.requestedAt.compareTo(b.requestedAt));
+    if (_status == WeekClosingStatus.sent) _bonusAuthorization(),
+    for (final request in _requests.where((r) => r.pending))
+      _priceAuthorization(request),
+  ]..sort((a, b) => a.requestedAt.compareTo(b.requestedAt));
 
   AuthorizationItem _bonusAuthorization() => AuthorizationItem(
-        type: AuthorizationType.weeklyBonus,
-        id: '$weekNumber',
-        title: 'Bono semana ${DemoBackend.week.label}',
-        requestedBy: _jime,
-        requestedAt: _sentAt!,
-        amount: bonus().payable,
-      );
+    type: AuthorizationType.weeklyBonus,
+    id: '$weekNumber',
+    title: 'Bono semana ${DemoBackend.week.label}',
+    requestedBy: _sender?.firstName ?? _jime,
+    requestedAt: _sentAt!,
+    amount: bonus().payable,
+  );
 
-  AuthorizationItem _priceAuthorization(_PriceRequest request) => AuthorizationItem(
+  AuthorizationItem _priceAuthorization(_PriceRequest request) =>
+      AuthorizationItem(
         type: AuthorizationType.priceChange,
         id: request.id,
         title: 'Precio de ${_sales.item(request.productId).name}',
-        requestedBy: _jime,
+        requestedBy: request.requester?.firstName ?? _jime,
         requestedAt: request.requestedAt,
       );
 
-  AuthorizationDetail authorization(AuthorizationType type, String id) {
+  AuthorizationDetail authorization(
+    AuthorizationType type,
+    String id, {
+    Member? reviewer,
+  }) {
+    const ownRequest = 'La otra persona debe autorizar lo que enviaste.';
     switch (type) {
       case AuthorizationType.weeklyBonus when _status == WeekClosingStatus.sent:
         final rows = _bonusRows();
         final checks = _systemChecks();
+        final own = reviewer != null && reviewer.id == _sender?.id;
         return AuthorizationDetail(
           item: _bonusAuthorization(),
           pays: [
@@ -683,66 +778,89 @@ class DemoControl {
           unpaid: [
             for (final r in rows)
               if (r.compliance != Compliance.passes)
-                PayLine(name: r.name, amount: r.shareAmount, reason: _unpaidReason(r)),
+                PayLine(
+                  name: r.name,
+                  amount: r.shareAmount,
+                  reason: _unpaidReason(r),
+                ),
           ],
           checks: [
             'Cobros conciliados: ${checks.payments.detail}',
             'KPI con evidencia revisada',
             'Duplicados depurados',
-            if (_observations != null) 'Observaciones de Jime: $_observations',
+            if (_observations != null)
+              'Observaciones de ${_sender?.firstName ?? _jime}: $_observations',
           ],
           changes: const [],
-          canApprove: true,
+          canApprove: !own,
+          blockedReason: own ? ownRequest : null,
         );
       case AuthorizationType.priceChange:
         final request = _pendingById(id);
+        final own =
+            reviewer != null &&
+            reviewer.id == (request.requester ?? DemoBackend.members.first).id;
         final current = _sales.currentPrice(request.productId);
         final p = request.proposed;
         String money(Money? m) => m?.format() ?? 'Sin definir';
-        String percent(double? v) => v == null ? 'Por definir' : '${_number(v)} %';
+        String percent(double? v) =>
+            v == null ? 'Por definir' : '${_number(v)} %';
         return AuthorizationDetail(
           item: _priceAuthorization(request),
           pays: const [],
           unpaid: const [],
           checks: [
-            if (p.commissionPct != null)
-              'Las ventas sin % de este producto que no se liquidaron toman esta comisión.',
+            if (p.commissionPct != null) 'Las ventas sin % de este producto que no se liquidaron toman esta comisión.',
             'Las ventas ya registradas conservan su precio.',
-            if (request.reason != null) 'Motivo de Jime: ${request.reason}',
+            if (request.reason != null) 'Motivo: ${request.reason}',
           ],
           changes: [
             if (p.priceUnit != null)
               ValueChange(
-                  label: 'Minorista', before: money(current.priceUnit), after: money(p.priceUnit)),
+                label: 'Minorista',
+                before: money(current.priceUnit),
+                after: money(p.priceUnit),
+              ),
             if (p.priceWholesale != null)
               ValueChange(
-                  label: 'Mayorista',
-                  before: money(current.priceWholesale),
-                  after: money(p.priceWholesale)),
+                label: 'Mayorista',
+                before: money(current.priceWholesale),
+                after: money(p.priceWholesale),
+              ),
             if (p.wholesaleMinQty != null)
               ValueChange(
-                  label: 'Mínimo mayorista',
-                  before: '${current.wholesaleMinQty} u.',
-                  after: '${p.wholesaleMinQty} u.'),
+                label: 'Mínimo mayorista',
+                before: '${current.wholesaleMinQty} u.',
+                after: '${p.wholesaleMinQty} u.',
+              ),
             if (p.commissionPct != null)
               ValueChange(
-                  label: 'Comisión',
-                  before: percent(current.commissionPct),
-                  after: percent(p.commissionPct)),
+                label: 'Comisión',
+                before: percent(current.commissionPct),
+                after: percent(p.commissionPct),
+              ),
             if (p.cost != null)
-              ValueChange(label: 'Costo', before: money(current.cost), after: money(p.cost)),
+              ValueChange(
+                label: 'Costo',
+                before: money(current.cost),
+                after: money(p.cost),
+              ),
           ],
-          canApprove: true,
+          canApprove: !own,
+          blockedReason: own ? ownRequest : null,
         );
       default:
         throw const NotFoundException('Eso ya no espera autorización.');
     }
   }
 
-  static String _number(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  static String _number(double v) =>
+      v == v.roundToDouble() ? '${v.round()}' : '$v';
 
   String _unpaidReason(BonusRow row) {
-    if (row.closedReason != null) return 'Cerrado por Jime: ${row.closedReason}';
+    if (row.closedReason != null) {
+      return 'Cierre manual: ${row.closedReason}';
+    }
     final kpi = _team.kpiOf(row.id);
     final deliverables = kpi.deliverables;
     if (deliverables != null && !deliverables.complete) {
@@ -753,11 +871,20 @@ class DemoControl {
 
   _PriceRequest _pendingById(String id) {
     final request = _requests.where((r) => r.id == id && r.pending).firstOrNull;
-    if (request == null) throw const NotFoundException('Eso ya no espera autorización.');
+    if (request == null) {
+      throw const NotFoundException('Eso ya no espera autorización.');
+    }
     return request;
   }
 
-  void approve(AuthorizationType type, String id) {
+  void approve(AuthorizationType type, String id, {Member? reviewer}) {
+    final detail = authorization(type, id, reviewer: reviewer);
+    if (!detail.canApprove) {
+      throw ConflictException(
+        code: 'own_record',
+        message: detail.blockedReason!,
+      );
+    }
     switch (type) {
       case AuthorizationType.weeklyBonus when _status == WeekClosingStatus.sent:
         final payable = bonus().payable;
@@ -767,13 +894,16 @@ class DemoControl {
           ..weekAuthorized = true
           ..weekWithDirection = false;
         _audit.log(
-          _management,
+          reviewer?.firstName ?? _management,
           'Autorizó el bono de la semana ${DemoBackend.week.label} (${payable.format()})',
         );
       case AuthorizationType.priceChange:
         final request = _pendingById(id);
         final before = _sales.item(request.productId);
-        final filled = _sales.applyPriceChange(request.productId, request.proposed);
+        final filled = _sales.applyPriceChange(
+          request.productId,
+          request.proposed,
+        );
         request.pending = false;
         final after = _sales.item(request.productId);
         final price = before.priceUnit == after.priceUnit
@@ -782,7 +912,10 @@ class DemoControl {
         final retro = filled == 0
             ? ''
             : ' · $filled ${filled == 1 ? 'venta sin % lo tomó' : 'ventas sin % lo tomaron'}';
-        _audit.log(_management, 'Autorizó el precio de ${before.name}$price$retro');
+        _audit.log(
+          reviewer?.firstName ?? _management,
+          'Autorizó el precio de ${before.name}$price$retro',
+        );
       default:
         throw const NotFoundException('Eso ya no espera autorización.');
     }
@@ -819,15 +952,15 @@ class DemoControl {
   PagedResult<AuditEntry> auditPage(int page) => _audit.page(page);
 
   SystemStatus systemStatus() => SystemStatus(
-        lastBackupAt: DateTime(2026, 12, 6, 3),
-        restoreTestedAt: DateTime(2026, 11, 29, 16),
-      );
+    lastBackupAt: DateTime(2026, 12, 6, 3),
+    restoreTestedAt: DateTime(2026, 11, 29, 16),
+  );
 
   /// Las cuentas del equipo: las de Jime y Dirección no se cambian desde aquí.
   List<TeamAccount> accounts() => [
-        for (final m in DemoTeam.teamMembers)
-          TeamAccount(id: m.id, code: m.code, name: m.name, title: m.title),
-      ];
+    for (final m in DemoTeam.teamMembers)
+      TeamAccount(id: m.id, code: m.code, name: m.name, title: m.title),
+  ];
 
   void revokeSessions(String memberId) {
     final member = _teamMember(memberId);
@@ -850,6 +983,7 @@ class _PriceRequest {
     required this.proposed,
     required this.requestedAt,
     this.reason,
+    this.requester,
   });
 
   final String id;
@@ -857,5 +991,6 @@ class _PriceRequest {
   final PriceValues proposed;
   final DateTime requestedAt;
   final String? reason;
+  final Member? requester;
   bool pending = true;
 }

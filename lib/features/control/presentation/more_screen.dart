@@ -8,7 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_page.dart';
 import '../../../core/ui/refreshable_page.dart';
 import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../auth/presentation/account_header.dart';
 import '../../orders/presentation/order_widgets.dart';
 import '../../team/domain/my_week.dart';
@@ -25,17 +24,15 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(sessionControllerProvider).value?.member;
     if (member == null) return const SizedBox.shrink();
-    final control = member.role == MemberRole.control;
 
     return RefreshablePage(
       onRefresh: () async {
-        if (!control) return;
         ref.invalidate(systemStatusProvider);
         ref.invalidate(controlDeliverablesProvider);
         await ref.read(systemStatusProvider.future);
       },
       children: [
-        PageTitle('Más', subtitle: control ? 'Control' : 'Dirección'),
+        const PageTitle('Más', subtitle: 'Administración'),
         const SizedBox(height: 10),
         WeekSection(
           title: 'Mi actividad',
@@ -68,37 +65,52 @@ class MoreScreen extends ConsumerWidget {
           icon: Icons.inventory_2_outlined,
           color: AppColors.receiptSurface,
           children: [
-            if (!control)
-              MenuRow(
-                icon: Icons.checklist,
-                title: 'Cumplimiento',
-                onTap: () => context.go(AppRoutes.compliance),
-              ),
+            MenuRow(
+              icon: Icons.checklist,
+              title: 'Cumplimiento',
+              onTap: () => context.go(AppRoutes.compliance),
+            ),
             MenuRow(
               icon: Icons.sell_outlined,
               title: 'Precios autorizados',
               onTap: () => context.go(AppRoutes.morePrices),
             ),
-            if (control) ...[
-              MenuRow(
-                icon: Icons.monetization_on_outlined,
-                title: 'Comisiones',
-                onTap: () => context.go(AppRoutes.moreCommissions),
-              ),
-              MenuRow(
-                icon: Icons.receipt_long_outlined,
-                title: 'Pedidos',
-                onTap: () => context.go(AppRoutes.moreOrders),
-              ),
-              _DeliverablesRow(
-                onTap: () => context.go(AppRoutes.moreDeliverables),
-              ),
-              MenuRow(
-                icon: Icons.inventory_2_outlined,
-                title: 'Inventario y conteos',
-                onTap: () => context.go(AppRoutes.moreCounts),
-              ),
-            ],
+            MenuRow(
+              icon: Icons.redeem_outlined,
+              title: 'Bonos',
+              onTap: () => context.go(AppRoutes.bonuses),
+            ),
+            MenuRow(
+              icon: Icons.monetization_on_outlined,
+              title: 'Comisiones',
+              onTap: () => context.go(AppRoutes.moreCommissions),
+            ),
+            MenuRow(
+              icon: Icons.receipt_long_outlined,
+              title: 'Pedidos',
+              onTap: () => context.go(AppRoutes.moreOrders),
+            ),
+            _DeliverablesRow(
+              onTap: () => context.go(AppRoutes.moreDeliverables),
+            ),
+            MenuRow(
+              icon: Icons.inventory_2_outlined,
+              title: 'Inventario y conteos',
+              onTap: () => context.go(AppRoutes.moreCounts),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        WeekSection(
+          title: 'Tienda en línea',
+          icon: Icons.storefront_outlined,
+          color: AppColors.commissionSurface,
+          children: [
+            MenuRow(
+              icon: Icons.qr_code,
+              title: 'QR de cobros',
+              onTap: () => context.go(AppRoutes.storePaymentQr),
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -112,14 +124,12 @@ class MoreScreen extends ConsumerWidget {
               subtitle: 'Historial y reportes Excel',
               onTap: () => context.go(AppRoutes.moreAudit),
             ),
-            if (control) ...[
-              MenuRow(
-                icon: Icons.key_outlined,
-                title: 'Accesos del equipo',
-                onTap: () => context.go(AppRoutes.moreAccess),
-              ),
-              const _BackupRow(),
-            ],
+            MenuRow(
+              icon: Icons.key_outlined,
+              title: 'Accesos del equipo',
+              onTap: () => context.go(AppRoutes.moreAccess),
+            ),
+            const _BackupRow(),
             MenuRow(
               icon: Icons.logout,
               title: 'Cerrar sesión',

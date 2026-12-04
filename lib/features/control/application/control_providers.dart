@@ -32,138 +32,161 @@ final pendingCountProvider = Provider<int?>((ref) {
 /// Cada lectura del panel se vuelve a pedir si entra otra persona.
 void _watchSession(Ref ref) => ref.watch(sessionMemberIdProvider);
 
-final pendingListProvider =
-    FutureProvider.autoDispose.family<List<PendingItem>, PendingType?>((ref, type) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).pending(type: type);
-});
+final pendingListProvider = FutureProvider.autoDispose
+    .family<List<PendingItem>, PendingType?>((ref, type) {
+      _watchSession(ref);
+      return ref.watch(reviewRepositoryProvider).pending(type: type);
+    });
 
-final paymentReviewProvider =
-    FutureProvider.autoDispose.family<PaymentReview, String>((ref, id) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).payment(id);
-});
+final paymentReviewProvider = FutureProvider.autoDispose
+    .family<PaymentReview, String>((ref, id) {
+      _watchSession(ref);
+      return ref.watch(reviewRepositoryProvider).payment(id);
+    });
 
-final evidenceReviewProvider =
-    FutureProvider.autoDispose.family<EvidenceReview, String>((ref, id) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).evidence(id);
-});
+final evidenceReviewProvider = FutureProvider.autoDispose
+    .family<EvidenceReview, String>((ref, id) {
+      _watchSession(ref);
+      return ref.watch(reviewRepositoryProvider).evidence(id);
+    });
 
-final cashReviewProvider = FutureProvider.autoDispose.family<CashDay, String>((ref, id) {
+final cashReviewProvider = FutureProvider.autoDispose.family<CashDay, String>((
+  ref,
+  id,
+) {
   _watchSession(ref);
   return ref.watch(reviewRepositoryProvider).cashClosing(id);
 });
 
 final controlDeliverablesProvider =
     FutureProvider.autoDispose<List<Deliverable>>((ref) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).deliverables();
-});
+      _watchSession(ref);
+      return ref.watch(reviewRepositoryProvider).deliverables();
+    });
 
 typedef MemberWeekKey = ({String id, int? week});
 
-final memberWeekProvider =
-    FutureProvider.autoDispose.family<MyWeek, MemberWeekKey>((ref, key) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).memberWeek(key.id, weekNumber: key.week);
-});
+final memberWeekProvider = FutureProvider.autoDispose
+    .family<MyWeek, MemberWeekKey>((ref, key) {
+      _watchSession(ref);
+      return ref
+          .watch(reviewRepositoryProvider)
+          .memberWeek(key.id, weekNumber: key.week);
+    });
 
 typedef ControlOrdersQuery = ({String search, int page});
 
 final controlOrdersProvider = FutureProvider.autoDispose
     .family<PagedResult<ControlOrderSummary>, ControlOrdersQuery>((ref, query) {
-  _watchSession(ref);
-  return ref
-      .watch(reviewRepositoryProvider)
-      .orders(search: query.search, page: query.page);
-});
+      _watchSession(ref);
+      return ref
+          .watch(reviewRepositoryProvider)
+          .orders(search: query.search, page: query.page);
+    });
 
-final controlOrderProvider =
-    FutureProvider.autoDispose.family<ControlOrder, String>((ref, id) {
-  _watchSession(ref);
-  return ref.watch(reviewRepositoryProvider).order(id);
-});
+final controlOrderProvider = FutureProvider.autoDispose
+    .family<ControlOrder, String>((ref, id) {
+      _watchSession(ref);
+      return ref.watch(reviewRepositoryProvider).order(id);
+    });
 
 // Con `null`, el servidor abre la semana que toca.
-final complianceProvider =
-    FutureProvider.autoDispose.family<ComplianceWeek, int?>((ref, week) {
-  _watchSession(ref);
-  return ref.watch(payoutsRepositoryProvider).compliance(weekNumber: week);
-});
+final complianceProvider = FutureProvider.autoDispose
+    .family<ComplianceWeek, int?>((ref, week) {
+      _watchSession(ref);
+      return ref.watch(payoutsRepositoryProvider).compliance(weekNumber: week);
+    });
 
-final weeklyClosingProvider =
-    FutureProvider.autoDispose.family<WeeklyClosing, int?>((ref, week) {
-  _watchSession(ref);
-  return ref.watch(payoutsRepositoryProvider).weeklyClosing(weekNumber: week);
-});
+final weeklyClosingProvider = FutureProvider.autoDispose
+    .family<WeeklyClosing, int?>((ref, week) {
+      _watchSession(ref);
+      return ref
+          .watch(payoutsRepositoryProvider)
+          .weeklyClosing(weekNumber: week);
+    });
 
-final weekBonusProvider =
-    FutureProvider.autoDispose.family<WeekBonus, int?>((ref, week) {
+final weekBonusProvider = FutureProvider.autoDispose.family<WeekBonus, int?>((
+  ref,
+  week,
+) {
   _watchSession(ref);
   return ref.watch(payoutsRepositoryProvider).bonus(weekNumber: week);
 });
 
 /// [data] es el mes que se muestra; [previous] es el anterior solo si tuvo algo
 /// que liquidar.
-typedef CommissionsView = ({MonthCommissions data, String current, String? previous});
+typedef CommissionsView = ({
+  MonthCommissions data,
+  String current,
+  String? previous,
+});
 
 /// Las comisiones de [chosen]. Sin elegir, el mes anterior mientras no esté
 /// pagado (se liquida cuando termina) y, si no, el actual.
 final commissionsViewProvider = FutureProvider.autoDispose
     .family<CommissionsView, String?>((ref, chosen) async {
-  _watchSession(ref);
-  final repository = ref.watch(payoutsRepositoryProvider);
-  final today = ref.watch(todayProvider)();
-  final current = monthKey(today);
-  final previousKey = monthKey(DateTime(today.year, today.month - 1));
-  final previous = await repository.commissions(previousKey);
-  final month = chosen ??
-      (previous.hasActivity && previous.status != SettlementStatus.paid
-          ? previousKey
-          : current);
-  return (
-    data: month == previousKey ? previous : await repository.commissions(month),
-    current: current,
-    previous: previous.hasActivity ? previousKey : null,
-  );
-});
+      _watchSession(ref);
+      final repository = ref.watch(payoutsRepositoryProvider);
+      final today = ref.watch(todayProvider)();
+      final current = monthKey(today);
+      final previousKey = monthKey(DateTime(today.year, today.month - 1));
+      final previous = await repository.commissions(previousKey);
+      final month =
+          chosen ??
+          (previous.hasActivity && previous.status != SettlementStatus.paid
+              ? previousKey
+              : current);
+      return (
+        data: month == previousKey
+            ? previous
+            : await repository.commissions(month),
+        current: current,
+        previous: previous.hasActivity ? previousKey : null,
+      );
+    });
 
-final priceSheetProvider =
-    FutureProvider.autoDispose.family<PriceSheet, String>((ref, productId) {
-  _watchSession(ref);
-  return ref.watch(adminRepositoryProvider).priceSheet(productId);
-});
+final priceSheetProvider = FutureProvider.autoDispose
+    .family<PriceSheet, String>((ref, productId) {
+      _watchSession(ref);
+      return ref.watch(adminRepositoryProvider).priceSheet(productId);
+    });
 
-final auditProvider =
-    FutureProvider.autoDispose.family<PagedResult<AuditEntry>, int>((ref, page) {
-  _watchSession(ref);
-  return ref.watch(adminRepositoryProvider).audit(page: page);
-});
+final auditProvider = FutureProvider.autoDispose
+    .family<PagedResult<AuditEntry>, int>((ref, page) {
+      _watchSession(ref);
+      return ref.watch(adminRepositoryProvider).audit(page: page);
+    });
 
 final systemStatusProvider = FutureProvider.autoDispose<SystemStatus>((ref) {
   _watchSession(ref);
   return ref.watch(adminRepositoryProvider).systemStatus();
 });
 
-final teamAccountsProvider = FutureProvider.autoDispose<List<TeamAccount>>((ref) {
+final storePaymentQrProvider = FutureProvider.autoDispose<String?>((ref) {
+  _watchSession(ref);
+  return ref.watch(adminRepositoryProvider).storePaymentQr();
+});
+
+final teamAccountsProvider = FutureProvider.autoDispose<List<TeamAccount>>((
+  ref,
+) {
   _watchSession(ref);
   return ref.watch(adminRepositoryProvider).members();
 });
 
 final authorizationsProvider =
     FutureProvider.autoDispose<List<AuthorizationItem>>((ref) {
-  _watchSession(ref);
-  return ref.watch(managementRepositoryProvider).pending();
-});
+      _watchSession(ref);
+      return ref.watch(managementRepositoryProvider).pending();
+    });
 
 typedef AuthorizationKey = ({AuthorizationType type, String id});
 
 final authorizationProvider = FutureProvider.autoDispose
     .family<AuthorizationDetail, AuthorizationKey>((ref, key) {
-  _watchSession(ref);
-  return ref.watch(managementRepositoryProvider).detail(key.type, key.id);
-});
+      _watchSession(ref);
+      return ref.watch(managementRepositoryProvider).detail(key.type, key.id);
+    });
 
 /// Una validación, un cierre o una autorización cambian todo el panel y
 /// también lo que ve el equipo.
@@ -204,7 +227,9 @@ Future<bool> runPanelAction(
   final container = ProviderScope.containerOf(context, listen: false);
   try {
     await action();
-    if (success != null) messenger.showSnackBar(SnackBar(content: Text(success)));
+    if (success != null) {
+      messenger.showSnackBar(SnackBar(content: Text(success)));
+    }
     refreshPanelData(container);
     return true;
   } on ApiException catch (e) {

@@ -176,7 +176,7 @@ void main() {
 
     await tester.tap(find.text('Artes o fichas comerciales terminados'));
     await tester.pumpAndSettle();
-    expect(find.text('Jimena: Una de las fichas no tiene el precio autorizado.'),
+    expect(find.text('Nota de revisión: Una de las fichas no tiene el precio autorizado.'),
         findsOneWidget);
     expect(find.text('Pedido'), findsOneWidget);
 

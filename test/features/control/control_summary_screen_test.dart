@@ -112,7 +112,7 @@ void main() {
     expect(find.text('Pendiente'), findsOneWidget);
     expect(find.text('2 de 4 entregas validadas'), findsOneWidget);
 
-    expect(find.text('A pagar si Dirección autoriza'), findsOneWidget);
+    expect(find.text('A pagar con autorización'), findsOneWidget);
     expect(find.text('Bs 1.050'), findsOneWidget);
     expect(
       findTextContaining(
@@ -120,7 +120,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Revisar y autorizar'), findsNothing);
+    expect(find.text('Revisar y autorizar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.text('Ver pendientes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('6 por revisar'), findsOneWidget);
+    expect(find.text('7 por revisar'), findsOneWidget);
   });
 
   testWidgets('cada cuenta abre la bandeja filtrada', (tester) async {
@@ -139,8 +139,8 @@ void main() {
     await tester.tap(find.text('Pagos por confirmar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 por revisar'), findsOneWidget);
-    expect(find.text('Pago'), findsNWidgets(2));
+    expect(find.text('3 por revisar'), findsOneWidget);
+    expect(find.text('Pago'), findsNWidgets(3));
   });
 
   testWidgets('«Ver cumplimiento» muestra a cada persona', (tester) async {
@@ -152,17 +152,17 @@ void main() {
     expect(find.text('Dana'), findsOneWidget);
   });
 
-  testWidgets('Dirección no revisa la bandeja pero sí puede ir a autorizar', (tester) async {
+  testWidgets('Miguel ve los mismos accesos que Jimena', (tester) async {
     await openAs(tester, 'DIR-08');
 
     expect(find.text('Hola, Miguel'), findsOneWidget);
     expect(find.text('Dirección · DIR-08'), findsOneWidget);
-    expectCard(tester, 'Por validar de Jimena', AppColors.receiptSurface);
+    expectCard(tester, 'Por revisar hoy', AppColors.receiptSurface);
     expectCard(tester, 'Avance del equipo', AppColors.weekSurface);
     expectCard(tester, 'Bono por autorizar', AppColors.commissionSurface);
-    expect(find.text('Revisar cobros QR'), findsOneWidget);
-    expect(find.text('Ver pendientes'), findsNothing);
-    expect(find.text('A pagar si autorizas'), findsOneWidget);
+    expect(find.text('Revisar cobros'), findsOneWidget);
+    expect(find.text('Ver pendientes'), findsOneWidget);
+    expect(find.text('A pagar con autorización'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Revisar y autorizar'));
     expect(find.text('Por autorizar'), findsOneWidget);

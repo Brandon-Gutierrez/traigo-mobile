@@ -363,10 +363,6 @@ class _Payment extends ConsumerWidget {
     final method = order.summary.paymentMethod;
     final payment = order.payment;
     final proofUrl = payment?.proofUrl;
-    final reviewer =
-        method == PaymentMethod.qr && order.origin != OrderOrigin.web
-        ? 'Miguel'
-        : 'Jimena';
     final muted = AppText.body(
       13,
       FontWeight.w400,
@@ -376,10 +372,10 @@ class _Payment extends ConsumerWidget {
 
     final String? note;
     if (payment?.status == PaymentStatus.confirmed) {
-      note = '$reviewer confirmó el pago.';
+      note = 'Pago confirmado.';
     } else if (method == PaymentMethod.cash &&
         payment?.status == PaymentStatus.submitted) {
-      note = 'Jimena confirma el efectivo al cerrar caja.';
+      note = 'El efectivo se confirma al revisar el cierre de caja.';
     } else {
       note = null;
     }
@@ -408,7 +404,7 @@ class _Payment extends ConsumerWidget {
           if (payment?.status == PaymentStatus.rejected) ...[
             const SizedBox(height: 6),
             ErrorNotice(
-              '$reviewer rechazó el comprobante'
+              'Comprobante rechazado'
               '${payment!.rejectReason == null ? '.' : ': ${payment.rejectReason}'}',
             ),
           ],
@@ -422,7 +418,6 @@ class _Payment extends ConsumerWidget {
             _ProofRow(
               url: proofUrl,
               waiting: order.summary.status == OrderStatus.paymentReview,
-              reviewer: reviewer,
               onChange: order.canUploadProof
                   ? () => _attach(context, ref)
                   : null,
@@ -466,11 +461,7 @@ class _Payment extends ConsumerWidget {
     if (updated == null || !context.mounted) return;
     refreshSalesData(ref);
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Comprobante enviado. ${order.summary.paymentMethod == PaymentMethod.qr && order.origin != OrderOrigin.web ? 'Miguel' : 'Jimena'} lo va a revisar.',
-        ),
-      ),
+      const SnackBar(content: Text('Comprobante enviado para revisión.')),
     );
   }
 }
@@ -479,13 +470,11 @@ class _ProofRow extends StatelessWidget {
   const _ProofRow({
     required this.url,
     required this.waiting,
-    required this.reviewer,
     this.onChange,
   });
 
   final String url;
   final bool waiting;
-  final String reviewer;
   final VoidCallback? onChange;
 
   @override
@@ -532,7 +521,7 @@ class _ProofRow extends StatelessWidget {
               Text(filename, style: AppText.body(14, FontWeight.w600)),
               if (waiting)
                 Text(
-                  'Lo revisa $reviewer.',
+                  'Por revisar.',
                   style: AppText.body(
                     12.5,
                     FontWeight.w400,

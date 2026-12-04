@@ -4,6 +4,7 @@ library;
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/paged_result.dart';
+import '../../../core/network/upload_file.dart';
 
 class PriceValues {
   const PriceValues({
@@ -15,12 +16,14 @@ class PriceValues {
   });
 
   factory PriceValues.fromJson(Json json) => PriceValues(
-        priceUnit: json.moneyOrNull('price_unit'),
-        priceWholesale: json.moneyOrNull('price_wholesale'),
-        wholesaleMinQty: json.integerOrNull('wholesale_min_qty'),
-        commissionPct: json['commission_pct'] == null ? null : json.rate('commission_pct'),
-        cost: json.moneyOrNull('cost'),
-      );
+    priceUnit: json.moneyOrNull('price_unit'),
+    priceWholesale: json.moneyOrNull('price_wholesale'),
+    wholesaleMinQty: json.integerOrNull('wholesale_min_qty'),
+    commissionPct: json['commission_pct'] == null
+        ? null
+        : json.rate('commission_pct'),
+    cost: json.moneyOrNull('cost'),
+  );
 
   final Money? priceUnit;
   final Money? priceWholesale;
@@ -42,12 +45,12 @@ class PriceChange {
   });
 
   factory PriceChange.fromJson(Json json) => PriceChange(
-        id: json.str('id'),
-        proposed: PriceValues.fromJson(json.obj('proposed')),
-        requestedBy: json.str('requested_by'),
-        requestedAt: json.date('requested_at'),
-        reason: json.strOrNull('reason'),
-      );
+    id: json.str('id'),
+    proposed: PriceValues.fromJson(json.obj('proposed')),
+    requestedBy: json.str('requested_by'),
+    requestedAt: json.date('requested_at'),
+    reason: json.strOrNull('reason'),
+  );
 
   final String id;
 
@@ -99,11 +102,11 @@ class AuditEntry {
   });
 
   factory AuditEntry.fromJson(Json json) => AuditEntry(
-        id: json.str('id'),
-        at: json.date('at'),
-        actorName: json.str('actor_name'),
-        description: json.str('description'),
-      );
+    id: json.str('id'),
+    at: json.date('at'),
+    actorName: json.str('actor_name'),
+    description: json.str('description'),
+  );
 
   final String id;
   final DateTime at;
@@ -117,9 +120,9 @@ class SystemStatus {
   const SystemStatus({this.lastBackupAt, this.restoreTestedAt});
 
   factory SystemStatus.fromJson(Json json) => SystemStatus(
-        lastBackupAt: json.dateOrNull('last_backup_at'),
-        restoreTestedAt: json.dateOrNull('restore_tested_at'),
-      );
+    lastBackupAt: json.dateOrNull('last_backup_at'),
+    restoreTestedAt: json.dateOrNull('restore_tested_at'),
+  );
 
   final DateTime? lastBackupAt;
   final DateTime? restoreTestedAt;
@@ -135,11 +138,11 @@ class TeamAccount {
   });
 
   factory TeamAccount.fromJson(Json json) => TeamAccount(
-        id: json.str('id'),
-        code: json.str('code'),
-        name: json.str('name'),
-        title: json.str('title'),
-      );
+    id: json.str('id'),
+    code: json.str('code'),
+    name: json.str('name'),
+    title: json.str('title'),
+  );
 
   final String id;
   final String code;
@@ -173,8 +176,11 @@ class ReportOptions {
 class ReportFact {
   const ReportFact(this.label, this.value, {this.unit});
 
-  factory ReportFact.fromJson(Json json) =>
-      ReportFact(json.str('label'), json['value'], unit: json.strOrNull('unit'));
+  factory ReportFact.fromJson(Json json) => ReportFact(
+    json.str('label'),
+    json['value'],
+    unit: json.strOrNull('unit'),
+  );
 
   final String label;
   final Object? value;
@@ -183,23 +189,44 @@ class ReportFact {
   String get displayValue => switch (value) {
     null => 'Pendiente',
     final num amount when unit == 'Bs' => Money.fromJson(amount).format(),
-    final num percent when unit == '%' => '${percent.toString().replaceFirst('.', ',')} %',
+    final num percent when unit == '%' =>
+      '${percent.toString().replaceFirst('.', ',')} %',
     final value => value.toString(),
   };
 }
 
 abstract interface class AdminRepository {
+  Future<String?> storePaymentQr();
+
+  Future<void> uploadStorePaymentQr(
+    UploadFile file, {
+    required String requestKey,
+  });
+
+  Future<void> removeStorePaymentQr();
+
   Future<PriceSheet> priceSheet(String productId);
 
   /// Solo se envían los valores que cambian; quedan esperando a Dirección.
-  Future<PriceSheet> proposePrice(String productId, PriceValues proposed, {String? reason});
+  Future<PriceSheet> proposePrice(
+    String productId,
+    PriceValues proposed, {
+    String? reason,
+  });
 
   Future<PagedResult<AuditEntry>> audit({int page = 1});
 
   /// El archivo de Excel.
-  Future<List<int>> downloadReport(ReportType type, {required String period, ReportOptions? options});
+  Future<List<int>> downloadReport(
+    ReportType type, {
+    required String period,
+    ReportOptions? options,
+  });
 
-  Future<List<ReportFact>> previewReport(ReportType type, {required String period});
+  Future<List<ReportFact>> previewReport(
+    ReportType type, {
+    required String period,
+  });
 
   Future<SystemStatus> systemStatus();
 

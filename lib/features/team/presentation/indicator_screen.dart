@@ -196,7 +196,7 @@ class _SentEvidence extends StatelessWidget {
         if (evidence.reviewNote != null) ...[
           const SizedBox(height: 3),
           Text(
-            'Jimena: ${evidence.reviewNote}',
+            'Nota de revisión: ${evidence.reviewNote}',
             style: AppText.body(
               12.5,
               FontWeight.w600,

@@ -153,15 +153,15 @@ void main() {
     await scrollUntil(tester, duplicates);
     await tester.tap(duplicates);
     await tester.pumpAndSettle();
-    await scrollUntil(tester, find.text('Enviar a Dirección'));
-    await tester.tap(find.text('Enviar a Dirección'));
+    await scrollUntil(tester, find.text('Enviar para autorizar'));
+    await tester.tap(find.text('Enviar para autorizar'));
     await tester.pumpAndSettle();
     expect(offset(), greaterThan(0));
 
     await tester.tap(find.text('Enviar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cierre enviado a Dirección.'), findsOneWidget);
+    expect(find.text('Cierre enviado.'), findsOneWidget);
     expect(offset(), 0);
     expect(find.text('Cierre de la semana'), findsOneWidget);
   });

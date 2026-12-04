@@ -10,8 +10,6 @@ import '../../../core/ui/chamfer.dart';
 import '../../../core/ui/cut_button.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/ficha.dart';
-import '../../auth/application/session_controller.dart';
-import '../../auth/domain/auth.dart';
 import '../../orders/presentation/order_widgets.dart';
 import '../../team/domain/bonus.dart';
 import '../../team/presentation/week_widgets.dart'
@@ -41,7 +39,6 @@ class BonusScreen extends StatelessWidget {
     return AsyncPage(
       provider: weekBonusProvider(weekNumber),
       builder: (context, ref, bonus) {
-        final role = ref.watch(sessionControllerProvider).value?.member.role;
         final percent = bonus.achievementPercent;
         final level = bonus.level == BonusLevel.none
             ? 'Sin premio · $percent %'
@@ -90,14 +87,12 @@ class BonusScreen extends StatelessWidget {
               bonus,
               row,
               canPay:
-                  role == MemberRole.control &&
-                  (bonus.status == WeekClosingStatus.authorized ||
-                      bonus.status == WeekClosingStatus.paid),
+                  bonus.status == WeekClosingStatus.authorized ||
+                  bonus.status == WeekClosingStatus.paid,
               key: ValueKey('bonus-${row.id}'),
             ),
           ],
-          if (role == MemberRole.management &&
-              bonus.status == WeekClosingStatus.sent) ...[
+          if (bonus.status == WeekClosingStatus.sent) ...[
             const SizedBox(height: 12),
             CutButton(
               label: 'Revisar y autorizar',
@@ -181,7 +176,7 @@ class _BonusRowView extends ConsumerWidget {
           if (aside != null)
             Text(aside, textAlign: TextAlign.right, style: muted),
           if (row.closedReason != null)
-            Text('Jimena: ${row.closedReason}', style: muted),
+            Text('Motivo: ${row.closedReason}', style: muted),
           if (paidAt != null)
             Text('Pagado ${longDate(paidAt, today)}', style: muted)
           else if (canPay && row.compliance == Compliance.passes)
