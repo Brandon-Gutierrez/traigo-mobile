@@ -83,7 +83,10 @@ class DemoSales {
         if ((categoryId == null || product.category.toLowerCase() == categoryId) &&
             (query.isEmpty || _fold('${product.name} ${product.code}').contains(query)))
           _item(product),
-    ]..sort((a, b) => _fold(a.name).compareTo(_fold(b.name)));
+    ]..sort((a, b) {
+      final availability = (a.soldOut ? 1 : 0).compareTo(b.soldOut ? 1 : 0);
+      return availability != 0 ? availability : _fold(a.name).compareTo(_fold(b.name));
+    });
     return _page(matches, page, catalogPageSize);
   }
 

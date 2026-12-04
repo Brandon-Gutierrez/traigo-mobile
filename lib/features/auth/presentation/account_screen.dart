@@ -37,6 +37,9 @@ class AccountScreen extends ConsumerWidget {
           },
         ),
         const PageTitle('Mi cuenta'),
+        ListTile(leading: const Icon(Icons.insights_outlined), title: const Text('Mis KPI programados'),
+          subtitle: const Text('Metas y períodos asignados'), trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.myKpiPlans)),
         const SizedBox(height: 16),
         ChamferBox(
           color: AppColors.weekSurface,

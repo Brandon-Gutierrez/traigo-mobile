@@ -44,6 +44,8 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
       },
       children: [
         const PageTitle('Mi semana'),
+        TextButton.icon(onPressed: () => context.push(AppRoutes.myKpiPlans), icon: const Icon(Icons.date_range),
+          label: const Text('Ver todos mis períodos y KPI')),
         const SizedBox(height: 4),
         ...week.when(
           data: (data) => _content(member, data),

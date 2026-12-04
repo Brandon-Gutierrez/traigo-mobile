@@ -46,6 +46,12 @@ void main() {
       throwsA(isA<ConflictException>().having((e) => e.code, 'code', code));
 
   group('catálogo', () {
+    test('la búsqueda muestra primero stock disponible y deja agotados al final', () {
+      final items = backend.sales.catalog(search: 'auto').items;
+      expect(items.last.itemCode, 'A393880');
+      expect(items.last.soldOut, isTrue);
+      expect(items.take(items.length - 1).every((p) => !p.soldOut), isTrue);
+    });
     test('trae los 62 productos en páginas de 30, ordenados por nombre', () {
       final first = backend.sales.catalog();
       expect(first.total, 62);

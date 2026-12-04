@@ -71,6 +71,12 @@ class MoreScreen extends ConsumerWidget {
               onTap: () => context.go(AppRoutes.compliance),
             ),
             MenuRow(
+              icon: Icons.edit_calendar_outlined,
+              title: 'Programar KPI',
+              subtitle: 'Metas, pesos y fechas futuras',
+              onTap: () => context.go(AppRoutes.kpiPlans),
+            ),
+            MenuRow(
               icon: Icons.sell_outlined,
               title: 'Precios autorizados',
               onTap: () => context.go(AppRoutes.morePrices),

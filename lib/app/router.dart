@@ -23,6 +23,7 @@ import '../features/control/presentation/counts_screen.dart';
 import '../features/control/presentation/deliverables_screens.dart';
 import '../features/control/presentation/evidence_review_screen.dart';
 import '../features/control/presentation/more_screen.dart';
+import '../features/control/presentation/kpi_plans_screen.dart';
 import '../features/control/presentation/orders_screens.dart';
 import '../features/control/presentation/payment_review_screen.dart';
 import '../features/control/presentation/pending_screen.dart';
@@ -93,6 +94,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const AccountScreen(),
         routes: [
           GoRoute(path: 'pin', builder: (_, _) => const ChangePinScreen()),
+          GoRoute(path: 'kpis', builder: (_, _) => const KpiPlansScreen(mine: true), routes: [
+            GoRoute(path: ':id', builder: (_, state) => KpiPlanDetailScreen(planId: state.pathParameters['id']!, mine: true)),
+          ]),
         ],
       ),
       GoRoute(
@@ -121,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 /// Cada rol entra a las pestañas de su barra y a sus pantallas relacionadas.
 bool canOpen(MemberRole role, String location) {
+  if (location == AppRoutes.myKpiPlans || location.startsWith('${AppRoutes.myKpiPlans}/')) return true;
   if ([
     AppRoutes.attendance,
     AppRoutes.account,
@@ -318,6 +323,12 @@ GoRoute _deliverables({
 );
 
 List<GoRoute> get _moreRoutes => [
+  GoRoute(path: 'kpis', builder: (_, _) => const KpiPlansScreen(), routes: [
+    GoRoute(path: 'new', builder: (_, _) => const KpiPlanEditorScreen()),
+    GoRoute(path: ':id', builder: (_, state) => KpiPlanDetailScreen(planId: state.pathParameters['id']!), routes: [
+      GoRoute(path: 'edit', builder: (_, state) => KpiPlanEditorScreen(planId: state.pathParameters['id']!)),
+    ]),
+  ]),
   _deliverables(
     backLabel: 'Más',
     backRoute: AppRoutes.more,

@@ -154,7 +154,7 @@ class _IndicatorBody extends ConsumerWidget {
         ],
         const SizedBox(height: 14),
         if (canUpload)
-          _EvidenceForm(
+          KpiEvidenceForm(
             // Cada indicador tiene su propio formulario.
             key: ValueKey(indicator.id),
             resultId: indicator.id,
@@ -210,23 +210,25 @@ class _SentEvidence extends StatelessWidget {
   }
 }
 
-class _EvidenceForm extends ConsumerStatefulWidget {
-  const _EvidenceForm({
+class KpiEvidenceForm extends ConsumerStatefulWidget {
+  const KpiEvidenceForm({
     super.key,
     required this.resultId,
     required this.canSell,
     required this.onSent,
+    this.submitEvidence,
   });
 
   final String resultId;
   final bool canSell;
   final VoidCallback onSent;
+  final Future<void> Function(NewEvidence evidence)? submitEvidence;
 
   @override
-  ConsumerState<_EvidenceForm> createState() => _EvidenceFormState();
+  ConsumerState<KpiEvidenceForm> createState() => _EvidenceFormState();
 }
 
-class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
+class _EvidenceFormState extends ConsumerState<KpiEvidenceForm> {
   /// La misma mientras no cambie lo que se envía: un reintento no duplica.
   String _requestKey = const Uuid().v4();
   EvidenceKind _kind = EvidenceKind.photo;
@@ -291,14 +293,23 @@ class _EvidenceFormState extends ConsumerState<_EvidenceForm> {
       _error = null;
     });
     try {
-      await ref
-          .read(teamRepositoryProvider)
-          .submitEvidence(widget.resultId, _build());
+      if (widget.submitEvidence != null) {
+        await widget.submitEvidence!(_build());
+      } else {
+        await ref.read(teamRepositoryProvider).submitEvidence(widget.resultId, _build());
+      }
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(content: Text('Evidencia enviada para revisión.')),
       );
       refreshTeamData(ref);
+      setState(() {
+        _photo = null;
+        _order = null;
+        _link.clear();
+        _note.clear();
+        _requestKey = const Uuid().v4();
+      });
       widget.onSent();
     } on ApiException catch (e) {
       HapticFeedback.heavyImpact();

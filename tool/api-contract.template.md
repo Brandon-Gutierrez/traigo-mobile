@@ -629,6 +629,41 @@ puede ajustar.
 
 ## 8. Panel de Jime: resumen y bandeja
 
+### Programación de KPI por semana o rango de fechas
+
+Jimena (`control`) y Miguel (`management`) pueden consultar `GET /control/kpi-plans`,
+crear con `POST /control/kpi-plans` y editar con `PUT /control/kpi-plans/{id}`.
+La lista devuelve `data` (programaciones), `members` (id y nombre) y `weeks`
+(label, starts_on, ends_on de semanas futuras). El POST acepta `Idempotency-Key`.
+
+El cuerpo de creación y edición contiene `member_id`, `label`, `starts_on`,
+`ends_on`, `minimum_percent` y `indicators`. Cada indicador contiene `name`,
+`how_verified`, `unit` (`count` o `percent`), `target` y `weight_percent`.
+Metas y pesos admiten hasta dos decimales; los pesos deben sumar exactamente
+100 %, la meta debe ser positiva y una meta porcentual no supera 100 %.
+El mínimo es mayor que cero y hasta 100 %.
+
+El inicio debe ser posterior al día actual de Bolivia. Desde el día de inicio,
+la programación queda bloqueada y no puede trasladarse a otra fecha para eludir
+el bloqueo (`409 period_started`). No se duplican responsable y fechas
+(`409 period_exists`). Cada programación mantiene su definición histórica.
+Al coincidir exactamente con una semana de campaña, reemplaza sus indicadores
+futuros y actualiza el mínimo usado en su bono; otros rangos tienen seguimiento
+independiente y no duplican bonos.
+
+Cada persona consulta `GET /me/kpi-plans` para ver solo lo asignado a ella.
+La programación incluye `id`, `member_id`, `member_name`, `week_id` nullable,
+`label`, `starts_on`, `ends_on`, `minimum_percent` (en escala 0–100), `editable`,
+`started`, `accepts_evidence`, `score_percent`, `complete` e `indicators`.
+Los indicadores tienen el mismo formato de «Mi semana» (incluyendo `weight`
+como tasa, y las evidencias); sus ids se usan en las rutas existentes de
+evidencia y revisión. El puntaje es la suma de avances ponderados, con cada
+avance limitado al 100 %. No se recibe evidencia ni se carga valor real antes
+del inicio. En semanas de campaña se respetan los cierres existentes.
+
+El catálogo aplica disponibilidad (`stock - reserved > 0`) como primer criterio
+antes del orden alfabético y de paginar; los agotados siguen siendo visibles.
+
 ### `GET /control/summary`
 
 {{controlSummaryResponse}}

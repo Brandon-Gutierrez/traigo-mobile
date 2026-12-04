@@ -5,6 +5,18 @@ integrantes, Jime (control y validación) y Dirección. Cada quien ve el bono de
 la semana, su KPI y lo propio de su puesto; Jime y Dirección ven el panel de
 control.
 
+Jimena y Miguel pueden crear o editar KPI desde **Más → Programar KPI**:
+responsable, nombre, forma de verificación, unidad, meta, peso y cumplimiento
+mínimo, con una semana de campaña o un rango de fechas. Los pesos suman 100 %;
+la creación y edición solo se permiten antes del día de inicio (hora de Bolivia).
+Los KPI de una semana exacta se integran a su bono; los rangos propios tienen
+seguimiento independiente. Cada integrante los ve desde **Mi cuenta → Mis KPI
+programados** o el enlace de **Mi semana**, y adjunta evidencia desde el inicio.
+Requiere la migración de programación de KPI del backend y una app actualizada.
+
+El catálogo presenta primero los productos con stock disponible para vender,
+antes de los agotados o totalmente reservados, y luego ordena por nombre.
+
 ## Cómo correrla
 
 Sin backend, con datos de prueba en memoria (por defecto):

@@ -65,6 +65,8 @@ abstract final class AppRoutes {
   static const moreAudit = '$more/audit';
   static const moreAccess = '$more/access';
   static const storePaymentQr = '$more/payment-qr';
+  static const kpiPlans = '$more/kpis';
+  static const myKpiPlans = '$account/kpis';
 
   /// Una autorización de Dirección.
   static String authorization(String type, String id) => '$approve/$type/$id';
