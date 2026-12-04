@@ -29,7 +29,7 @@ datos de arranque: 62 productos, equipo, campaña de 7 semanas, 33 indicadores,
 sus metas semanales, las 8 entregas de Sistemas y la configuración.
 
 Ya resuelto en el código: zona horaria de Bolivia (aplicación y conexión),
-Sanctum con ids UUID, `traigo.user_id` en cada petición para el historial,
+Sanctum con IDs incrementales, `traigo.user_id` en cada petición para el historial,
 errores en este formato (las reglas de la base llegan como `409` en español) e
 `Idempotency-Key`.
 
@@ -45,7 +45,7 @@ entrar en el respaldo) y salen con un enlace firmado que vence; `public_id` y
 | Formato | JSON UTF-8. La app envía `Accept: application/json` y `Accept-Language: es` |
 | Auth | `Authorization: Bearer <token>` en todo menos el ingreso y `/store/*` |
 | Envoltorio | `{ "data": {...} }`; las listas paginadas agregan `"meta": { current_page, last_page, per_page, total }` |
-| IDs | Texto (UUID). Los ejemplos usan ids cortos para que se lean mejor |
+| IDs | Texto decimal de un `bigint` incremental. Los tokens públicos y las claves de idempotencia siguen siendo opacos |
 | Dinero | **Texto con 2 decimales y punto**: `"412.50"`. Nunca `number` |
 | Tasas y pesos | Texto decimal: `"0.20"` = 20 % |
 | `commission_pct` | Porcentaje de 0 a 100: `"5.00"` = 5 % |
@@ -2069,7 +2069,7 @@ hora). Mientras no se anote nada, `null` (decidido el 25/11/2026).
 
 `GET /management/authorizations`: lo que está esperando (cierres `sent`,
 liquidaciones `sent`, cambios de precio y promociones `pending`).
-`id`: número de semana, mes `2026-12`, o el UUID del cambio o la promoción.
+`id`: número de semana, mes `2026-12` o ID incremental del cambio o la promoción.
 
 ```json
 {
