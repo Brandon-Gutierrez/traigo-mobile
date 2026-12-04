@@ -54,6 +54,17 @@ class SendableRepository implements PayoutsRepository {
 }
 
 void main() {
+  test('los comprobantes WebP con firma se reconocen como imagen', () {
+    const url =
+        'https://traigo.bo/archivos-privados/comprobantes/1/pago.webp'
+        '?expires=1795699822&signature=dc217f076e81';
+    final image = attachmentImage(url);
+    expect(image, isA<NetworkImage>());
+    expect((image as NetworkImage).url, url);
+    expect(attachmentName(url), 'pago.webp');
+    expect(attachmentImage('https://traigo.bo/pago.pdf'), isNull);
+  });
+
   test('el nombre de un adjunto no incluye la firma del enlace', () {
     expect(
       attachmentName('https://traigo.bo/storage/comprobantes/ab/evidencia-o0ry.png'

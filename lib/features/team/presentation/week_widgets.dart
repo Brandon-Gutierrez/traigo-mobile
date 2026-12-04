@@ -259,7 +259,7 @@ class SideNote extends StatelessWidget {
 ImageProvider? attachmentImage(String url) {
   if (url.startsWith('http')) {
     final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
-    const extensions = ['.jpg', '.jpeg', '.png'];
+    const extensions = ['.jpg', '.jpeg', '.png', '.webp'];
     return extensions.any(path.endsWith) ? NetworkImage(url) : null;
   }
   final file = File(url);
